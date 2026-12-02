@@ -1,0 +1,7 @@
+{
+  "name": "The Bible",
+  "slug": "the-bible",
+  "scheme": "the-bible",
+  "androidPackage": "com.stephenpaul.thebible",
+  "iosBundleIdentifier": "com.stephenpaul.thebible"
+}
