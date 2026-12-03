@@ -1,0 +1,44 @@
+name: Pocket Metro Bundle
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_branch:
+        description: Branch to export
+        required: true
+        default: main
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout selected branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_branch }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Export Android JavaScript and assets
+        run: |
+          npx expo export --platform android --no-bytecode --dump-assetmap --output-dir pocket-metro-export
+          npx expo config --json --type public > pocket-metro-export/app.config.json
+          test -s pocket-metro-export/metadata.json
+          test -s pocket-metro-export/assetmap.json
+          test -s pocket-metro-export/app.config.json
+          (cd pocket-metro-export && zip -q -r ../the-bible-pocket-metro.zip .)
+      - name: Upload Pocket Metro ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: the-bible-pocket-metro
+          path: the-bible-pocket-metro.zip
+          if-no-files-found: error
+          retention-days: 7
