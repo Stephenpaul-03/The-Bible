@@ -55,7 +55,11 @@ export function InformationModal({ destination, onDismiss }: { destination: Info
   const item = destination ? information[destination] : null;
   return (
     <SettingsModal visible={item !== null} title={item?.label ?? ""} onDismiss={onDismiss} zIndex={1200}>
-      {item ? <EmptyState icon={item.icon} title="Nothing here yet" subtitle="Content will appear here." /> : null}
+      {destination === "app" ? <Text>An offline-first Bible reader. Import your own scripture, choose a translation and read without an account or connection. Home and Study are in development.</Text>
+        : destination === "privacy" ? <Text>Imported Bibles, preferences and reading history stay on this device. The app has no accounts, cloud synchronization, analytics or telemetry. Uninstalling the app or clearing its data removes local content. Device-level backups are controlled by your operating system.</Text>
+        : destination === "developer" ? <Text>Stephen Paul</Text>
+        : destination === "licenses" ? <Text>Application: GPL-3.0-only. Figtree, Bebas Neue and Lora: SIL Open Font License 1.1. The optional World English Bible is public domain; its name is a trademark of eBible.org. See https://worldenglish.bible/ and the repository THIRD_PARTY_NOTICES.md for details. Imported translation licensing is shown in Manage Bibles.</Text>
+        : item ? <EmptyState icon={item.icon} title="Nothing here yet" subtitle="Content will appear here." /> : null}
     </SettingsModal>
   );
 }

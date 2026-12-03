@@ -69,7 +69,7 @@ export function MainScreen() {
       <GestureDetector gesture={drag}><View style={{ flex: 1, overflow: "hidden" }} onLayout={event => setWidth(event.nativeEvent.layout.width)}>
         {width > 0 ? <Animated.View style={[{ flex: 1, width: width * appPages.length, flexDirection: "row" }, pagerStyle]}>
           {appPages.map((page, index) => (
-            <View key={page.key} accessibilityElementsHidden={index !== activeIndex}
+            <View key={page.key} accessibilityElementsHidden={index !== activeIndex} aria-hidden={index !== activeIndex}
               importantForAccessibility={index === activeIndex ? "auto" : "no-hide-descendants"}
               style={{ width, flex: 1, justifyContent: "center", paddingBottom: sidebar ? insets.bottom : insets.bottom + 76 }}>
               {page.key === "bible" ? <BooksScreen /> : <EmptyState icon={page.icon} title={page.title} subtitle="Coming soon." />}

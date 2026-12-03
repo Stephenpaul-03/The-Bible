@@ -1,0 +1,48 @@
+# Reading foundation milestone
+
+Branch: `feat/offline-reading-foundation`, based on latest `main` at development start.
+
+## Implemented in this branch
+
+| Phase | Implementation |
+| --- | --- |
+| 1 — foundation | Starter content cleanup, retained component demo, Study/Home/Bible navigation, Home landing, six offered accents on neutral surfaces, app modes, independent reader themes, Lora, shared modals and adaptive layouts |
+| 2 — data | Dedicated models/repository, native SQLite transactions and schema versioning, indexed chapter retrieval, native FTS5 search, indexed IndexedDB adapter, source-defined canons and numbering, notes/references and separate personal storage; preview scripture removed |
+| 3 — BYOB | File picker, documented native JSON, four adapters, detection, validation and gap notices, metadata review, progress/errors, duplicate and atomic-write protection, multiple translations, optional offline WEB starter |
+| 4 — library | Kept in Settings; installed metadata and approximate scripture size, import/default/edit/export/confirmed delete; default fallback and preserved history |
+| 5 — navigation | Source-driven grouped books and chapter counts, book search, shared scrollable chapter modal, actual available chapter numbers, last-read marker, translation switch and retained book-list scroll |
+| 6 — reader | Stored scripture, previous/next and swipes, header pickers, exact reference mapping, paragraph/separate-verse layouts, headings/notes/references, quiet mode, Lora/sans, size/spacing/verse numbers, native awake/brightness, persisted position/preferences, resume, history and parallel chapter comparison |
+
+## Validation completed
+
+- Font check, TypeScript, ESLint and automated tests.
+- Native SQL tests run the production migration/query code against Node SQLite through an Expo API harness. They verify atomic rollback, deletion cleanup, duplicates, indexed chapter retrieval, FTS search and reopening persistence.
+- Web repository tests use fake-indexeddb and cover the same import/export/delete/reopen contract.
+- Full optional WEB corpus validation and native import/export test: 66 books, 1,189 chapters, 31,103 numbered entries, including note-only variant entries.
+- Real browser smoke check: optional WEB installation, grouped books/chapter picker, scripture rendering, Sepia/font change, reload to Home, and Resume restored the reading scroll position and appearance.
+- Web, Android and iOS JavaScript exports are checked separately from native APK compilation.
+
+These are implementation/automated-check results. Device behavior must still be validated before considering the installation milestone accepted.
+
+## Open acceptance checks
+
+- [ ] Install fresh Android APK; import from Android's file picker.
+- [ ] Airplane-mode reading and starter installation after a cold start.
+- [ ] Scroll, close/reopen, Resume; verify the saved location and reader settings on a physical device.
+- [ ] Native brightness restoration, screen-awake lifecycle and horizontal swipe/vertical scroll interaction.
+- [ ] iOS build/file picker/share sheet and native SQLite behavior on macOS/Xcode.
+- [ ] Phone/tablet/landscape and accessibility review on actual devices.
+- [x] Real browser starter-install/read/customize/reload/resume smoke check.
+- [ ] Broader browser end-to-end interaction, storage quotas and offline hosting behavior.
+- [ ] Large-import timing/memory on lower-spec phones. Host SQLite timing is not a phone performance claim.
+- [ ] Production APK/signing verification in the release preparation phase.
+
+## Deliberate boundaries
+
+Generic JSON, ZIP/folder import and merging book files into an existing translation are not implemented. Import a complete combined source file or keep single-book imports separate. Advanced publisher-specific markup may require conversion to native JSON. Metadata and gap checks cannot prove full canon completeness without a manifest. Paragraph starts are represented at verse boundaries, so a paragraph break inside one verse is flattened.
+
+Different canons/numbering can be stored, but cross-system verse alignment is not inferred. Comparison shows matching book/chapter IDs with source numbering and explicit missing-chapter feedback. Web text search uses filtering instead of FTS5, and the web build has no offline service worker.
+
+## Later phases
+
+Phases 7–12 remain pending: verse actions and personal annotations, dedicated search UI, Study, Home features, backup/restore/PDF, final branding, accessibility/device qualification and production release. Audio, accounts, cloud sync, AI, interlinear, Strong's and external commentary imports remain deferred.

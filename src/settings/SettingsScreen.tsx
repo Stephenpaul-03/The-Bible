@@ -17,7 +17,8 @@ import { useTabletLayout } from "@/hooks/use-tablet-layout";
 import { THEME_PRESETS, type ThemeId } from "@/theme/presets";
 import type { ExtendedMD3Theme } from "@/theme/buildPaperTheme";
 import type { RootParamList } from "@/navigation/types";
-import { AboutModal, InformationModal, information, supportDestinations, type InformationDestination } from "./SettingsInformation";
+import { AboutModal, InformationModal, type InformationDestination } from "./SettingsInformation";
+import { ReaderAppearance } from "@/src/bible/ReaderAppearance";
 import { SettingsModal } from "./SettingsModal";
 
 const groupedCard = { marginHorizontal: 0, marginBottom: 0 };
@@ -34,7 +35,7 @@ export function SettingsScreen() {
   const { width } = useWindowDimensions();
   const tablet = useTabletLayout();
   const split = tablet && width >= 900;
-  const [libraryOpen, setLibraryOpen] = React.useState(false);
+  const [readerOpen, setReaderOpen] = React.useState(false);
   const [interfaceOpen, setInterfaceOpen] = React.useState(false);
   const [panel, setPanel] = React.useState<"appearance" | "about" | null>(null);
   const [destination, setDestination] = React.useState<InformationDestination | null>(null);
@@ -55,17 +56,12 @@ export function SettingsScreen() {
         <SettingsCardEntranceProvider>
             <SheetCard sectionLabel="Preferences" theme={theme} style={groupedCard}>
               <ActionRow label="Appearance" description="Display mode and accent colors" icon="palette-outline" theme={theme} onPress={() => setPanel("appearance")} />
+              <ActionRow label="Reader preferences" description="Scripture typography and reading appearance" icon="format-font" theme={theme} onPress={() => setReaderOpen(true)} />
               <ActionRow label="Interface" description="Motion and navigation" icon="view-dashboard-outline" theme={theme} onPress={() => setInterfaceOpen(true)}
                 style={split ? { backgroundColor: theme.colors.secondaryContainer } : undefined} />
             </SheetCard>
             <SheetCard sectionLabel="Library" theme={theme} style={groupedCard}>
-              <ActionRow label="Manage Bibles" description="Installed translations and imports" icon="bookshelf" theme={theme} onPress={() => setLibraryOpen(true)} />
-            </SheetCard>
-            <SheetCard sectionLabel="Support" theme={theme} style={groupedCard}>
-              {supportDestinations.map(item => {
-                const { label, description, icon } = information[item];
-                return <ActionRow key={item} label={label} description={description} icon={icon} theme={theme} onPress={() => setDestination(item)} />;
-              })}
+              <ActionRow label="Manage Bibles" description="Installed translations and imports" icon="bookshelf" theme={theme} onPress={() => navigation.navigate("Library")} />
             </SheetCard>
             <SheetCard sectionLabel="Others" theme={theme} style={groupedCard}>
               <ActionRow label="About" description="Version information, credits, and policies" icon="information-outline" theme={theme} onPress={() => setPanel("about")} />
@@ -83,9 +79,7 @@ export function SettingsScreen() {
     <SettingsModal visible={panel === "appearance"} title="Appearance" onDismiss={() => setPanel(null)}>
       <AppearanceSettings />
     </SettingsModal>
-    <SettingsModal visible={libraryOpen} title="Manage Bibles" onDismiss={() => setLibraryOpen(false)}>
-      <Text>King James Version — preview excerpts only. Bible file import is coming in the next development pass.</Text>
-    </SettingsModal>
+    <ReaderAppearance visible={readerOpen} onDismiss={() => setReaderOpen(false)} />
     <AboutModal visible={panel === "about"} onDismiss={() => setPanel(null)} dismissable={destination === null} onOpen={setDestination} />
     <InformationModal destination={destination} onDismiss={() => setDestination(null)} />
   </View>;
@@ -114,7 +108,7 @@ function AppearanceSettings() {
       </SheetCard>
       <SheetCard sectionLabel="Accent colors" theme={theme} style={{ ...groupedCard, padding: 10 }}>
         <View onLayout={event => setGridWidth(event.nativeEvent.layout.width)} style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          {(Object.entries(THEME_PRESETS) as [ThemeId, (typeof THEME_PRESETS)[ThemeId]][]).map(([id, preset]) => (
+          {(Object.entries(THEME_PRESETS).filter(([id]) => ["mono", "citrus", "gold", "terracotta", "inkBlue", "slate"].includes(id)) as [ThemeId, (typeof THEME_PRESETS)[ThemeId]][]).map(([id, preset]) => (
             <Pressable key={id} accessibilityRole="radio" accessibilityLabel={preset.label} accessibilityState={{ checked: themeId === id }}
               aria-checked={themeId === id} onPress={() => setThemeId(id)}
               style={{ width: gridWidth > 16 ? Math.floor((gridWidth - 16) / 3) : "30%", padding: 12, alignItems: "center", gap: 8, borderRadius: 12, borderWidth: 1,

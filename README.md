@@ -1,85 +1,62 @@
-# expo-native-web-paper-gallery
+# The Bible
 
-An Expo starter with React Native Paper, adaptive layouts, and a shared component gallery. It supports Android, iOS, and web.
+An offline-first Bible reader for Android, iOS and web. Bring your own scripture in JSON, USFM, USX or Zefania XML, or install the optional bundled World English Bible. No account, cloud synchronization, analytics, audio or AI services.
 
-## Run the starter
+The current development milestone is the reading foundation (roadmap Phases 1–6). Home opens by default; Study, Home and Bible retain their agreed order. Home and Study remain placeholders. Open Settings → Manage Bibles to install scripture. The shared component gallery remains under Settings → Demo.
 
-Use Node.js 22 and npm. Android needs JDK 17 and the Android SDK; iOS needs macOS and Xcode. All app fonts are included.
+## Reading foundation
+
+- Neutral surfaces with Mono, Olive, Gold, Terracotta, Blue and Slate accents; Light, Dark and System application modes.
+- Native SQLite with transactions, migrations, indexed chapter retrieval and FTS5 scripture search; IndexedDB with indexed book/chapter lookup on web.
+- Independent, validated format adapters, metadata review, duplicate protection, import progress and atomic writes.
+- Library metadata, default translation, native JSON export and confirmed deletion. Reading history survives translation removal.
+- Grouped searchable books, actual installed chapter numbers, chapter modal and quick translation selection.
+- Reader with previous/next and horizontal swipes, header chapter/translation selection, paragraphs or separate verses, headings, notes and cross-references.
+- Bundled Lora or sans serif, font size, line and paragraph spacing, verse numbers, independent reader themes, distraction-free mode, native keep-awake and brightness, history and parallel chapter comparison.
+- Persistent preferences and reading position. Resume is available from Bible after restarting; the app still lands on Home.
+
+## Run and check
+
+Use Node.js 22 and npm. Android development needs JDK 17 and the Android SDK; iOS needs macOS/Xcode.
 
 ```sh
 npm ci
-npm run android
-```
-
-For a browser preview:
-
-```sh
-npm run web
-```
-
-This is a native Expo app and uses a development build, rather than standard Expo Go. The starter has a different package ID from Tally, so it can install alongside it.
-
-## What you will see
-
-- **Pages:** Page 2, Page 1, and Page 3 each show an empty state. The app opens on Page 1.
-- **Component demo:** open Settings, then Demo under Others, to try the shared controls, dialogs, navigation, and feedback components.
-- **Settings:** Appearance, Interface, About, and Support. Display mode, true black, accents, motion, and rail position persist locally.
-
-The template uses one large, rounded visual style with Mono as the default. Accents highlight controls without tinting cards or page backgrounds. Legacy style preferences are ignored.
-
-Phone and portrait-tablet layouts have a bottom navigation bar. Landscape tablets and wide browser windows get a side rail. Wide settings windows use a master/detail layout. Horizontal page swipes and navigation taps share an animated position.
-
-## Start your own app
-
-After copying the source into a new repository:
-
-```sh
-npm run configure -- "My App" my-app com.example.myapp
-```
-
-This updates `app.identity.json` and npm package names. Expo configuration reads that identity. Replace the neutral icons in `assets/images/`, update the license/credits as appropriate, and replace the example screens in `src/screens/`.
-
-Run the configure command **before the first native build**. If generated native projects already exist, regenerate them with `npx expo prebuild --clean` after changing identity; preserve any manual native changes first. App identity changes require a native rebuild.
-
-## Source map
-
-| Location | Responsibility |
-| --- | --- |
-| `app.identity.json` | App name, scheme, and native package IDs |
-| `src/config/app.ts` | Three page identities, labels, and icons |
-| `src/screens/` | Example product pages; replace these for each app |
-| `src/settings/` | General app settings, with adaptive presentation |
-| `navigation/` | Native stack and shared pager geometry |
-| `components/` | Product-independent UI, navigation controls, modals, alerts, search, editing, dates, cards, and motion |
-| `hooks/` | Appearance preferences, window sizing, and modal behavior |
-| `theme/` | Neutral Mono surfaces, accent colors, typography, and rounded expressive styling |
-| `plugins/`, `scripts/` | Native configuration, identity setup, checks, and release tooling |
-
-The example shell deliberately has three pages. Replace its page registry and rendering in `src/config/app.ts` and `src/screens/MainScreen.tsx`. To change the number of tabs, also generalize `navigation/pagerGeometry.ts`, which currently describes a three-page pager.
-
-The shared `EntityEditLayout` owns presentation only. Callers provide values, validation, save behavior, and optional additional fields. It has no account, currency, category, Redux, or database dependency.
-
-## Checks and builds
-
-```sh
 npm run check:release
+npm run android
+# Or:
+npm run ios
+npm run web
 npm run build:web
 ```
 
-`check:release` checks bundled fonts, TypeScript, ESLint, theme readability, modal behavior, pager geometry, identity configuration, and Android release configuration. See [docs/testing.md](docs/testing.md) for device checks.
+`check:release` runs font verification, TypeScript, ESLint and tests, including format validation, SQLite migrations/rollback, IndexedDB persistence, chapter navigation, translation mapping, preference restoration and a full WEB import/export.
 
-Run the **Template Android APK** workflow manually from Actions after copying the starter into a standalone GitHub repository. Its downloadable artifact includes an installable ARM64 preview APK and checksum. The test build uses the development signing key and a separate `.releasecheck` package ID.
+Run **Android Debug APK** on the feature branch to get an installable ARM64 development build. This branch also starts that workflow on push. Device testing and a production APK remain release gates. The GitHub Checks workflow runs on pushes and PRs.
 
-Android release builds:
+## Pocket Metro
 
-```sh
-npm run build:android:release
-# Opt-in development-key release-mode build, with a separate installation ID:
-npm run build:android:release -- --test-signing
-```
+**This milestone needs a fresh native APK once:** it adds `expo-document-picker` for system file selection. SQLite, file-system, brightness and keep-awake modules must also exist in the host. The picker loads only when requested; an older host can still use the bundled starter and reader, while file import explains that a new APK is needed. Once the new host is installed, JavaScript-only updates retain Pocket Metro compatibility.
 
-Production signing reads `APP_ANDROID_KEYSTORE_PATH`, `APP_ANDROID_KEYSTORE_PASSWORD`, `APP_ANDROID_KEY_ALIAS`, and `APP_ANDROID_KEY_PASSWORD` from the environment. Without them, the default release APK is unsigned. Never commit signing keys. Each new app needs its own release identity and signing plan.
+Run **Pocket Metro Bundle**, enter `feat/offline-reading-foundation` as `source_branch`, and download `the-bible-pocket-metro.zip`. The ZIP contains JavaScript, fonts/assets, metadata, asset map and public app configuration.
 
-## Origin and license
+## Formats and architecture
 
-Derived from Tally by Stephen Paul. Original code remains GPL-3.0-only; see [LICENSE](LICENSE) and [NOTICE](NOTICE). Bundled Figtree and Bebas Neue fonts retain their SIL Open Font License terms; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+See [Bible format](docs/bible-format.md), [milestone status](docs/reading-milestone.md) and [device checks](docs/testing.md).
+
+| Location | Responsibility |
+| --- | --- |
+| `src/bible/model.ts`, `validation.ts`, `personal.ts` | Entities, validation, reference navigation and personal data rules |
+| `src/bible/parsers/` | Independent JSON, USFM, USX and Zefania adapters |
+| `src/bible/data/` | Repository contract, SQLite schema/migrations and web adapter |
+| `src/bible/BibleProvider.tsx` | Application state and separate personal preference/history persistence |
+| `src/bible/files*` | Platform file selection and export |
+| `src/screens/`, `src/settings/` | Presentation and application navigation |
+| `components/`, `theme/` | Existing shared controls, modals, adaptive layouts and visual language |
+
+The web adapter performs bounded text filtering rather than FTS5 tokenization; search semantics may differ. A dedicated search screen is a later roadmap phase. Web data persists in browser storage; offline page loading depends on how the web build is hosted (there is no service worker in this milestone).
+
+## Attribution
+
+The optional WEB starter comes from the official [eBible.org USFM distribution](https://ebible.org/Scriptures/engwebp_usfm.zip). Scripture text is public domain; World English Bible is an eBible.org trademark. See [starter provenance](assets/bibles/README.md). Imported translations retain the user's supplied licensing metadata; the application does not supply copyrighted translations.
+
+Derived from Tally by Stephen Paul. Application code: GPL-3.0-only. Figtree, Bebas Neue and Lora: SIL Open Font License. See [LICENSE](LICENSE), [NOTICE](NOTICE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
