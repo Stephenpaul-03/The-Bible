@@ -34,6 +34,7 @@ export function SettingsScreen() {
   const { width } = useWindowDimensions();
   const tablet = useTabletLayout();
   const split = tablet && width >= 900;
+  const [libraryOpen, setLibraryOpen] = React.useState(false);
   const [interfaceOpen, setInterfaceOpen] = React.useState(false);
   const [panel, setPanel] = React.useState<"appearance" | "about" | null>(null);
   const [destination, setDestination] = React.useState<InformationDestination | null>(null);
@@ -57,6 +58,9 @@ export function SettingsScreen() {
               <ActionRow label="Interface" description="Motion and navigation" icon="view-dashboard-outline" theme={theme} onPress={() => setInterfaceOpen(true)}
                 style={split ? { backgroundColor: theme.colors.secondaryContainer } : undefined} />
             </SheetCard>
+            <SheetCard sectionLabel="Library" theme={theme} style={groupedCard}>
+              <ActionRow label="Manage Bibles" description="Installed translations and imports" icon="bookshelf" theme={theme} onPress={() => setLibraryOpen(true)} />
+            </SheetCard>
             <SheetCard sectionLabel="Support" theme={theme} style={groupedCard}>
               {supportDestinations.map(item => {
                 const { label, description, icon } = information[item];
@@ -78,6 +82,9 @@ export function SettingsScreen() {
     </View>
     <SettingsModal visible={panel === "appearance"} title="Appearance" onDismiss={() => setPanel(null)}>
       <AppearanceSettings />
+    </SettingsModal>
+    <SettingsModal visible={libraryOpen} title="Manage Bibles" onDismiss={() => setLibraryOpen(false)}>
+      <Text>King James Version — preview excerpts only. Bible file import is coming in the next development pass.</Text>
     </SettingsModal>
     <AboutModal visible={panel === "about"} onDismiss={() => setPanel(null)} dismissable={destination === null} onOpen={setDestination} />
     <InformationModal destination={destination} onDismiss={() => setDestination(null)} />

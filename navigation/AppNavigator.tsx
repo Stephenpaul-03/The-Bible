@@ -6,6 +6,7 @@ import { MainScreen } from "@/src/screens/MainScreen";
 import { SettingsScreen } from "@/src/settings/SettingsScreen";
 import type { RootParamList } from "./types";
 import { ComponentDemoScreen } from "@/src/screens/ComponentDemoScreen";
+import { ReaderScreen } from "@/src/screens/ReaderScreen";
 const Stack = createNativeStackNavigator<RootParamList>();
 export function AppNavigator() {
   const theme = useTheme();
@@ -13,6 +14,7 @@ export function AppNavigator() {
   return <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.background }, animation: motion ? "slide_from_right" : "none" }}>
     <Stack.Screen name="Main" component={MainScreen} />
     <Stack.Screen name="ComponentDemo" component={ComponentDemoScreen} />
+    <Stack.Screen name="Reader" component={ReaderScreen} />
     <Stack.Screen name="Settings" component={SettingsScreen} />
   </Stack.Navigator>;
 }

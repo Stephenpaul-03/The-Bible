@@ -13,6 +13,7 @@ import { useMotionEnabled } from "@/components/animations/Motion";
 import { useTabletLandscape } from "@/hooks/use-tablet-landscape";
 import { useInterfacePreferences } from "@/hooks/use-interface-preferences";
 import { appPages, initialPageIndex } from "@/src/config/app";
+import { BooksScreen } from "@/src/screens/BooksScreen";
 import { EmptyState } from "@/components/EmptyStates";
 import type { RootParamList } from "@/navigation/types";
 import { clampSwipePosition, snapSwipeIndex } from "@/navigation/pagerGeometry";
@@ -71,7 +72,7 @@ export function MainScreen() {
             <View key={page.key} accessibilityElementsHidden={index !== activeIndex}
               importantForAccessibility={index === activeIndex ? "auto" : "no-hide-descendants"}
               style={{ width, flex: 1, justifyContent: "center", paddingBottom: sidebar ? insets.bottom : insets.bottom + 76 }}>
-              <EmptyState icon={page.icon} title="Nothing here yet" subtitle={`Content for ${page.title} will appear here.`} />
+              {page.key === "bible" ? <BooksScreen /> : <EmptyState icon={page.icon} title={page.title} subtitle="Coming soon." />}
             </View>
           ))}
         </Animated.View> : null}
