@@ -1,10 +1,10 @@
-name: Template Android APK
+name: Android Debug APK
 
 on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: template-apk-${{ github.ref }}
@@ -12,13 +12,13 @@ concurrency:
 
 jobs:
   android:
-    name: Build standalone ARM64 preview
+    name: Build ARM64 development client
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          persist-credentials: false
+          persist-credentials: true
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version-file: .nvmrc
@@ -27,14 +27,28 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: Synchronize dependency lockfile
+        run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
-      - name: Build standalone release-mode test APK
-        run: npm run build:android:release -- --test-signing
+      - name: Commit updated lockfile
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'build: synchronize dependency lockfile'
+            git push origin HEAD:main
+          fi
+      - name: Generate Android project
+        run: npx expo prebuild --platform android --clean --no-install
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug -PreactNativeArchitectures=arm64-v8a
       - uses: actions/upload-artifact@v4
         with:
-          name: starter-android-arm64-preview
+          name: the-bible-debug-arm64
           path: |
-            dist/releases/*.apk
-            dist/releases/*.apk.sha256
+            android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
