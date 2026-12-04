@@ -1,6 +1,7 @@
 import React from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState } from 'react-native';
+import { readerData } from './readerData';
 import { repository } from './data/store';
 import { defaultPersonal, recordReading, restorePersonal, type PersonalData, type ReaderPreferences } from './personal';
 import type { Reference, Translation } from './model';
@@ -37,15 +38,21 @@ export function BibleProvider({ children }: { children: React.ReactNode }) {
   const [error, setError] = React.useState<string | null>(null);
   const save = React.useCallback(() => {
     if (timer.current) { clearTimeout(timer.current); timer.current = null; }
+    setPersonal(current.current);
     const snapshot = JSON.stringify(current.current);
     writes.current = writes.current.then(() => AsyncStorage.setItem(KEY, snapshot)).catch(() => setError('Reading preferences could not be saved. Check available device storage.'));
   }, []);
   const update = React.useCallback((next: PersonalData, immediate = true) => {
-    current.current = next; setPersonal(next);
+    const previous = current.current.lastRead;
+    current.current = next;
+    const changedChapter = previous?.translationId !== next.lastRead?.translationId || previous?.bookId !== next.lastRead?.bookId || previous?.chapter !== next.lastRead?.chapter;
+    // Scrolling updates the saved ref immediately without rerendering every app screen.
+    if (immediate || changedChapter) setPersonal(next);
     if (immediate) save();
     else { if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(save, 350); }
   }, [save]);
   const refresh = React.useCallback(async () => {
+    readerData.clear();
     const installed = await repository.list(); setTranslations(installed);
     if (!installed.some(t => t.id === current.current.defaultTranslation)) update({ ...current.current, defaultTranslation: installed[0]?.id ?? null });
   }, [update]);

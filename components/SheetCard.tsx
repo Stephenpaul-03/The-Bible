@@ -10,6 +10,7 @@ import { type MD3Theme } from "react-native-paper";
 
 interface SheetCardProps {
   children: React.ReactNode;
+  animate?: boolean;
   theme: MD3Theme;
   sectionLabel?: string;
   style?: StyleProp<ViewStyle>;
@@ -19,6 +20,10 @@ export function SheetCard(props: SheetCardProps) {
   const scope = React.useContext(SettingsCardEntranceContext);
   const id = React.useId();
   const rows = flattenRows(props.children);
+  if (props.animate === false) return <View>
+    {props.sectionLabel ? <SectionLabel label={props.sectionLabel} /> : null}
+    <View style={sheetCardStyle(props.theme, props.style)}>{props.children}</View>
+  </View>;
   return scope
     ? <AnimatedSheetCard {...props} rows={rows} progress={scope.progress} duration={scope.duration} stagger={scope.stagger}
         cardIndex={scope.indexFor(id, rows.length + 1)} />
@@ -36,21 +41,7 @@ function flattenRows(children: React.ReactNode): React.ReactNode[] {
 function AnimatedSheetCard({ rows, theme, style, sectionLabel, progress, cardIndex, duration, stagger }: SheetCardProps & {
   rows: React.ReactNode[]; progress: SharedValue<number>; cardIndex: number; duration?: number; stagger?: number;
 }) {
-  const expressive = (theme as ExtendedMD3Theme).expressive;
-  const cardStyle: StyleProp<ViewStyle> = [
-    {
-      marginHorizontal: 20,
-      borderRadius: 20,
-      overflow: "hidden",
-      marginBottom: 20,
-      backgroundColor: theme.colors.surface,
-      borderWidth: 0.5,
-      borderColor: theme.colors.outlineVariant,
-    },
-    expressive && { marginHorizontal: 16, borderRadius: 28, borderWidth: 0, padding: 4, marginBottom: 14 },
-    style,
-    settingsShape(theme as ExtendedMD3Theme, "group"),
-  ];
+  const cardStyle = sheetCardStyle(theme, style);
   const content = (
     <>
       {sectionLabel ? (
@@ -69,4 +60,22 @@ function AnimatedSheetCard({ rows, theme, style, sectionLabel, progress, cardInd
     </>
   );
   return sectionLabel ? <View>{content}</View> : content;
+}
+
+function sheetCardStyle(theme: MD3Theme, style?: StyleProp<ViewStyle>): StyleProp<ViewStyle> {
+  const expressive = (theme as ExtendedMD3Theme).expressive;
+  return [
+    {
+      marginHorizontal: 20,
+      borderRadius: 20,
+      overflow: "hidden",
+      marginBottom: 20,
+      backgroundColor: theme.colors.surface,
+      borderWidth: 0.5,
+      borderColor: theme.colors.outlineVariant,
+    },
+    expressive && { marginHorizontal: 16, borderRadius: 28, borderWidth: 0, padding: 4, marginBottom: 14 },
+    style,
+    settingsShape(theme as ExtendedMD3Theme, "group"),
+  ];
 }

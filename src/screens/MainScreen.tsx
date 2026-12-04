@@ -1,6 +1,7 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { RaisedActionButton } from '@/components/tabbar/BottomTabBar';
 import { useBible } from '@/src/bible/BibleProvider';
+import { readerData } from '@/src/bible/readerData';
 import { TranslationPicker } from '@/src/bible/TranslationPicker';
 import React from "react";
 import { View } from "react-native";
@@ -29,7 +30,15 @@ export function MainScreen() {
   const [searchOpen, setSearchOpen] = React.useState(false);
   const [switching, setSwitching] = React.useState(false);
   const translation = translations.find(t => t.id === personal.defaultTranslation);
+  const [resumeBookName, setResumeBookName] = React.useState('');
   const resume = personal.lastRead && translations.some(t => t.id === personal.lastRead?.translationId) ? personal.lastRead : null;
+  const resumeTranslationId = resume?.translationId, resumeBookId = resume?.bookId;
+  React.useEffect(() => {
+    let alive = true;
+    if (!resumeTranslationId || !resumeBookId) { setResumeBookName(''); return; }
+    void readerData.books(resumeTranslationId).then(list => { if (alive) setResumeBookName(list.find(b => b.id === resumeBookId)?.name ?? resumeBookId); }, () => { if (alive) setResumeBookName(resumeBookId); });
+    return () => { alive = false; };
+  }, [resumeTranslationId, resumeBookId]);
   const navigation = useNavigation<NativeStackNavigationProp<RootParamList>>();
   const { preferences } = useInterfacePreferences();
   const sidebar = useTabletLandscape();
@@ -84,7 +93,7 @@ export function MainScreen() {
             <View key={page.key} accessibilityElementsHidden={index !== activeIndex} aria-hidden={index !== activeIndex}
               importantForAccessibility={index === activeIndex ? "auto" : "no-hide-descendants"}
               style={{ width, flex: 1, justifyContent: "center", paddingBottom: sidebar ? insets.bottom : insets.bottom + 76 }}>
-              {page.key === "bible" ? <BooksScreen searchOpen={searchOpen} /> : <EmptyState icon={page.icon} title={page.title} subtitle="Coming soon." />}
+              {page.key === "bible" ? <BooksScreen searchOpen={searchOpen} active={activeTab === 'bible'} /> : <EmptyState icon={page.icon} title={page.title} subtitle="Coming soon." />}
             </View>
           ))}
         </Animated.View> : null}
@@ -94,9 +103,9 @@ export function MainScreen() {
           <ExpressiveTabBar routes={appPages} position={position} driving={driving} navigationTarget={target} activeTab={activeTab} onSelect={select} onSettle={settle} reduceMotion={!motion} />
         </View>
       </View> : null}
-      {resume && activeTab === 'bible' ? <View pointerEvents="box-none" style={{ position: 'absolute', bottom: sidebar ? insets.bottom + 20 : insets.bottom + 10, left: 20 + insets.left, right: 20 + insets.right, alignItems: 'center' }}>
+      {resume ? <View pointerEvents="box-none" style={{ position: 'absolute', bottom: sidebar ? insets.bottom + 20 : insets.bottom + 10, left: 20 + insets.left, right: 20 + insets.right, alignItems: 'center' }}>
         <View pointerEvents="box-none" style={{ width: '100%', maxWidth: sidebar ? undefined : 560, height: sidebar ? 40 : 76 }}>
-          <RaisedActionButton action={{ label: 'Resume', icon: props => <MaterialCommunityIcons name="book-open-page-variant" {...props} />, onPress: () => navigation.navigate('Reader', resume) }} visible primaryColor={theme.colors.primary} side="right" detached={sidebar} />
+          <RaisedActionButton action={{ label: `Resume · ${resumeBookName || resume.bookId} ${resume.chapter}`, icon: props => <MaterialCommunityIcons name="book-open-page-variant" {...props} />, onPress: () => { readerData.prefetch(resume); navigation.navigate('Reader', resume); } }} visible={activeTab === 'bible'} primaryColor={theme.colors.primary} side="right" detached={sidebar} />
         </View>
       </View> : null}
       <TranslationPicker visible={switching} selected={personal.defaultTranslation} onDismiss={() => setSwitching(false)} onSelect={selectTranslation} />

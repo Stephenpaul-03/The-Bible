@@ -46,7 +46,7 @@ export function AppBar({ title, onSettingsPress, right }: {
   </View>;
 }
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, height: 76, gap: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, height: 64, gap: 8 },
   settings: { width: 44, height: 48, alignItems: 'center', justifyContent: 'center' },
   titleSlot: { flex: 1, minWidth: 0, justifyContent: 'center', height: 44 },
   title: { fontFamily: 'Figtree-800', fontSize: 32, lineHeight: 40, letterSpacing: -1 },

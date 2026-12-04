@@ -79,7 +79,7 @@ export function useFadeSlide({
   }
 
   function slideOut(onDone?: () => void) {
-    const outDuration = 280;
+    const outDuration = optsRef.current.duration === 0 ? 0 : 280;
 
     Animated.parallel([
       Animated.timing(opacity, {

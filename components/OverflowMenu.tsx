@@ -1,5 +1,5 @@
 import React from "react";
-import { BackHandler, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
+import { Animated as NativeAnimated, BackHandler, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
 import { Icon, IconButton, Portal, useTheme } from "react-native-paper";
 import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -24,12 +24,13 @@ const screenGutter = 12;
 
 type AnchorLayout = { x: number; y: number; width: number; height: number; availableWidth: number; availableHeight: number };
 
-export function OverflowMenu({ actions, label = "More actions", icon = "dots-vertical", externalAnchor, onDismiss }: {
+export function OverflowMenu({ actions, label = "More actions", icon = "dots-vertical", externalAnchor, onDismiss, align = "anchor" }: {
   actions: readonly MenuAction[];
   label?: string;
   icon?: IconSource;
   externalAnchor?: { x: number; y: number } | null;
   onDismiss?: () => void;
+  align?: "anchor" | "left";
 }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -43,15 +44,33 @@ export function OverflowMenu({ actions, label = "More actions", icon = "dots-ver
   const firstEnabled = actions.findIndex(action => !action.disabled);
   const optionHeight = Math.max(48, Math.ceil(20 * fontScale + 20));
 
-  React.useEffect(() => { if (externalAnchor !== undefined) setOpen(!!externalAnchor); }, [externalAnchor]);
-
-  const close = React.useCallback(() => {
-    setOpen(false);
-    setAnchor(null);
-    onDismiss?.();
-    if (Platform.OS === "web") trigger.current?.focus();
-  }, [onDismiss]);
-  useEscapeToClose(open, close);
+  const exit = React.useRef(new NativeAnimated.Value(1)).current;
+  const closing = React.useRef(false);
+  const rendered = React.useRef(false);
+  const dismiss = React.useRef(onDismiss); dismiss.current = onDismiss;
+  const show = React.useCallback(() => {
+    closing.current = false; rendered.current = true;
+    exit.stopAnimation(); exit.setValue(1); setOpen(true);
+  }, [exit]);
+  const close = React.useCallback((after?: () => void) => {
+    if (!rendered.current || closing.current) return;
+    closing.current = true;
+    dismiss.current?.();
+    NativeAnimated.timing(exit, { toValue: 0, duration: motion ? 140 : 0, useNativeDriver: true }).start(({ finished }) => {
+      if (!finished) return;
+      rendered.current = false; closing.current = false;
+      setOpen(false); setAnchor(null);
+      if (Platform.OS === 'web') trigger.current?.focus();
+      after?.();
+    });
+  }, [exit, motion]);
+  const dismissMenu = React.useCallback(() => close(), [close]);
+  React.useEffect(() => {
+    if (externalAnchor === undefined) return;
+    if (externalAnchor) show(); else close();
+  }, [externalAnchor, show, close]);
+  React.useEffect(() => () => exit.stopAnimation(), [exit]);
+  useEscapeToClose(open, dismissMenu);
   React.useEffect(() => {
     if (!open) return;
     const subscription = BackHandler.addEventListener("hardwareBackPress", () => { close(); return true; });
@@ -86,14 +105,14 @@ export function OverflowMenu({ actions, label = "More actions", icon = "dots-ver
     if (height <= 0) return null;
 
     const width = Math.min(224, anchor.availableWidth);
-    const left = Math.max(0, Math.min(anchor.x + anchor.width - width, anchor.availableWidth - width));
+    const left = align === "left" ? 0 : Math.max(0, Math.min(anchor.x + anchor.width - width, anchor.availableWidth - width));
     const top = opensAbove ? anchor.y - anchorGap - height : anchor.y + anchor.height + anchorGap;
     const entrance = opensAbove ? FadeInDown : FadeInUp;
     // For an upward menu, start with the last option visible beside the trigger.
     const nearestIndex = opensAbove ? Math.ceil(height / (optionHeight + optionGap)) - 1 : 0;
 
     return (
-      <View accessibilityRole="menu" style={[styles.menu, { left, top, width }]}>
+      <NativeAnimated.View accessibilityRole="menu" style={[styles.menu, { left, top, width, opacity: exit, transform: [{ translateX: exit.interpolate({ inputRange: [0, 1], outputRange: [-12, 0] }) }] }]}>
         <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: height }} contentContainerStyle={styles.options}>
           {actions.map((action, index) => (
             <Animated.View key={action.key}
@@ -106,25 +125,25 @@ export function OverflowMenu({ actions, label = "More actions", icon = "dots-ver
                   borderColor: colors.outlineVariant,
                   opacity: action.disabled ? 0.55 : 1,
                 }]}
-                onPress={() => { close(); action.onPress(); }}>
+                onPress={() => close(action.onPress)}>
                 {action.icon ? <Icon source={action.icon} size={20} color={colors.onSurfaceVariant} /> : null}
                 <Text variant="labelLarge" numberOfLines={1} style={styles.label}>{action.label}</Text>
               </Pressable>
             </Animated.View>
           ))}
         </ScrollView>
-      </View>
+      </NativeAnimated.View>
     );
   }
 
   return (
     <>
       {externalAnchor === undefined ? <IconButton ref={trigger} icon={icon} accessibilityLabel={label} accessibilityState={{ expanded: open }}
-        disabled={actions.length === 0} onPress={() => setOpen(true)} /> : null}
+        disabled={actions.length === 0} onPress={show} /> : null}
       {open ? (
         <Portal>
-          <View style={StyleSheet.absoluteFill} accessibilityViewIsModal onAccessibilityEscape={close} pointerEvents="box-none">
-            <Pressable accessibilityRole="button" accessibilityLabel="Close menu" onPress={close} style={StyleSheet.absoluteFill} />
+          <View style={StyleSheet.absoluteFill} accessibilityViewIsModal onAccessibilityEscape={dismissMenu} pointerEvents="box-none">
+            <Pressable accessibilityRole="button" accessibilityLabel="Close menu" onPress={dismissMenu} style={StyleSheet.absoluteFill} />
             <View ref={frame} collapsable={false} onLayout={measureAnchor} pointerEvents="box-none" style={[StyleSheet.absoluteFill, {
               top: insets.top + screenGutter, bottom: insets.bottom + screenGutter,
               left: insets.left + screenGutter, right: insets.right + screenGutter,

@@ -1,7 +1,7 @@
 import React from 'react';
 import { OverflowMenu } from '@/components/OverflowMenu';
 import { ScrollView, View, useWindowDimensions, useColorScheme, Platform, type GestureResponderEvent } from 'react-native';
-import { ActivityIndicator, Button, IconButton, Text } from 'react-native-paper';
+import { Button, IconButton, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useIsFocused } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -10,7 +10,9 @@ import { runOnJS } from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
 import type { RootParamList } from '@/navigation/types';
 import { useBible } from '../bible/BibleProvider';
-import { repository } from '../bible/data/store';
+import { readerData } from '../bible/readerData';
+import { ChapterLoading } from '../bible/ChapterLoading';
+import { StaggerItem } from '@/components/animations/StaggerItem';
 import { ChapterPicker } from '../bible/ChapterPicker';
 import { TranslationPicker } from '../bible/TranslationPicker';
 import { ReaderAppearance } from '../bible/ReaderAppearance';
@@ -27,16 +29,20 @@ export function ReaderScreen({ route, navigation }: NativeStackScreenProps<RootP
   const reference = route.params;
   const { translationId, bookId, chapter } = reference;
   const translation = translations.find(t => t.id === translationId);
-  const [books, setBooks] = React.useState<BookSummary[]>([]);
-  const [content, setContent] = React.useState<Chapter | null>(null);
-  const [loading, setLoading] = React.useState(true);
+  const cacheKey = JSON.stringify([translationId, bookId, chapter]);
+  const [catalog, setCatalog] = React.useState<{ id: string; books: BookSummary[] } | null>(null);
+  const books = readerData.peekBooks(translationId) ?? (catalog?.id === translationId ? catalog.books : []);
+  const [loaded, setLoaded] = React.useState<{ key: string; content: Chapter | null } | null>(null);
+  const cached = readerData.peekChapter(reference);
+  const content = cached !== undefined ? cached : loaded?.key === cacheKey ? loaded.content : null;
+  const loading = cached === undefined && loaded?.key !== cacheKey;
   const [error, setError] = React.useState<string | null>(null);
   const [options, setOptions] = React.useState(false);
   const [chaptersOpen, setChaptersOpen] = React.useState(false);
   const [switching, setSwitching] = React.useState(false);
   const [quiet, setQuiet] = React.useState(false);
   const scroll = React.useRef<ScrollView>(null);
-  const restored = React.useRef(false);
+  const restoredKey = React.useRef<string | null>(null);
   const currentRecord = React.useRef(record); currentRecord.current = record;
   const book = books.find(b => b.id === bookId);
   const previous = adjacent(books, reference, -1), next = adjacent(books, reference, 1);
@@ -45,14 +51,19 @@ export function ReaderScreen({ route, navigation }: NativeStackScreenProps<RootP
   const fg = p.theme === 'sepia' ? '#443A2C' : dark ? '#EAEAEA' : '#222222';
   useReaderDevice(focused && p.keepAwake, focused ? p.brightness : null, setError);
   React.useEffect(() => {
-    let alive = true; restored.current = false; setLoading(true); setContent(null); setError(null);
-    void Promise.all([repository.books(translationId), repository.chapter(translationId, bookId, chapter)]).then(([list, data]) => {
+    let alive = true; setError(null);
+    void Promise.all([readerData.books(translationId), readerData.chapter(reference)]).then(([list, data]) => {
       if (!alive) return;
-      setBooks(list); setContent(data);
-      if (data) currentRecord.current({ translationId, bookId, chapter, offset: route.params.offset ?? 0, verse: route.params.verse });
-    }, e => { if (alive) setError(e instanceof Error ? e.message : String(e)); }).finally(() => { if (alive) setLoading(false); });
+      setCatalog({ id: translationId, books: list }); setLoaded({ key: cacheKey, content: data });
+      if (data) {
+        currentRecord.current({ translationId, bookId, chapter, offset: route.params.offset ?? 0, verse: route.params.verse });
+        const previous = adjacent(list, reference, -1), next = adjacent(list, reference, 1);
+        if (previous) readerData.prefetch(previous);
+        if (next) readerData.prefetch(next);
+      }
+    }, e => { if (alive) { setLoaded({ key: cacheKey, content: null }); setError(e instanceof Error ? e.message : String(e)); } });
     return () => { alive = false; };
-    // Offset is restored once on entry; scroll events persist subsequent positions.
+    // Scroll offsets are restored once per chapter, not on every persisted scroll event.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [translationId, bookId, chapter]);
   const move = (target: Reference | null) => { if (target) navigation.setParams({ ...target, offset: 0, verse: undefined }); };
@@ -60,14 +71,14 @@ export function ReaderScreen({ route, navigation }: NativeStackScreenProps<RootP
   const gesture = Gesture.Pan().activeOffsetX([-40, 40]).failOffsetY([-20, 20]).onEnd(event => { if (Math.abs(event.translationX) > 70 && Math.abs(event.translationX) > Math.abs(event.translationY) * 2) runOnJS(swipe)(event.translationX < 0 ? 1 : -1); });
   const switchTranslation = async (id: string) => {
     try {
-      const target = mapReference(await repository.books(id), reference, id);
+      const target = mapReference(await readerData.books(id), reference, id);
       if (!target) { setError('This chapter is unavailable in that translation. Choose another chapter from Bible.'); return; }
       select(id); move(target);
     } catch { setError('Could not switch translation.'); }
   };
   const restoreOffset = () => {
-    if (restored.current || !content) return;
-    restored.current = true;
+    if (restoredKey.current === cacheKey || !content) return;
+    restoredKey.current = cacheKey;
     const saved = reference.offset ?? 0;
     if (saved > 0) requestAnimationFrame(() => scroll.current?.scrollTo({ y: saved, animated: false }));
   };
@@ -75,15 +86,15 @@ export function ReaderScreen({ route, navigation }: NativeStackScreenProps<RootP
     {focused ? <StatusBar hidden={quiet} style={dark ? 'light' : 'dark'} /> : null}
     {!quiet ? <View style={{ flexDirection: 'row', alignItems: 'center', padding: 4 }}>
       <IconButton icon="arrow-left" iconColor={fg} accessibilityLabel="Back to books" onPress={() => navigation.goBack()} />
-      <View style={{ flex: 1, minWidth: 0 }}><Button compact textColor={fg} onPress={() => setChaptersOpen(true)}>{book?.name ?? bookId} {chapter}</Button></View>
+      <View style={{ flex: 1 }} />
       <Button compact textColor={fg} accessibilityLabel="Select translation" onPress={() => setSwitching(true)}>{translation?.abbreviation ?? 'Bible'}</Button>
       <IconButton icon="format-font" iconColor={fg} accessibilityLabel="Reading appearance" onPress={() => setOptions(true)} />
       <IconButton icon="fullscreen" iconColor={fg} accessibilityLabel="Distraction-free reading" onPress={() => setQuiet(true)} />
     </View> : <View style={{ alignItems: 'flex-end' }}><IconButton icon="fullscreen-exit" iconColor={fg} accessibilityLabel="Show reading controls" onPress={() => setQuiet(false)} /></View>}
     {error ? <View style={{ padding: 12 }}><Text accessibilityRole="alert" style={{ color: fg }}>{error}</Text><Button onPress={() => setError(null)}>Dismiss</Button></View> : null}
-    {loading ? <View style={{ flex: 1, justifyContent: 'center' }}><ActivityIndicator /></View> : !content ? <View style={{ flex: 1, padding: 24, justifyContent: 'center' }}><Text style={{ color: fg }}>This chapter is unavailable. Choose another chapter or import the missing scripture in Settings.</Text><Button onPress={() => navigation.goBack()}>Back to books</Button></View> : <GestureDetector gesture={gesture}>
+    {loading ? <ChapterLoading color={fg} /> : !content ? <View style={{ flex: 1, padding: 24, justifyContent: 'center' }}><Text style={{ color: fg }}>This chapter is unavailable. Choose another chapter or import the missing scripture in Settings.</Text><Button onPress={() => navigation.goBack()}>Back to books</Button></View> : <GestureDetector gesture={gesture}>
       <ScrollView ref={scroll} key={`${translationId}:${bookId}:${chapter}`} onContentSizeChange={restoreOffset} scrollEventThrottle={200} onScroll={event => {
-        if (restored.current && focused) record({ translationId, bookId, chapter, offset: event.nativeEvent.contentOffset.y });
+        if (restoredKey.current === cacheKey && focused) record({ translationId, bookId, chapter, offset: event.nativeEvent.contentOffset.y });
       }} contentContainerStyle={{ paddingHorizontal: width < 380 ? 16 : 24, paddingTop: 8, width: '100%', maxWidth: 760, alignSelf: 'center', paddingBottom: 48 }}>
         <Text accessibilityRole="header" style={{ fontFamily: 'Lora', fontSize: 30, color: fg, textAlign: 'center', marginTop: 8, marginBottom: 36 }}>{book?.name} {chapter}</Text>
         <Scripture key={`${translationId}:${bookId}:${chapter}`} chapter={content} preferences={p} color={fg} />
@@ -98,32 +109,30 @@ export function ReaderScreen({ route, navigation }: NativeStackScreenProps<RootP
   </View>;
 }
 function Scripture({ chapter, preferences: p, color }: { chapter: Chapter; preferences: ReaderPreferences; color: string }) {
-  const [selected, setSelected] = React.useState<string[]>([]);
+  const [selected, setSelected] = React.useState<string | null>(null);
   const [anchor, setAnchor] = React.useState<{ x: number; y: number } | null>(null);
   const [systemSelection, setSystemSelection] = React.useState(false);
   const open = (number: string, event: GestureResponderEvent) => {
-    setSelected(current => current.includes(number) ? current : [...current, number]);
+    setSelected(number);
     setAnchor({ x: event.nativeEvent.pageX, y: event.nativeEvent.pageY });
   };
-  const closeSelection = () => { setAnchor(null); setSelected([]); setSystemSelection(false); };
+  const closeSelection = () => { setAnchor(null); setSelected(null); setSystemSelection(false); };
   return <View style={{ gap: p.paragraphSpacing }}>
     {systemSelection ? <View style={{ gap: 4 }}><Text style={{ color }}>Hold the scripture text to open your device’s selection menu.</Text><Button textColor={color} onPress={closeSelection}>Done Selecting</Button></View> : null}
-    {paragraphs(chapter.verses, p.layout === 'verse').map((group, i) => <View key={i} style={{ gap: 10 }}>
+    {paragraphs(chapter.verses, p.layout === 'verse').map((group, i) => <StaggerItem key={i} index={i}><View style={{ gap: 10 }}>
       {group[0].heading ? <Text accessibilityRole="header" style={{ color, fontSize: p.size + 2, fontFamily: 'Figtree-600', marginTop: 12 }}>{group[0].heading}</Text> : null}
       <Text selectable={systemSelection} style={{ color, fontFamily: p.font === 'serif' ? 'Lora' : 'Figtree-400', fontSize: p.size, lineHeight: p.size * p.lineSpacing }}>
-        {group.map((v, j) => <Text key={v.number} accessibilityLabel={`Verse ${v.number}: ${v.text}`} accessibilityHint={systemSelection ? 'Hold to select text' : 'Open verse actions'} onPress={systemSelection ? undefined : event => open(v.number, event)} onLongPress={systemSelection ? undefined : event => open(v.number, event)} style={{ color, backgroundColor: selected.includes(v.number) ? (p.theme === 'dark' ? '#50462D' : '#C9B77D66') : undefined, fontFamily: p.font === 'serif' ? 'Lora' : 'Figtree-400' }}>{j ? ' ' : ''}{p.verseNumbers ? <Text style={{ color, fontSize: p.size * 0.65 }}>{v.number} </Text> : null}{v.text}</Text>)}
+        {group.map((v, j) => <Text key={v.number} accessibilityLabel={`Verse ${v.number}: ${v.text}`} accessibilityHint={systemSelection ? 'Hold to select text' : 'Open verse actions'} onPress={systemSelection ? undefined : event => open(v.number, event)} onLongPress={systemSelection ? undefined : event => open(v.number, event)} style={{ color, backgroundColor: selected === v.number ? (p.theme === 'dark' ? '#50462D' : '#C9B77D66') : undefined, fontFamily: p.font === 'serif' ? 'Lora' : 'Figtree-400' }}>{j ? ' ' : ''}{p.verseNumbers ? <Text style={{ color, fontSize: p.size * 0.65 }}>{v.number} </Text> : null}{v.text}</Text>)}
       </Text>
       {group.flatMap(v => v.annotations?.map((a, j) => <Text selectable={systemSelection} key={`${v.number}:${j}`} style={{ color, opacity: 0.8, fontSize: p.size * 0.75, lineHeight: p.size * 1.2 }}>{v.number} · {a.kind === 'footnote' ? 'Note' : 'Cross-reference'}: {a.text}</Text>) ?? [])}
-    </View>)}
-    <OverflowMenu externalAnchor={anchor} onDismiss={() => setAnchor(null)} actions={[
-      { key: 'reference', label: `Verse${selected.length === 1 ? '' : 's'} ${selected.join(', ')}`, disabled: true, onPress: () => {} },
+    </View></StaggerItem>)}
+    <OverflowMenu align="left" externalAnchor={anchor} onDismiss={closeSelection} actions={[
       { key: 'copy', label: 'Copy', icon: 'content-copy', disabled: true, onPress: () => {} },
       { key: 'highlight', label: 'Highlight', icon: 'marker', disabled: true, onPress: () => {} },
       { key: 'bookmark', label: 'Bookmark', icon: 'bookmark-outline', disabled: true, onPress: () => {} },
       { key: 'note', label: 'Add Note', icon: 'note-text-outline', disabled: true, onPress: () => {} },
       { key: 'share', label: 'Share', icon: 'share-variant', disabled: true, onPress: () => {} },
       { key: 'system', label: Platform.OS === 'web' ? 'Browser Text Selection' : 'System Text Selection', icon: 'select-all', onPress: () => setSystemSelection(true) },
-      { key: 'clear', label: 'Clear Selection', icon: 'close', onPress: closeSelection },
     ]} />
   </View>;
 }

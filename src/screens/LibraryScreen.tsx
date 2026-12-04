@@ -10,6 +10,7 @@ import { AlertModal } from '@/components/alert/AlertModal';
 import { OverflowMenu } from '@/components/OverflowMenu';
 import { EqualColumnGrid } from '@/components/EqualColumnGrid';
 import { bibleIconChoices } from '../bible/bibleIcons';
+import { StaggerItem } from '@/components/animations/StaggerItem';
 import { EmptyState } from '@/components/EmptyStates';
 import { useBible } from '../bible/BibleProvider';
 import { repository } from '../bible/data/store';
@@ -63,13 +64,13 @@ export function LibraryScreen({ navigation }: NativeStackScreenProps<RootParamLi
     await refresh(); setEditing(null); setNotice('Translation details saved.');
   });
   return <View style={{ flex: 1, backgroundColor: theme.colors.background, paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }}>
-    <View style={{ flexDirection: 'row', alignItems: 'center', padding: 12 }}><IconButton icon="arrow-left" accessibilityLabel="Back to settings" disabled={busy} onPress={() => navigation.goBack()} /><Text variant="headlineSmall">Manage Bibles</Text></View>
-    <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 24, gap: 16, maxWidth: 840, width: '100%', alignSelf: 'center' }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', padding: 8 }}><IconButton icon="arrow-left" accessibilityLabel="Back to settings" disabled={busy} onPress={() => navigation.goBack()} /><Text variant="headlineSmall">Manage Bibles</Text></View>
+    <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 0, paddingBottom: 24, gap: 16, maxWidth: 840, width: '100%', alignSelf: 'center' }}>
       {error || storageError ? <Text accessibilityRole="alert" style={{ color: theme.colors.error }}>{error ?? storageError}</Text> : null}
       {notice ? <Text accessibilityLiveRegion="polite">{notice}</Text> : null}
       {ready && !translations.length ? <EmptyState icon="bookshelf" title="No Bible installed" subtitle="Choose a Bible file to build your offline library." /> : null}
       {!ready ? <View style={{ padding: 24, flexDirection: 'row', gap: 12, alignItems: 'center' }}><ActivityIndicator size="small" /><Text>Preparing Your Library…</Text></View> : null}
-      {translations.map(t => <View key={t.id} style={{ backgroundColor: theme.colors.surface, borderRadius: 28, padding: 20, gap: 18 }}>
+      {translations.map((t, index) => <StaggerItem key={t.id} index={index}><View style={{ backgroundColor: theme.colors.surface, borderRadius: 28, padding: 20, gap: 18 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <Pressable accessibilityRole="button" accessibilityLabel={`Choose icon for ${t.name}`} disabled={busy} onPress={() => setIconEditing(t)} style={{ width: 56, height: 64, borderRadius: 18, backgroundColor: theme.colors.elevation.level2, alignItems: 'center', justifyContent: 'center' }}><Icon source={personal.translationIcons[t.id] ?? 'book-cross'} size={30} color={theme.colors.primary} /></Pressable>
           <View style={{ flex: 1, gap: 6 }}><Text variant="titleLarge">{t.name}</Text>
@@ -88,7 +89,7 @@ export function LibraryScreen({ navigation }: NativeStackScreenProps<RootParamLi
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}><Text variant="bodySmall">{t.bookCount} Books</Text><Text variant="bodySmall">{t.chapterCount.toLocaleString()} Chapters</Text><Text variant="bodySmall">{(t.bytes / 1048576).toFixed(2)} MB</Text></View>
         {operation === `export:${t.id}` ? <View style={{ flexDirection: 'row', gap: 8 }}><ActivityIndicator size="small" /><Text>Exporting…</Text></View> : null}
-      </View>)}
+      </View></StaggerItem>)}
     </ScrollView>
     <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: insets.bottom + 16, borderTopWidth: 1, borderColor: theme.colors.outlineVariant }}>
       <Button mode="contained" contentStyle={{ minHeight: 52 }} icon="file-import-outline" loading={operation === 'pick'} disabled={busy || !ready} onPress={() => setImportInfo(true)}>Import Bible</Button>

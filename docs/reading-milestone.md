@@ -12,6 +12,18 @@ Branch: `feat/offline-reading-foundation`, based on latest `main` at development
 - Reader translation picker sits beside appearance; both chapter controls open the chapter picker. Fullscreen hides the status bar. History and comparison controls/modals are removed.
 - Verse selection opens the shared app dropdown. Study actions are disabled placeholders. System Text Selection enables native selectable text; the user must then hold the text to open the OS menu. No native dependency was added for programmatic selection-menu control.
 
+## Reader responsiveness and motion follow-up
+
+- Book catalogue and a bounded set of chapters are cached; identical in-flight reads are shared. Chapter selection starts fetching during sheet exit; adjacent chapters prefetch after loading. Library changes invalidate caches.
+- Warm chapter switches read synchronously from the cache, without clearing to a spinner. Cold reads show a pulsing scripture-line skeleton. This removes avoidable reads and blanking; device latency is not claimed without phone profiling.
+- Scroll positions update a ref immediately and publish/persist after the debounce, avoiding full-screen rerenders for each scroll event.
+- The reader toolbar no longer repeats the book/chapter label. The large chapter title and bottom chapter picker remain.
+- Scripture groups stagger on entry (individual verses in verse layout, paragraphs in paragraph layout). Books and translation cards stagger without adding top padding.
+- Resume includes book/chapter and stays mounted for its departure animation. Verse menus keep one selection, dismiss/clear outside, align to the left gutter, omit reference/clear actions and animate before unmounting.
+- Reader preferences mount on demand, use standard grouped buttons and static group cards without the page-transition stagger wait.
+- Interface is removed. Appearance owns a separate AMOLED card, Animations below it, all accents, and tablet-only rail placement below accents. Settings action icons have explicit individual colors.
+- Shared main-header height and content top padding are reduced; bottom safe-area duplication in Library is removed.
+
 ## Implemented in this branch
 
 | Phase | Implementation |

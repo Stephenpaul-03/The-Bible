@@ -29,10 +29,10 @@ These checks do not imply cloud sync, user accounts, authentication, notificatio
 ## Interface refinement checks
 
 - Confirm the header abbreviation switches translations and Search slides open below the header. Book cards stay three across.
-- Open Genesis and Revelation sheets; check book icons/subtitles, square cells filling each row, scrolling, last-read marking and close actions. Both reader chapter controls must open the sheet.
+- Open Genesis and Revelation sheets; check book icons/subtitles, square cells filling each row, scrolling, last-read marking and close actions. The bottom reader chapter control must open the sheet.
 - In a fresh install WEB must appear without asking. Delete it, restart, and verify it stays deleted. Existing libraries must be preserved when upgrading.
 - In Manage Bibles, check the pinned full-width Import action, card menu, per-operation loading, rounded metadata fields, keyboard next/done focus, Save and slide confirmation.
-- Check Reader Preferences grouping, sliding selectors, bounded steppers and device-brightness toggle before the custom brightness control.
+- Check Reader Preferences grouping, grouped selectors, bounded steppers and device-brightness toggle before the custom brightness control.
 - Tap/hold a verse to open the app menu; placeholders stay disabled. Choose System Text Selection, then hold text to invoke native selection. Exit selection and change chapters.
 - Verify fullscreen hides and restores the native status bar; inspect keyboard and safe-area behavior on Android/iOS.
 
@@ -43,3 +43,11 @@ These checks do not imply cloud sync, user accounts, authentication, notificatio
 - Import Bible opens a short introduction sheet; Choose Bible File opens the picker after the sheet closes. Test cancel, valid/invalid files, and review/install.
 - Tap a translation icon or Choose Icon in its menu. Pick an icon, restart, and confirm it persists independently for each translation. Existing saves without icon preferences must still restore reading data.
 - Confirm the default badge sits beside abbreviation/language; use Make Default in another translation’s menu and confirm the badge moves.
+
+## Responsiveness and motion follow-up
+
+- Open a book/chapter from the sheet, Resume, next/previous and chapter selection. Verify cached adjacent chapters have no spinner flash, and uncached/error/missing chapters never show stale scripture. Cold loading uses the scripture-line skeleton.
+- Scroll, immediately background/restart, and verify the saved offset. Check that a new reading reference updates Resume with the full book/chapter label. Switch main tabs and confirm Resume animates out without blocking touches.
+- Verify book/translation-card and scripture-group stagger, reduced motion, tight header/first-section spacing, and a single selected verse. Outside tap must clear selection as the menu exits; the menu stays at the left gutter for verses tapped near either edge.
+- Open Reader Preferences repeatedly: content should appear with the sheet without a second stagger wait. Check grouped buttons and steppers.
+- Confirm Interface is absent; AMOLED has a separate card, followed by Animations, accents and tablet-only rail position. Phone layouts must not show rail settings. Check individually colored Settings icons in light/dark themes.
