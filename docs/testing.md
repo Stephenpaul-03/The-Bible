@@ -35,3 +35,11 @@ These checks do not imply cloud sync, user accounts, authentication, notificatio
 - Check Reader Preferences grouping, sliding selectors, bounded steppers and device-brightness toggle before the custom brightness control.
 - Tap/hold a verse to open the app menu; placeholders stay disabled. Choose System Text Selection, then hold text to invoke native selection. Exit selection and change chapters.
 - Verify fullscreen hides and restores the native status bar; inspect keyboard and safe-area behavior on Android/iOS.
+
+## Grid, header and library follow-up
+
+- Confirm three book cards per row at phone widths, centered with equal left/right gutters, including large text settings. Chapters use five equally sized square cells per row; the final partial row keeps the same cell size.
+- Switch Study/Home/Bible rapidly by tap and swipe. Titles sit at the same vertical position, type out/in, and Settings stays at the far right. Disable animations and confirm titles update immediately.
+- Import Bible opens a short introduction sheet; Choose Bible File opens the picker after the sheet closes. Test cancel, valid/invalid files, and review/install.
+- Tap a translation icon or Choose Icon in its menu. Pick an icon, restart, and confirm it persists independently for each translation. Existing saves without icon preferences must still restore reading data.
+- Confirm the default badge sits beside abbreviation/language; use Make Default in another translation’s menu and confirm the badge moves.

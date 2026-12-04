@@ -1,3 +1,4 @@
+import { restoreBibleIcons, type BibleIcon } from './bibleIcons';
 import type { Reference } from './model';
 export type ReaderPreferences = {
   theme: 'system' | 'light' | 'dark' | 'sepia'; font: 'serif' | 'sans'; size: number;
@@ -5,9 +6,9 @@ export type ReaderPreferences = {
   keepAwake: boolean; brightness: number | null;
 };
 export type HistoryEntry = Reference & { at: string };
-export type PersonalData = { version: 1; defaultTranslation: string | null; preferences: ReaderPreferences; lastRead: Reference | null; history: HistoryEntry[] };
+export type PersonalData = { version: 1; translationIcons: Record<string, BibleIcon>; defaultTranslation: string | null; preferences: ReaderPreferences; lastRead: Reference | null; history: HistoryEntry[] };
 export const defaultPreferences: ReaderPreferences = { theme: 'system', font: 'serif', size: 20, lineSpacing: 1.65, paragraphSpacing: 18, verseNumbers: true, layout: 'paragraph', keepAwake: false, brightness: null };
-export const defaultPersonal: PersonalData = { version: 1, defaultTranslation: null, preferences: defaultPreferences, lastRead: null, history: [] };
+export const defaultPersonal: PersonalData = { version: 1, translationIcons: {}, defaultTranslation: null, preferences: defaultPreferences, lastRead: null, history: [] };
 export function isReference(value: unknown): value is Reference {
   if (!value || typeof value !== 'object') return false;
   const r = value as Reference;
@@ -19,7 +20,7 @@ export function restorePersonal(source: string | null): PersonalData {
   if (parsed.version !== 1) throw new Error('Unsupported personal data version.');
   const p = parsed.preferences ?? defaultPreferences;
   return {
-    version: 1, defaultTranslation: typeof parsed.defaultTranslation === 'string' ? parsed.defaultTranslation : null,
+    version: 1, translationIcons: restoreBibleIcons(parsed.translationIcons), defaultTranslation: typeof parsed.defaultTranslation === 'string' ? parsed.defaultTranslation : null,
     preferences: {
       theme: ['system', 'light', 'dark', 'sepia'].includes(p.theme) ? p.theme : 'system', font: p.font === 'sans' ? 'sans' : 'serif',
       size: Number.isFinite(p.size) ? Math.max(14, Math.min(36, p.size)) : 20,

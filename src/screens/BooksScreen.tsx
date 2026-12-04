@@ -4,6 +4,7 @@ import { ActivityIndicator, Button, Icon, Searchbar, Text, useTheme } from 'reac
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootParamList } from '@/navigation/types';
+import { EqualColumnGrid } from '@/components/EqualColumnGrid';
 import { EmptyState } from '@/components/EmptyStates';
 import { useBible } from '../bible/BibleProvider';
 import { repository } from '../bible/data/store';
@@ -19,7 +20,6 @@ export function BooksScreen({ searchOpen }: { searchOpen: boolean }) {
   const translation = translations.find(t => t.id === id);
   const [books, setBooks] = React.useState<BookSummary[]>([]);
   const [selected, setSelected] = React.useState<BookSummary | null>(null);
-  const [gridWidth, setGridWidth] = React.useState(0);
   const pending = React.useRef<RootParamList["Reader"] | null>(null);
   const [query, setQuery] = React.useState('');
   const [loading, setLoading] = React.useState(false);
@@ -42,12 +42,10 @@ export function BooksScreen({ searchOpen }: { searchOpen: boolean }) {
       {!filtered.length ? <Text>No matching books.</Text> : null}
       {[...new Set(filtered.map(b => b.section))].map(group => <View key={group} style={{ gap: 4 }}>
         <Text variant="titleMedium" accessibilityRole="header" style={{ marginVertical: 12, color: theme.colors.primary }}>{group}</Text>
-        <View onLayout={event => setGridWidth(event.nativeEvent.layout.width)} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-          {filtered.filter(b => b.section === group).map(book => <Pressable key={book.id} accessibilityRole="button" accessibilityLabel={`${book.name}, ${book.chapters.length} chapters`} onPress={() => setSelected(book)} style={{ width: gridWidth > 20 ? (gridWidth - 20) / 3 : '30%', minHeight: 132, padding: 12, gap: 10, borderRadius: 24, backgroundColor: theme.colors.surface, justifyContent: 'center', alignItems: 'center' }}>
+        <EqualColumnGrid items={filtered.filter(b => b.section === group)} columns={3} keyExtractor={book => book.id} renderItem={book => <Pressable key={book.id} accessibilityRole="button" accessibilityLabel={`${book.name}, ${book.chapters.length} chapters`} onPress={() => setSelected(book)} style={{ width: '100%', minHeight: 132, padding: 12, gap: 10, borderRadius: 24, backgroundColor: theme.colors.surface, justifyContent: 'center', alignItems: 'center' }}>
             <Icon source={bookPresentation(book.id).icon} size={30} color={theme.colors.primary} />
-            <Text variant="titleSmall" style={{ textAlign: 'center' }}>{book.name}</Text><Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>{book.chapters.length} chapters</Text>
-          </Pressable>)}
-        </View>
+            <Text variant="titleSmall" style={{ textAlign: 'center' }}>{book.name}</Text><Text variant="bodySmall" numberOfLines={1} adjustsFontSizeToFit style={{ color: theme.colors.onSurfaceVariant }}>{book.chapters.length} chapters</Text>
+          </Pressable>} />
       </View>)}
     </ScrollView>
     <ChapterPicker onHidden={() => { const target = pending.current; pending.current = null; if (target) navigation.navigate("Reader", target); }} book={selected} lastRead={lastRead} onDismiss={() => setSelected(null)} onSelect={chapter => { if (!selected || !id) return; const reference = { translationId: id, bookId: selected.id, chapter }; pending.current = reference; setSelected(null); }} />

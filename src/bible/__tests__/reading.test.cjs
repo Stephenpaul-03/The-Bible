@@ -31,3 +31,14 @@ test('paragraph grouping respects heading and paragraph starts', () => {
   assert.deepEqual(paragraphs(verses, false).map(p => p.length), [2, 1, 1]);
   assert.equal(paragraphs(verses, true).length, 4);
 });
+
+test('Bible icons survive restart without losing reading data and older saves receive defaults', () => {
+  const data = recordReading({ ...defaultPersonal, translationIcons: { test: 'leaf' } }, { ...ref, offset: 220 });
+  const restored = restorePersonal(JSON.stringify(data));
+  assert.deepEqual(restored.translationIcons, { test: 'leaf' });
+  assert.equal(restored.lastRead.offset, 220);
+  assert.equal(restored.history.length, 1);
+  const legacy = { ...data }; delete legacy.translationIcons;
+  assert.deepEqual(restorePersonal(JSON.stringify(legacy)).translationIcons, {});
+  assert.deepEqual(restorePersonal(JSON.stringify({ ...data, translationIcons: { test: 'unknown-icon', other: 'anchor' } })).translationIcons, { other: 'anchor' });
+});

@@ -1,8 +1,33 @@
-import React from "react";
-import { Pressable, StyleSheet, View } from "react-native";
-import { MaterialCommunityIcons as Icon } from "@expo/vector-icons";
-import { Text, useTheme } from "react-native-paper";
-import { typography } from "@/theme/typography";
+import React from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
+import { Text, useTheme } from 'react-native-paper';
+import { useMotionEnabled } from '@/components/animations/Motion';
+
+function TypingTitle({ title }: { title: string }) {
+  const motion = useMotionEnabled();
+  const [display, setDisplay] = React.useState('');
+  const current = React.useRef('');
+  React.useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let deleting = current.current.length > 0 && current.current !== title;
+    const tick = () => {
+      if (!motion) current.current = title;
+      else if (deleting) {
+        current.current = current.current.slice(0, -1);
+        if (!current.current.length) deleting = false;
+      } else current.current = title.slice(0, current.current.length + 1);
+      setDisplay(current.current);
+      if (current.current !== title) timer = setTimeout(tick, deleting ? 28 : 48);
+    };
+    tick();
+    return () => clearTimeout(timer);
+  }, [title, motion]);
+  const { colors } = useTheme();
+  return <View accessible accessibilityRole="header" accessibilityLabel={title} style={styles.titleSlot}>
+    <Text accessible={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.title, { color: colors.primary }]}>{display || '\u200B'}</Text>
+  </View>;
+}
 
 export function AppBar({ title, onSettingsPress, right }: {
   title: string;
@@ -10,24 +35,20 @@ export function AppBar({ title, onSettingsPress, right }: {
   right?: React.ReactNode;
 }) {
   const { colors } = useTheme();
-  return (
-    <View style={styles.row}>
-      <Pressable onPress={onSettingsPress} accessibilityRole="button" accessibilityLabel="Open settings" hitSlop={8}
-        style={({ pressed }) => [styles.settings, pressed && { opacity: 0.6 }]}>
-        <Icon name="cog-outline" size={22} color={colors.onSurface} />
+  return <View style={styles.row}>
+    <TypingTitle title={title} />
+    <View style={styles.actions}>
+      {right}
+      <Pressable onPress={onSettingsPress} accessibilityRole="button" accessibilityLabel="Open settings" hitSlop={4} style={({ pressed }) => [styles.settings, pressed && { opacity: 0.6 }]}>
+        <Icon name="cog-outline" size={24} color={colors.onSurface} />
       </Pressable>
-      <View pointerEvents="none" style={styles.titleSlot}>
-        <Text accessibilityRole="header" numberOfLines={1} style={[styles.title, { color: colors.primary }]}>{title}</Text>
-      </View>
-      {right ? <View style={styles.rightSlot}>{right}</View> : null}
     </View>
-  );
+  </View>;
 }
-
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingTop: 10, paddingBottom: 8 },
-  settings: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
-  titleSlot: { flex: 1, minWidth: 0, alignItems: "center", paddingHorizontal: 8 },
-  title: { ...typography.editorial.sectionLabel, fontSize: 24, lineHeight: 24, letterSpacing: 0.6 },
-  rightSlot: { minWidth: 44, alignItems: "flex-end", justifyContent: "center" },
+  row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, height: 76, gap: 8 },
+  settings: { width: 44, height: 48, alignItems: 'center', justifyContent: 'center' },
+  titleSlot: { flex: 1, minWidth: 0, justifyContent: 'center', height: 44 },
+  title: { fontFamily: 'Figtree-800', fontSize: 32, lineHeight: 40, letterSpacing: -1 },
+  actions: { flexDirection: 'row', alignItems: 'center', height: 48 },
 });

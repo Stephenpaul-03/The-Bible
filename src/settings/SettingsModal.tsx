@@ -6,7 +6,7 @@ import { AnimatedPaperModal } from "@/components/modal/modal";
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SettingsSheetHandle } from "@/components/modal/SheetHandle";
 
-export function SettingsModal({ visible, onDismiss, title, children, dismissable = true, zIndex, keyboardAware = false }: {
+export function SettingsModal({ visible, onDismiss, title, children, dismissable = true, zIndex, keyboardAware = false, onHidden }: {
   visible: boolean;
   onDismiss: () => void;
   title: string;
@@ -14,11 +14,12 @@ export function SettingsModal({ visible, onDismiss, title, children, dismissable
   dismissable?: boolean;
   zIndex?: number;
   keyboardAware?: boolean;
+  onHidden?: () => void;
 }) {
   const { colors } = useTheme();
   const ContentScroll = keyboardAware && Platform.OS !== "web" ? KeyboardAwareScrollView : ScrollView;
   return (
-    <AnimatedPaperModal visible={visible} onDismiss={onDismiss} presentation="sheet" dismissable={dismissable}
+    <AnimatedPaperModal visible={visible} onDismiss={onDismiss} onHidden={onHidden} presentation="sheet" dismissable={dismissable}
       escapeEnabled={dismissable} zIndex={zIndex} keyboardAware={keyboardAware}
       contentContainerStyle={[styles.panel, { backgroundColor: colors.background }]}>
       <SettingsSheetHandle />
