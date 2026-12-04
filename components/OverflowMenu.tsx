@@ -24,10 +24,12 @@ const screenGutter = 12;
 
 type AnchorLayout = { x: number; y: number; width: number; height: number; availableWidth: number; availableHeight: number };
 
-export function OverflowMenu({ actions, label = "More actions", icon = "dots-vertical" }: {
+export function OverflowMenu({ actions, label = "More actions", icon = "dots-vertical", externalAnchor, onDismiss }: {
   actions: readonly MenuAction[];
   label?: string;
   icon?: IconSource;
+  externalAnchor?: { x: number; y: number } | null;
+  onDismiss?: () => void;
 }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -41,11 +43,14 @@ export function OverflowMenu({ actions, label = "More actions", icon = "dots-ver
   const firstEnabled = actions.findIndex(action => !action.disabled);
   const optionHeight = Math.max(48, Math.ceil(20 * fontScale + 20));
 
+  React.useEffect(() => { if (externalAnchor !== undefined) setOpen(!!externalAnchor); }, [externalAnchor]);
+
   const close = React.useCallback(() => {
     setOpen(false);
     setAnchor(null);
+    onDismiss?.();
     if (Platform.OS === "web") trigger.current?.focus();
-  }, []);
+  }, [onDismiss]);
   useEscapeToClose(open, close);
   React.useEffect(() => {
     if (!open) return;
@@ -59,6 +64,10 @@ export function OverflowMenu({ actions, label = "More actions", icon = "dots-ver
   function measureAnchor({ nativeEvent: { layout } }: LayoutChangeEvent) {
     const currentFrame = frame.current;
     currentFrame?.measureInWindow((left, top) => {
+      if (externalAnchor) {
+        setAnchor({ x: externalAnchor.x - left, y: externalAnchor.y - top, width: 0, height: 0, availableWidth: layout.width, availableHeight: layout.height });
+        return;
+      }
       trigger.current?.measureInWindow((x, y, width, height) => {
         if (currentFrame !== frame.current) return;
         setAnchor({ x: x - left, y: y - top, width, height, availableWidth: layout.width, availableHeight: layout.height });
@@ -110,8 +119,8 @@ export function OverflowMenu({ actions, label = "More actions", icon = "dots-ver
 
   return (
     <>
-      <IconButton ref={trigger} icon={icon} accessibilityLabel={label} accessibilityState={{ expanded: open }}
-        disabled={actions.length === 0} onPress={() => setOpen(true)} />
+      {externalAnchor === undefined ? <IconButton ref={trigger} icon={icon} accessibilityLabel={label} accessibilityState={{ expanded: open }}
+        disabled={actions.length === 0} onPress={() => setOpen(true)} /> : null}
       {open ? (
         <Portal>
           <View style={StyleSheet.absoluteFill} accessibilityViewIsModal onAccessibilityEscape={close} pointerEvents="box-none">

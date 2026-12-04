@@ -27,7 +27,7 @@ export function AppBar({ title, onSettingsPress, right }: {
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingTop: 10, paddingBottom: 8 },
   settings: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
-  titleSlot: { position: "absolute", left: 64, right: 64, alignItems: "center" },
+  titleSlot: { flex: 1, minWidth: 0, alignItems: "center", paddingHorizontal: 8 },
   title: { ...typography.editorial.sectionLabel, fontSize: 24, lineHeight: 24, letterSpacing: 0.6 },
   rightSlot: { minWidth: 44, alignItems: "flex-end", justifyContent: "center" },
 });

@@ -16,12 +16,22 @@ These checks do not imply cloud sync, user accounts, authentication, notificatio
 ## Bible reading foundation
 
 1. Install the new APK (needed once for `expo-document-picker`), then test future JS-only updates through Pocket Metro. On an older host, the optional starter/reader should work and Import Bible should explain the required rebuild rather than crash at launch.
-2. Home must be the landing page, with Study left and Bible right. Home and Study remain placeholders; Library is inside Settings. The component gallery remains available from Settings.
-3. Open Manage Bibles, install the optional WEB starter in airplane mode, select it as default, browse grouped books, search for Psalms, and open chapter 150. Test back navigation, list scroll retention and chapter swipes across book boundaries.
+2. Home must be the landing page, with Study left and Bible right. Home and Study remain placeholders; Library is inside Settings. Demo is no longer exposed in app navigation.
+3. Open Manage Bibles, confirm WEB is installed on first launch in airplane mode, select it as default, browse grouped books, search for Psalms, and open chapter 150. Test back navigation, list scroll retention and chapter swipes across book boundaries.
 4. Import native JSON, USFM, USX and Zefania files, including Tamil/other non-Latin scripture, verse bridges, notes, sparse chapters and alternative canon sections. Review metadata and notices. Duplicate IDs and identical scripture must fail without new records; a malformed/empty file must fail before writing.
-5. Try a missing chapter when switching translations; current scripture must remain visible with an explanation. Compare two installed translations on both narrow and wide layouts. Their source numbering must remain intact.
-6. Change reader theme independently of app mode, typography, spacing and verse numbers. Scroll halfway through a chapter, return to Books and Resume; force-close and restart the app, then Resume again. Check history.
+5. Try a missing chapter when switching translations; current scripture must remain visible with an explanation. Confirm History and Compare controls are absent.
+6. Change reader theme independently of app mode, typography, spacing and verse numbers. Scroll halfway through a chapter, return to Books and Resume; force-close and restart the app, then Resume again. Check the floating Resume action.
 7. Verify native brightness returns to its previous level after leaving Reader; device brightness should resume when selected. Keep-awake should release on navigation/backgrounding. Test horizontal swipes without interfering with vertical scrolling.
 8. Export/reimport a translation, edit details, remove the default translation with confirmation, and delete the last Bible. The empty state and default fallback should be correct; personal history remains and becomes navigable after reimporting that ID.
 9. Check keyboard, safe areas, small phones, portrait/landscape tablets, reduced motion, screen readers and large accessibility text. Browser storage depends on browser retention/quota; test a full corpus in a real browser.
 10. Device and production-build acceptance are pending until observed; see `docs/reading-milestone.md`.
+
+## Interface refinement checks
+
+- Confirm the header abbreviation switches translations and Search slides open below the header. Book cards stay three across.
+- Open Genesis and Revelation sheets; check book icons/subtitles, square cells filling each row, scrolling, last-read marking and close actions. Both reader chapter controls must open the sheet.
+- In a fresh install WEB must appear without asking. Delete it, restart, and verify it stays deleted. Existing libraries must be preserved when upgrading.
+- In Manage Bibles, check the pinned full-width Import action, card menu, per-operation loading, rounded metadata fields, keyboard next/done focus, Save and slide confirmation.
+- Check Reader Preferences grouping, sliding selectors, bounded steppers and device-brightness toggle before the custom brightness control.
+- Tap/hold a verse to open the app menu; placeholders stay disabled. Choose System Text Selection, then hold text to invoke native selection. Exit selection and change chapters.
+- Verify fullscreen hides and restores the native status bar; inspect keyboard and safe-area behavior on Android/iOS.

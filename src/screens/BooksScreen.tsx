@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, ScrollView, Pressable } from 'react-native';
-import { ActivityIndicator, Button, Searchbar, Text, useTheme } from 'react-native-paper';
+import { ActivityIndicator, Button, Icon, Searchbar, Text, useTheme } from 'react-native-paper';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootParamList } from '@/navigation/types';
@@ -8,17 +8,18 @@ import { EmptyState } from '@/components/EmptyStates';
 import { useBible } from '../bible/BibleProvider';
 import { repository } from '../bible/data/store';
 import { ChapterPicker } from '../bible/ChapterPicker';
-import { TranslationPicker } from '../bible/TranslationPicker';
+import { FlowDisclosure } from '@/components/animations/FlowDisclosure';
+import { bookPresentation } from '../bible/bookPresentation';
 import type { BookSummary } from '../bible/model';
-export function BooksScreen() {
+export function BooksScreen({ searchOpen }: { searchOpen: boolean }) {
   const theme = useTheme();
   const navigation = useNavigation<NativeStackNavigationProp<RootParamList>>();
-  const { translations, personal, ready, error, select } = useBible();
+  const { translations, personal, ready, error } = useBible();
   const id = personal.defaultTranslation;
   const translation = translations.find(t => t.id === id);
   const [books, setBooks] = React.useState<BookSummary[]>([]);
   const [selected, setSelected] = React.useState<BookSummary | null>(null);
-  const [switching, setSwitching] = React.useState(false);
+  const [gridWidth, setGridWidth] = React.useState(0);
   const pending = React.useRef<RootParamList["Reader"] | null>(null);
   const [query, setQuery] = React.useState('');
   const [loading, setLoading] = React.useState(false);
@@ -32,21 +33,23 @@ export function BooksScreen() {
   }, [id]);
   if (!ready || loading) return <ActivityIndicator accessibilityLabel="Loading Bible books" />;
   if (!translation) return <View style={{ flex: 1, justifyContent: 'center', padding: 24 }}><EmptyState icon="book-open-variant" title="Your Bible, offline" subtitle={error ?? 'Import a Bible to start reading. Your translations stay on this device.'} /><Button onPress={() => navigation.navigate('Library')}>Import Bible</Button></View>;
-  const filtered = books.filter(b => b.name.toLocaleLowerCase().includes(query.toLocaleLowerCase()) || b.id.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
+  const filtered = books.filter(b => !searchOpen || b.name.toLocaleLowerCase().includes(query.toLocaleLowerCase()) || b.id.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
   const lastRead = personal.lastRead?.translationId === id ? personal.lastRead : null;
   return <View style={{ flex: 1 }}>
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, gap: 12, width: '100%', maxWidth: 760, alignSelf: 'center' }}>
-      <Button onPress={() => setSwitching(true)}>{translation.name} · {translation.abbreviation}</Button>
-      {lastRead && books.some(b => b.id === lastRead.bookId && b.chapters.includes(lastRead.chapter)) ? <Button icon="book-open-page-variant" mode="outlined" onPress={() => navigation.navigate('Reader', lastRead)}>Resume {books.find(b => b.id === lastRead.bookId)?.name} {lastRead.chapter}</Button> : null}
-      <Searchbar placeholder="Search books" value={query} onChangeText={setQuery} />
+    <FlowDisclosure open={searchOpen}><View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8, width: '100%', maxWidth: 760, alignSelf: 'center' }}><Searchbar accessibilityLabel="Search books" placeholder="Search Books" value={query} onChangeText={setQuery} /></View></FlowDisclosure>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingBottom: 64, gap: 12, width: '100%', maxWidth: 760, alignSelf: 'center' }}>
       {failure ? <Text accessibilityRole="alert">{failure}</Text> : null}
       {!filtered.length ? <Text>No matching books.</Text> : null}
       {[...new Set(filtered.map(b => b.section))].map(group => <View key={group} style={{ gap: 4 }}>
         <Text variant="titleMedium" accessibilityRole="header" style={{ marginVertical: 12, color: theme.colors.primary }}>{group}</Text>
-        {filtered.filter(b => b.section === group).map(book => <Pressable key={book.id} accessibilityRole="button" onPress={() => setSelected(book)} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 14, borderBottomWidth: 1, borderColor: theme.colors.outlineVariant }}><Text variant="bodyLarge" style={{ flex: 1 }}>{book.name}</Text><Text>{book.chapters.length} chapters</Text></Pressable>)}
+        <View onLayout={event => setGridWidth(event.nativeEvent.layout.width)} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          {filtered.filter(b => b.section === group).map(book => <Pressable key={book.id} accessibilityRole="button" accessibilityLabel={`${book.name}, ${book.chapters.length} chapters`} onPress={() => setSelected(book)} style={{ width: gridWidth > 20 ? (gridWidth - 20) / 3 : '30%', minHeight: 132, padding: 12, gap: 10, borderRadius: 24, backgroundColor: theme.colors.surface, justifyContent: 'center', alignItems: 'center' }}>
+            <Icon source={bookPresentation(book.id).icon} size={30} color={theme.colors.primary} />
+            <Text variant="titleSmall" style={{ textAlign: 'center' }}>{book.name}</Text><Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>{book.chapters.length} chapters</Text>
+          </Pressable>)}
+        </View>
       </View>)}
     </ScrollView>
     <ChapterPicker onHidden={() => { const target = pending.current; pending.current = null; if (target) navigation.navigate("Reader", target); }} book={selected} lastRead={lastRead} onDismiss={() => setSelected(null)} onSelect={chapter => { if (!selected || !id) return; const reference = { translationId: id, bookId: selected.id, chapter }; pending.current = reference; setSelected(null); }} />
-    <TranslationPicker visible={switching} selected={id} onDismiss={() => setSwitching(false)} onSelect={select} />
   </View>;
 }

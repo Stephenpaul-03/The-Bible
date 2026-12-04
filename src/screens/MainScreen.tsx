@@ -1,8 +1,12 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { RaisedActionButton } from '@/components/tabbar/BottomTabBar';
+import { useBible } from '@/src/bible/BibleProvider';
+import { TranslationPicker } from '@/src/bible/TranslationPicker';
 import React from "react";
 import { View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { useTheme } from "react-native-paper";
+import { Button, IconButton, useTheme } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { cancelAnimation, Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
@@ -21,6 +25,11 @@ import type { ExtendedMD3Theme } from "@/theme/buildPaperTheme";
 
 export function MainScreen() {
   const theme = useTheme<ExtendedMD3Theme>();
+  const { personal, translations, select: selectTranslation } = useBible();
+  const [searchOpen, setSearchOpen] = React.useState(false);
+  const [switching, setSwitching] = React.useState(false);
+  const translation = translations.find(t => t.id === personal.defaultTranslation);
+  const resume = personal.lastRead && translations.some(t => t.id === personal.lastRead?.translationId) ? personal.lastRead : null;
   const navigation = useNavigation<NativeStackNavigationProp<RootParamList>>();
   const { preferences } = useInterfacePreferences();
   const sidebar = useTabletLandscape();
@@ -64,7 +73,10 @@ export function MainScreen() {
     {sidebar ? <TabletNavigationRail routes={appPages} activeKey={activeTab} onSelect={select} onSettings={openSettings} side={preferences.tabletNavigationSide} /> : null}
     <View style={{ flex: 1, minWidth: 0 }}>
       <View style={{ paddingTop: insets.top, paddingLeft: sidebar ? 0 : insets.left, paddingRight: sidebar ? 0 : insets.right }}>
-        <AppBar title={appPages[activeIndex].title} onSettingsPress={openSettings} />
+        <AppBar title={appPages[activeIndex].title} onSettingsPress={openSettings} right={activeTab === 'bible' ? <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <Button compact onPress={() => setSwitching(true)} disabled={!translation} accessibilityLabel="Select Bible translation">{translation?.abbreviation ?? 'Bible'}</Button>
+          <IconButton icon={searchOpen ? 'close' : 'magnify'} accessibilityLabel={searchOpen ? 'Close book search' : 'Search books'} onPress={() => setSearchOpen(open => !open)} />
+        </View> : undefined} />
       </View>
       <GestureDetector gesture={drag}><View style={{ flex: 1, overflow: "hidden" }} onLayout={event => setWidth(event.nativeEvent.layout.width)}>
         {width > 0 ? <Animated.View style={[{ flex: 1, width: width * appPages.length, flexDirection: "row" }, pagerStyle]}>
@@ -72,7 +84,7 @@ export function MainScreen() {
             <View key={page.key} accessibilityElementsHidden={index !== activeIndex} aria-hidden={index !== activeIndex}
               importantForAccessibility={index === activeIndex ? "auto" : "no-hide-descendants"}
               style={{ width, flex: 1, justifyContent: "center", paddingBottom: sidebar ? insets.bottom : insets.bottom + 76 }}>
-              {page.key === "bible" ? <BooksScreen /> : <EmptyState icon={page.icon} title={page.title} subtitle="Coming soon." />}
+              {page.key === "bible" ? <BooksScreen searchOpen={searchOpen} /> : <EmptyState icon={page.icon} title={page.title} subtitle="Coming soon." />}
             </View>
           ))}
         </Animated.View> : null}
@@ -82,6 +94,12 @@ export function MainScreen() {
           <ExpressiveTabBar routes={appPages} position={position} driving={driving} navigationTarget={target} activeTab={activeTab} onSelect={select} onSettle={settle} reduceMotion={!motion} />
         </View>
       </View> : null}
+      {resume && activeTab === 'bible' ? <View pointerEvents="box-none" style={{ position: 'absolute', bottom: sidebar ? insets.bottom + 20 : insets.bottom + 10, left: 20 + insets.left, right: 20 + insets.right, alignItems: 'center' }}>
+        <View pointerEvents="box-none" style={{ width: '100%', maxWidth: sidebar ? undefined : 560, height: sidebar ? 40 : 76 }}>
+          <RaisedActionButton action={{ label: 'Resume', icon: props => <MaterialCommunityIcons name="book-open-page-variant" {...props} />, onPress: () => navigation.navigate('Reader', resume) }} visible primaryColor={theme.colors.primary} side="right" detached={sidebar} />
+        </View>
+      </View> : null}
+      <TranslationPicker visible={switching} selected={personal.defaultTranslation} onDismiss={() => setSwitching(false)} onSelect={selectTranslation} />
     </View>
   </View>;
 }

@@ -2,16 +2,26 @@
 
 Branch: `feat/offline-reading-foundation`, based on latest `main` at development start.
 
+## Reader interface refinement
+
+- Three-column book cards with scripture-themed icons, header translation abbreviation, collapsible search and the existing floating Resume action.
+- Adaptive square chapter cells in a sheet with a book icon, subtitle and right-hand close action.
+- WEB seeds an empty library once on first launch. Subsequent launches preserve deletion and existing libraries; failed initialization can retry.
+- Compact translation cards, pinned Import Bible action, operation-specific progress, keyboard-aware metadata fields and slide-to-delete confirmation.
+- Reader preferences precede Appearance, use shared sliding toggles and centered number steppers, and group typography/layout/display controls. All accents and support destinations are restored. Demo is removed from app navigation.
+- Reader translation picker sits beside appearance; both chapter controls open the chapter picker. Fullscreen hides the status bar. History and comparison controls/modals are removed.
+- Verse selection opens the shared app dropdown. Study actions are disabled placeholders. System Text Selection enables native selectable text; the user must then hold the text to open the OS menu. No native dependency was added for programmatic selection-menu control.
+
 ## Implemented in this branch
 
 | Phase | Implementation |
 | --- | --- |
-| 1 — foundation | Starter content cleanup, retained component demo, Study/Home/Bible navigation, Home landing, six offered accents on neutral surfaces, app modes, independent reader themes, Lora, shared modals and adaptive layouts |
+| 1 — foundation | Starter content cleanup, Study/Home/Bible navigation, Home landing, six offered accents on neutral surfaces, app modes, independent reader themes, Lora, shared modals and adaptive layouts |
 | 2 — data | Dedicated models/repository, native SQLite transactions and schema versioning, indexed chapter retrieval, native FTS5 search, indexed IndexedDB adapter, source-defined canons and numbering, notes/references and separate personal storage; preview scripture removed |
-| 3 — BYOB | File picker, documented native JSON, four adapters, detection, validation and gap notices, metadata review, progress/errors, duplicate and atomic-write protection, multiple translations, optional offline WEB starter |
+| 3 — BYOB | File picker, documented native JSON, four adapters, detection, validation and gap notices, metadata review, progress/errors, duplicate and atomic-write protection, multiple translations, first-launch offline WEB starter |
 | 4 — library | Kept in Settings; installed metadata and approximate scripture size, import/default/edit/export/confirmed delete; default fallback and preserved history |
 | 5 — navigation | Source-driven grouped books and chapter counts, book search, shared scrollable chapter modal, actual available chapter numbers, last-read marker, translation switch and retained book-list scroll |
-| 6 — reader | Stored scripture, previous/next and swipes, header pickers, exact reference mapping, paragraph/separate-verse layouts, headings/notes/references, quiet mode, Lora/sans, size/spacing/verse numbers, native awake/brightness, persisted position/preferences, resume, history and parallel chapter comparison |
+| 6 — reader | Stored scripture, previous/next and swipes, header pickers, exact reference mapping, paragraph/separate-verse layouts, headings/notes/references, quiet mode, Lora/sans, size/spacing/verse numbers, native awake/brightness, persisted position/preferences, resume and saved reading history (history/comparison UI removed) |
 
 ## Validation completed
 
@@ -19,7 +29,7 @@ Branch: `feat/offline-reading-foundation`, based on latest `main` at development
 - Native SQL tests run the production migration/query code against Node SQLite through an Expo API harness. They verify atomic rollback, deletion cleanup, duplicates, indexed chapter retrieval, FTS search and reopening persistence.
 - Web repository tests use fake-indexeddb and cover the same import/export/delete/reopen contract.
 - Full optional WEB corpus validation and native import/export test: 66 books, 1,189 chapters, 31,103 numbered entries, including note-only variant entries.
-- Real browser smoke check: optional WEB installation, grouped books/chapter picker, scripture rendering, Sepia/font change, reload to Home, and Resume restored the reading scroll position and appearance.
+- Real browser smoke check: WEB first-launch installation, grouped books/chapter picker, scripture rendering, Sepia/font change, reload to Home, and Resume restored the reading scroll position and appearance.
 - Web, Android and iOS JavaScript exports are checked separately from native APK compilation.
 
 These are implementation/automated-check results. Device behavior must still be validated before considering the installation milestone accepted.

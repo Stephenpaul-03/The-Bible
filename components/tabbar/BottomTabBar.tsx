@@ -70,7 +70,7 @@ const ACTION_PILL_HEIGHT = 40;
 
 // ─── RaisedActionButton ───────────────────────────────────────────────────────
 
-function RaisedActionButton({
+export function RaisedActionButton({
   action,
   visible,
   primaryColor,

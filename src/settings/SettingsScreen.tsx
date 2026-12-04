@@ -17,7 +17,7 @@ import { useTabletLayout } from "@/hooks/use-tablet-layout";
 import { THEME_PRESETS, type ThemeId } from "@/theme/presets";
 import type { ExtendedMD3Theme } from "@/theme/buildPaperTheme";
 import type { RootParamList } from "@/navigation/types";
-import { AboutModal, InformationModal, type InformationDestination } from "./SettingsInformation";
+import { AboutModal, InformationModal, information, supportDestinations, type InformationDestination } from "./SettingsInformation";
 import { ReaderAppearance } from "@/src/bible/ReaderAppearance";
 import { SettingsModal } from "./SettingsModal";
 
@@ -55,17 +55,19 @@ export function SettingsScreen() {
       {!interfacePage ? <ScrollView style={{ width: split ? 340 : "100%", flexGrow: split ? 0 : 1 }} contentContainerStyle={{ padding: 20, gap: 22, paddingBottom: insets.bottom + 32 }}>
         <SettingsCardEntranceProvider>
             <SheetCard sectionLabel="Preferences" theme={theme} style={groupedCard}>
-              <ActionRow label="Appearance" description="Display mode and accent colors" icon="palette-outline" theme={theme} onPress={() => setPanel("appearance")} />
               <ActionRow label="Reader preferences" description="Scripture typography and reading appearance" icon="format-font" theme={theme} onPress={() => setReaderOpen(true)} />
+              <ActionRow label="Appearance" description="Display mode and accent colors" icon="palette-outline" theme={theme} onPress={() => setPanel("appearance")} />
               <ActionRow label="Interface" description="Motion and navigation" icon="view-dashboard-outline" theme={theme} onPress={() => setInterfaceOpen(true)}
                 style={split ? { backgroundColor: theme.colors.secondaryContainer } : undefined} />
             </SheetCard>
             <SheetCard sectionLabel="Library" theme={theme} style={groupedCard}>
               <ActionRow label="Manage Bibles" description="Installed translations and imports" icon="bookshelf" theme={theme} onPress={() => navigation.navigate("Library")} />
             </SheetCard>
+            <SheetCard sectionLabel="Support" theme={theme} style={groupedCard}>
+              {supportDestinations.map(item => <ActionRow key={item} {...information[item]} theme={theme} onPress={() => setDestination(item)} />)}
+            </SheetCard>
             <SheetCard sectionLabel="Others" theme={theme} style={groupedCard}>
               <ActionRow label="About" description="Version information, credits, and policies" icon="information-outline" theme={theme} onPress={() => setPanel("about")} />
-              <ActionRow label="Demo" description="Try the shared components" icon="view-dashboard-outline" theme={theme} onPress={() => navigation.navigate("ComponentDemo")} />
             </SheetCard>
         </SettingsCardEntranceProvider>
       </ScrollView> : null}
@@ -97,7 +99,7 @@ function AppearanceSettings() {
             const selected = activeMode === option.id;
             return <Pressable key={option.id} accessibilityRole="button" accessibilityLabel={`${option.label} theme`}
               accessibilityState={{ selected }} onPress={() => option.id === "system" ? mode.resetToSystem() : mode.setMode(option.id)}
-              style={{ flex: 1, alignItems: "center", gap: 6, paddingVertical: 12, paddingHorizontal: 8, borderRadius: 12, borderWidth: 1,
+              style={{ flex: 1, alignItems: "center", gap: 6, paddingVertical: 12, paddingHorizontal: 8, borderRadius: 18, borderWidth: 1,
                 borderColor: selected ? theme.colors.secondary : theme.colors.outlineVariant, backgroundColor: theme.colors.background }}>
               <Icon name={option.icon} size={18} color={selected ? theme.colors.onSecondaryContainer : theme.colors.onSurfaceVariant} />
               <Text style={{ fontSize: 12, fontWeight: selected ? "600" : "400" }}>{option.label}</Text>
@@ -108,10 +110,10 @@ function AppearanceSettings() {
       </SheetCard>
       <SheetCard sectionLabel="Accent colors" theme={theme} style={{ ...groupedCard, padding: 10 }}>
         <View onLayout={event => setGridWidth(event.nativeEvent.layout.width)} style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          {(Object.entries(THEME_PRESETS).filter(([id]) => ["mono", "citrus", "gold", "terracotta", "inkBlue", "slate"].includes(id)) as [ThemeId, (typeof THEME_PRESETS)[ThemeId]][]).map(([id, preset]) => (
+          {(Object.entries(THEME_PRESETS) as [ThemeId, (typeof THEME_PRESETS)[ThemeId]][]).map(([id, preset]) => (
             <Pressable key={id} accessibilityRole="radio" accessibilityLabel={preset.label} accessibilityState={{ checked: themeId === id }}
               aria-checked={themeId === id} onPress={() => setThemeId(id)}
-              style={{ width: gridWidth > 16 ? Math.floor((gridWidth - 16) / 3) : "30%", padding: 12, alignItems: "center", gap: 8, borderRadius: 12, borderWidth: 1,
+              style={{ width: gridWidth > 16 ? Math.floor((gridWidth - 16) / 3) : "30%", padding: 12, alignItems: "center", gap: 8, borderRadius: 18, borderWidth: 1,
                 borderColor: themeId === id ? theme.colors.primary : theme.colors.outlineVariant,
                 backgroundColor: themeId === id ? theme.colors.primaryContainer : theme.colors.background }}>
               <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: preset.primarySeed, alignItems: "center", justifyContent: "center" }}>

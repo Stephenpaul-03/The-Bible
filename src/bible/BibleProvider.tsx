@@ -4,6 +4,20 @@ import { AppState } from 'react-native';
 import { repository } from './data/store';
 import { defaultPersonal, recordReading, restorePersonal, type PersonalData, type ReaderPreferences } from './personal';
 import type { Reference, Translation } from './model';
+import { createStarterInitializer } from './starter';
+import * as Crypto from 'expo-crypto';
+import { validateBible, scriptureIdentity } from './validation';
+const STARTER_KEY = 'the-bible.starter-initialized.v1';
+const initializeStarter = createStarterInitializer({
+  wasInitialized: async () => !!await AsyncStorage.getItem(STARTER_KEY),
+  hasTranslations: async () => (await repository.list()).length > 0,
+  install: async () => {
+    const { bible } = validateBible(require('../../assets/bibles/web.json'));
+    const fingerprint = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, scriptureIdentity(bible));
+    await repository.install(bible, fingerprint);
+  },
+  markInitialized: async () => { await AsyncStorage.setItem(STARTER_KEY, '1'); },
+});
 const KEY = 'the-bible.personal.v1';
 type Context = {
   translations: Translation[]; personal: PersonalData; ready: boolean; error: string | null;
@@ -42,6 +56,8 @@ export function BibleProvider({ children }: { children: React.ReactNode }) {
         catch { if (alive) setError('Saved reading preferences could not be restored. Your installed Bibles are kept separately.'); }
         if (!alive) return;
         current.current = stored; setPersonal(stored);
+        try { await initializeStarter(); }
+        catch (e) { if (alive) setError(e instanceof Error ? e.message : 'Could not prepare the bundled Bible. You can still manage your library in Settings.'); }
         await refresh();
       } catch (e) { if (alive) setError(e instanceof Error ? e.message : 'Could not open local Bible storage.'); }
       finally { if (alive) setReady(true); }

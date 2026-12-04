@@ -1,8 +1,8 @@
 # The Bible
 
-An offline-first Bible reader for Android, iOS and web. Bring your own scripture in JSON, USFM, USX or Zefania XML, or install the optional bundled World English Bible. No account, cloud synchronization, analytics, audio or AI services.
+An offline-first Bible reader for Android, iOS and web. Bring your own scripture in JSON, USFM, USX or Zefania XML, with the bundled World English Bible installed on first launch. No account, cloud synchronization, analytics, audio or AI services.
 
-The current development milestone is the reading foundation (roadmap Phases 1–6). Home opens by default; Study, Home and Bible retain their agreed order. Home and Study remain placeholders. Open Settings → Manage Bibles to install scripture. The shared component gallery remains under Settings → Demo.
+The current development milestone is the reading foundation (roadmap Phases 1–6). Home opens by default; Study, Home and Bible retain their agreed order. Home and Study remain placeholders. Open Settings → Manage Bibles to install scripture.
 
 ## Reading foundation
 
@@ -12,7 +12,7 @@ The current development milestone is the reading foundation (roadmap Phases 1–
 - Library metadata, default translation, native JSON export and confirmed deletion. Reading history survives translation removal.
 - Grouped searchable books, actual installed chapter numbers, chapter modal and quick translation selection.
 - Reader with previous/next and horizontal swipes, header chapter/translation selection, paragraphs or separate verses, headings, notes and cross-references.
-- Bundled Lora or sans serif, font size, line and paragraph spacing, verse numbers, independent reader themes, distraction-free mode, native keep-awake and brightness, history and parallel chapter comparison.
+- Bundled Lora or sans serif, font size, line and paragraph spacing, verse numbers, independent reader themes, distraction-free mode, native keep-awake and brightness, and an initial verse action menu.
 - Persistent preferences and reading position. Resume is available from Bible after restarting; the app still lands on Home.
 
 ## Run and check
