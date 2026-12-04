@@ -15,7 +15,7 @@
     "preandroid": "npm run check:fonts",
     "preios": "npm run check:fonts",
     "configure": "node scripts/configure-app.mjs",
-    "test": "node --test scripts/__tests__/*.test.cjs theme/__tests__/*.test.cjs components/animations/__tests__/*.test.cjs navigation/__tests__/*.test.cjs src/bible/__tests__/*.test.cjs",
+    "test": "node --test scripts/__tests__/*.test.cjs theme/__tests__/*.test.cjs components/animations/__tests__/*.test.cjs navigation/__tests__/*.test.cjs src/bible/__tests__/*.test.cjs src/study/__tests__/*.test.cjs",
     "check:release": "npm run check:fonts && npm run typecheck && npm run lint && npm test",
     "build:web": "expo export --platform web"
   },

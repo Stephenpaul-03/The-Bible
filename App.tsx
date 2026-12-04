@@ -1,4 +1,5 @@
 import React from "react";
+import { StudyProvider } from "@/src/study/StudyProvider";
 import { BibleProvider } from "@/src/bible/BibleProvider";
 import { ActivityIndicator, Platform, View } from "react-native";
 import { NavigationContainer } from "@react-navigation/native";
@@ -36,7 +37,7 @@ function AppContent() {
   return <GestureHandlerRootView style={{ flex: 1, backgroundColor: theme.colors.background }}>
     <SafeAreaProvider><KeyboardProvider><PaperProvider theme={theme}>
       {ready ? <NavigationContainer theme={getNavigationTheme(theme)}>
-        <ToastProvider><BibleProvider><TabBarProvider><AppNavigator /></TabBarProvider></BibleProvider></ToastProvider>
+        <ToastProvider><BibleProvider><StudyProvider><TabBarProvider><AppNavigator /></TabBarProvider></StudyProvider></BibleProvider></ToastProvider>
       </NavigationContainer> : <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><ActivityIndicator color={theme.colors.primary} /></View>}
       <StatusBar style={theme.dark ? "light" : "dark"} />
     </PaperProvider></KeyboardProvider></SafeAreaProvider>

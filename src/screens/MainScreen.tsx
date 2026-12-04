@@ -11,6 +11,9 @@ import { Button, IconButton, useTheme } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { cancelAnimation, Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import { StudyHeader } from "@/src/study/StudyHeader";
+import type { StudyKind } from "@/src/study/model";
+import { StudyScreen } from "@/src/screens/StudyScreen";
 import { AppBar } from "@/components/layout/AppBar";
 import { ExpressiveTabBar } from "@/components/tabbar/ExpressiveTabBar";
 import { TabletNavigationRail } from "@/components/tabbar/TabletNavigationRail";
@@ -27,6 +30,7 @@ import type { ExtendedMD3Theme } from "@/theme/buildPaperTheme";
 export function MainScreen() {
   const theme = useTheme<ExtendedMD3Theme>();
   const { personal, translations, select: selectTranslation } = useBible();
+  const [studyKind, setStudyKind] = React.useState<StudyKind>('bookmark');
   const [searchOpen, setSearchOpen] = React.useState(false);
   const [switching, setSwitching] = React.useState(false);
   const translation = translations.find(t => t.id === personal.defaultTranslation);
@@ -81,8 +85,8 @@ export function MainScreen() {
   return <View style={{ flex: 1, flexDirection: sidebar && preferences.tabletNavigationSide === "right" ? "row-reverse" : "row", backgroundColor: theme.colors.background }}>
     {sidebar ? <TabletNavigationRail routes={appPages} activeKey={activeTab} onSelect={select} onSettings={openSettings} side={preferences.tabletNavigationSide} /> : null}
     <View style={{ flex: 1, minWidth: 0 }}>
-      <View style={{ paddingTop: insets.top, paddingLeft: sidebar ? 0 : insets.left, paddingRight: sidebar ? 0 : insets.right }}>
-        <AppBar title={appPages[activeIndex].title} onSettingsPress={openSettings} right={activeTab === 'bible' ? <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+      <View style={{ paddingTop: insets.top, zIndex: activeTab === 'study' ? 2 : 0, paddingLeft: sidebar ? 0 : insets.left, paddingRight: sidebar ? 0 : insets.right }}>
+        <AppBar titleContent={activeTab === 'study' ? <StudyHeader selected={studyKind} onSelect={setStudyKind} /> : undefined} title={appPages[activeIndex].title} onSettingsPress={openSettings} right={activeTab === 'bible' ? <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <Button compact onPress={() => setSwitching(true)} disabled={!translation} accessibilityLabel="Select Bible translation">{translation?.abbreviation ?? 'Bible'}</Button>
           <IconButton icon={searchOpen ? 'close' : 'magnify'} accessibilityLabel={searchOpen ? 'Close book search' : 'Search books'} onPress={() => setSearchOpen(open => !open)} />
         </View> : undefined} />
@@ -93,7 +97,7 @@ export function MainScreen() {
             <View key={page.key} accessibilityElementsHidden={index !== activeIndex} aria-hidden={index !== activeIndex}
               importantForAccessibility={index === activeIndex ? "auto" : "no-hide-descendants"}
               style={{ width, flex: 1, justifyContent: "center", paddingBottom: sidebar ? insets.bottom : insets.bottom + 76 }}>
-              {page.key === "bible" ? <BooksScreen searchOpen={searchOpen} active={activeTab === 'bible'} /> : <EmptyState icon={page.icon} title={page.title} subtitle="Coming soon." />}
+              {page.key === "bible" ? <BooksScreen searchOpen={searchOpen} active={activeTab === 'bible'} /> : page.key === 'study' ? <StudyScreen kind={studyKind} /> : <EmptyState icon={page.icon} title={page.title} subtitle="Coming soon." />}
             </View>
           ))}
         </Animated.View> : null}

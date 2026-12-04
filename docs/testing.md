@@ -51,3 +51,12 @@ These checks do not imply cloud sync, user accounts, authentication, notificatio
 - Verify book/translation-card and scripture-group stagger, reduced motion, tight header/first-section spacing, and a single selected verse. Outside tap must clear selection as the menu exits; the menu stays at the left gutter for verses tapped near either edge.
 - Open Reader Preferences repeatedly: content should appear with the sheet without a second stagger wait. Check grouped buttons and steppers.
 - Confirm Interface is absent; AMOLED has a separate card, followed by Animations, accents and tablet-only rail position. Phone layouts must not show rail settings. Check individually colored Settings icons in light/dark themes.
+
+## Study acceptance
+
+- On a fresh/updated install, Home stays the default. Switch to Study; verify the selected header shows its icon/title and the two inactive icon tabs remain accessible. Tap all three quickly, with animation on/off and large text. Check curved connections, equal gutters and Settings access.
+- Bookmark, highlight and write a note from a verse menu. Copy/share includes the reference and translation. Change highlight colour, edit a note, assign multiple collections/tags, force-close and restart. Marks and entries must persist.
+- Create/rename/delete collections and tags; confirm duplicate names are rejected and deleting labels keeps saved items. Search text, notes, references and label names; combine filters and check each sort.
+- Open bookmark/highlight cards and the note editor’s Open Verse action. Confirm the saved verse is marked and its paragraph scrolled into view; paragraph/verse layouts, font sizes, annotations and sparse/bridged verse numbers need checking.
+- Remove a translation, reopen Study and edit the retained note. Scripture-opening actions must be unavailable; reimport the same translation ID and check opening again.
+- Test slide-delete cancellation/confirmation, saving errors with storage unavailable, keyboard clearance, editor cancellation, large note text, portrait/landscape and screen-reader tab labels.

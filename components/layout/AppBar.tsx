@@ -29,15 +29,16 @@ function TypingTitle({ title }: { title: string }) {
   </View>;
 }
 
-export function AppBar({ title, onSettingsPress, right }: {
+export function AppBar({ title, onSettingsPress, right, titleContent }: {
   title: string;
   onSettingsPress: () => void;
   right?: React.ReactNode;
+  titleContent?: React.ReactNode;
 }) {
   const { colors } = useTheme();
-  return <View style={styles.row}>
-    <TypingTitle title={title} />
-    <View style={styles.actions}>
+  return <View style={[styles.row, titleContent ? { alignItems: 'stretch' } : undefined]}>
+    <View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>{titleContent ?? <TypingTitle title={title} />}</View>
+    <View style={[styles.actions, { alignSelf: 'center' }]}>
       {right}
       <Pressable onPress={onSettingsPress} accessibilityRole="button" accessibilityLabel="Open settings" hitSlop={4} style={({ pressed }) => [styles.settings, pressed && { opacity: 0.6 }]}>
         <Icon name="cog-outline" size={24} color={colors.onSurface} />

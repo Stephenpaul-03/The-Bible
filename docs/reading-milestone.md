@@ -67,4 +67,14 @@ Different canons/numbering can be stored, but cross-system verse alignment is no
 
 ## Later phases
 
-Phases 7–12 remain pending: verse actions and personal annotations, dedicated search UI, Study, Home features, backup/restore/PDF, final branding, accessibility/device qualification and production release. Audio, accounts, cloud sync, AI, interlinear, Strong's and external commentary imports remain deferred.
+Study bookmarks, highlights, notes, collections/tags and reader Copy/Share actions are implemented. Remaining later work includes verse images, dedicated scripture search, Home features, backup/restore/PDF, final branding, accessibility/device qualification and production release. Audio, accounts, cloud sync, AI, interlinear, Strong's and external commentary imports remain deferred.
+
+## Study milestone
+
+- Study replaces its placeholder with Bookmarks, Highlights and Notes. The header expands the selected icon/title and keeps the other sections as icon tabs, with rounded outlined shoulders joining the content panel. Home remains a placeholder.
+- Cards include reference, scripture snapshot, translation, note/highlight and collection/tag labels. Notes open an editor; bookmarks/highlights open the reader at the saved verse’s paragraph with the verse marked. Missing translations remain readable as snapshots and require reimport to open scripture.
+- Search includes note/scripture text, references and collection/tag names. Filters combine book, collection, tag and translation; sorting supports newest, oldest and biblical/source book order. Cards use a virtualized list.
+- Collections and tags can be created, renamed, assigned and deleted. Removing a label removes associations only. Saved items use slide confirmation for deletion.
+- Reader actions support copy/reference text, system sharing, bookmark, highlight colour and verse notes. Saved marks appear in the reader. Editors use keyboard-aware sheets and retain drafts on failed writes.
+- Study uses independent versioned local storage and serialized durable writes. Scripture deletion never deletes Study data; corrupt data is not silently overwritten.
+- Native keyboard, share sheet, exact-verse scrolling and the connected header need physical device acceptance.
