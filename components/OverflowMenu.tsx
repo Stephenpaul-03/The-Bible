@@ -5,6 +5,7 @@ import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DesignText as Text } from "@/components/DesignText";
 import { useMotionEnabled } from "@/components/animations/Motion";
+import { menuExitDuration, menuExitWindow } from "./menuMotion";
 import { useEscapeToClose } from "@/hooks/use-escape-to-close";
 
 type IconSource = React.ComponentProps<typeof IconButton>["icon"];
@@ -44,26 +45,26 @@ export function OverflowMenu({ actions, label = "More actions", icon = "dots-ver
   const firstEnabled = actions.findIndex(action => !action.disabled);
   const optionHeight = Math.max(48, Math.ceil(20 * fontScale + 20));
 
-  const exit = React.useRef(new NativeAnimated.Value(1)).current;
+  const exit = React.useRef(new NativeAnimated.Value(0)).current;
   const closing = React.useRef(false);
   const rendered = React.useRef(false);
   const dismiss = React.useRef(onDismiss); dismiss.current = onDismiss;
   const show = React.useCallback(() => {
     closing.current = false; rendered.current = true;
-    exit.stopAnimation(); exit.setValue(1); setOpen(true);
+    exit.stopAnimation(); exit.setValue(0); setOpen(true);
   }, [exit]);
   const close = React.useCallback((after?: () => void) => {
     if (!rendered.current || closing.current) return;
     closing.current = true;
     dismiss.current?.();
-    NativeAnimated.timing(exit, { toValue: 0, duration: motion ? 140 : 0, useNativeDriver: true }).start(({ finished }) => {
+    NativeAnimated.timing(exit, { toValue: 1, duration: motion ? menuExitDuration(actions.length) : 0, useNativeDriver: true }).start(({ finished }) => {
       if (!finished) return;
       rendered.current = false; closing.current = false;
       setOpen(false); setAnchor(null);
       if (Platform.OS === 'web') trigger.current?.focus();
       after?.();
     });
-  }, [exit, motion]);
+  }, [exit, motion, actions.length]);
   const dismissMenu = React.useCallback(() => close(), [close]);
   React.useEffect(() => {
     if (externalAnchor === undefined) return;
@@ -112,9 +113,12 @@ export function OverflowMenu({ actions, label = "More actions", icon = "dots-ver
     const nearestIndex = opensAbove ? Math.ceil(height / (optionHeight + optionGap)) - 1 : 0;
 
     return (
-      <NativeAnimated.View accessibilityRole="menu" style={[styles.menu, { left, top, width, opacity: exit, transform: [{ translateX: exit.interpolate({ inputRange: [0, 1], outputRange: [-12, 0] }) }] }]}>
+      <View accessibilityRole="menu" style={[styles.menu, { left, top, width }]}>
         <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: height }} contentContainerStyle={styles.options}>
-          {actions.map((action, index) => (
+          {actions.map((action, index) => {
+            const window = menuExitWindow(index, nearestIndex, actions.length);
+            const phase = exit.interpolate({ inputRange: [window.start, window.end], outputRange: [0, 1], extrapolate: 'clamp' });
+            return <NativeAnimated.View key={action.key} style={{ opacity: NativeAnimated.subtract(1, phase), transform: [{ translateX: NativeAnimated.multiply(phase, -12) }] }}>
             <Animated.View key={action.key}
               entering={motion ? entrance.duration(180).delay(Math.min(Math.abs(index - nearestIndex), 6) * optionStagger) : undefined}>
               <Pressable ref={index === firstEnabled ? firstOption : undefined} disabled={action.disabled}
@@ -129,10 +133,10 @@ export function OverflowMenu({ actions, label = "More actions", icon = "dots-ver
                 {action.icon ? <Icon source={action.icon} size={20} color={colors.onSurfaceVariant} /> : null}
                 <Text variant="labelLarge" numberOfLines={1} style={styles.label}>{action.label}</Text>
               </Pressable>
-            </Animated.View>
-          ))}
+            </Animated.View></NativeAnimated.View>;
+          })}
         </ScrollView>
-      </NativeAnimated.View>
+      </View>
     );
   }
 

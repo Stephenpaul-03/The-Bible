@@ -56,13 +56,13 @@ export function StudyScreen({ kind }: { kind: StudyKind }) {
       {translation ? <Chip onClose={() => setTranslation(null)}>{data.items.find(i => i.reference.translationId === translation)?.translation ?? translation}</Chip> : null}
     </View> : null}
     <FlatList key={kind} data={items} keyExtractor={item => item.id} keyboardShouldPersistTaps="handled" initialNumToRender={8} windowSize={7}
-      contentContainerStyle={{ padding: 16, paddingTop: 8, paddingBottom: 24, width: '100%', maxWidth: 840, alignSelf: 'center' }}
+      contentContainerStyle={{ flexGrow: 1, justifyContent: items.length ? 'flex-start' : 'center', padding: 16, paddingTop: items.length ? 8 : 16, paddingBottom: items.length ? 24 : 16, width: '100%', maxWidth: 840, alignSelf: 'center' }}
       ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
       ListHeaderComponent={<View style={{ gap: 12 }}>
       {error || storageError ? <Text accessibilityRole="alert" style={{ color: theme.colors.error }}>{error || storageError}</Text> : null}
       {!ready ? <View><Text>{storageError ? 'Your Study data has not been changed.' : 'Opening your study…'}</Text>{storageError ? <Button onPress={() => void reload()}>Retry</Button> : null}</View> : null}
-      {ready && !items.length ? <EmptyState icon={section.icon} title={search && query || selectedCollection || selectedTag || translation || book ? 'No Matching Items' : `No ${section.title} Yet`} subtitle={search && query || selectedCollection || selectedTag || translation || book ? 'Try another search or clear your filters.' : `Tap a verse in the reader to ${kind === 'bookmark' ? 'bookmark it' : kind === 'highlight' ? 'highlight it' : 'add a note'}.`} /> : null}
       </View>}
+      ListEmptyComponent={ready ? <EmptyState icon={section.icon} title={search && query || selectedCollection || selectedTag || translation || book ? 'No Matching Items' : `No ${section.title} Yet`} subtitle={search && query || selectedCollection || selectedTag || translation || book ? 'Try another search or clear your filters.' : `Tap a verse in the reader to ${kind === 'bookmark' ? 'bookmark it' : kind === 'highlight' ? 'highlight it' : 'add a note'}.`} /> : null}
       renderItem={({ item, index }) => {
         const available = translations.some(t => t.id === item.reference.translationId);
         return <StaggerItem key={item.id} index={index}><View style={{ borderRadius: 22, borderWidth: 1, borderColor: theme.colors.outlineVariant, backgroundColor: theme.colors.background, overflow: 'hidden' }}>

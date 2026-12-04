@@ -60,3 +60,11 @@ These checks do not imply cloud sync, user accounts, authentication, notificatio
 - Open bookmark/highlight cards and the note editor’s Open Verse action. Confirm the saved verse is marked and its paragraph scrolled into view; paragraph/verse layouts, font sizes, annotations and sparse/bridged verse numbers need checking.
 - Remove a translation, reopen Study and edit the retained note. Scripture-opening actions must be unavailable; reimport the same translation ID and check opening again.
 - Test slide-delete cancellation/confirmation, saving errors with storage unavailable, keyboard clearance, editor cancellation, large note text, portrait/landscape and screen-reader tab labels.
+
+## Portal and swipe regression checks
+
+- Open Reader Preferences from both Settings and Reader; open Study Organise, filters, note/highlight/bookmark editors and label inputs. No BibleProvider/StudyProvider error should occur. Application data providers must remain above PaperProvider’s portal host. This fix needs a JS bundle update only.
+- Begin a swipe from Study toward Home and hold at several fractional positions. Study header cards must disappear in first/second/third order without waiting for release. Reverse/cancel and confirm exact restoration. Swipe toward Study and confirm progressive reappearance. Settings must remain fixed and usable.
+- Check all three empty Study sections and filtered-empty results: the message must sit in the centre of the remaining content viewport.
+- Dismiss upward/downward menus by outside tap, back and action. Options must stagger out in reverse entrance order, keeping the menu mounted until the last option finishes. Reduced motion must dismiss immediately.
+- Scroll to the final Bible book: the last row must clear the floating Resume action with a visible gap.

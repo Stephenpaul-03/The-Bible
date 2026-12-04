@@ -38,7 +38,7 @@ export function BooksScreen({ searchOpen, active }: { searchOpen: boolean; activ
   const lastRead = personal.lastRead?.translationId === id ? personal.lastRead : null;
   return <View style={{ flex: 1 }}>
     <FlowDisclosure open={searchOpen}><View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8, width: '100%', maxWidth: 760, alignSelf: 'center' }}><Searchbar accessibilityLabel="Search books" placeholder="Search Books" value={query} onChangeText={setQuery} /></View></FlowDisclosure>
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 0, paddingBottom: 40, gap: 12, width: '100%', maxWidth: 760, alignSelf: 'center' }}>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 0, paddingBottom: 88, gap: 12, width: '100%', maxWidth: 760, alignSelf: 'center' }}>
       {failure ? <Text accessibilityRole="alert">{failure}</Text> : null}
       {!filtered.length ? <Text>No matching books.</Text> : null}
       {[...new Set(filtered.map(b => b.section))].map((group, groupIndex) => <View key={group} style={{ gap: 4 }}>

@@ -86,7 +86,7 @@ export function MainScreen() {
     {sidebar ? <TabletNavigationRail routes={appPages} activeKey={activeTab} onSelect={select} onSettings={openSettings} side={preferences.tabletNavigationSide} /> : null}
     <View style={{ flex: 1, minWidth: 0 }}>
       <View style={{ paddingTop: insets.top, zIndex: activeTab === 'study' ? 2 : 0, paddingLeft: sidebar ? 0 : insets.left, paddingRight: sidebar ? 0 : insets.right }}>
-        <AppBar titleContent={activeTab === 'study' ? <StudyHeader selected={studyKind} onSelect={setStudyKind} /> : undefined} title={appPages[activeIndex].title} onSettingsPress={openSettings} right={activeTab === 'bible' ? <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <AppBar titleContent={<StudyHeader selected={studyKind} onSelect={setStudyKind} position={position} studyPageIndex={appPages.findIndex(page => page.key === 'study')} enabled={activeTab === 'study'} fallbackTitle={activeTab === 'study' ? appPages[1].title : appPages[activeIndex].title} />} title={appPages[activeIndex].title} onSettingsPress={openSettings} right={activeTab === 'bible' ? <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <Button compact onPress={() => setSwitching(true)} disabled={!translation} accessibilityLabel="Select Bible translation">{translation?.abbreviation ?? 'Bible'}</Button>
           <IconButton icon={searchOpen ? 'close' : 'magnify'} accessibilityLabel={searchOpen ? 'Close book search' : 'Search books'} onPress={() => setSearchOpen(open => !open)} />
         </View> : undefined} />

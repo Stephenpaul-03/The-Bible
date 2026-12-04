@@ -35,12 +35,12 @@ function AppContent() {
     if (Platform.OS === "android") void NavigationBar.setButtonStyleAsync(theme.dark ? "light" : "dark").catch(() => {});
   }, [theme.dark]);
   return <GestureHandlerRootView style={{ flex: 1, backgroundColor: theme.colors.background }}>
-    <SafeAreaProvider><KeyboardProvider><PaperProvider theme={theme}>
+    <SafeAreaProvider><KeyboardProvider><BibleProvider><StudyProvider><TabBarProvider><PaperProvider theme={theme}>
       {ready ? <NavigationContainer theme={getNavigationTheme(theme)}>
-        <ToastProvider><BibleProvider><StudyProvider><TabBarProvider><AppNavigator /></TabBarProvider></StudyProvider></BibleProvider></ToastProvider>
+        <ToastProvider><AppNavigator /></ToastProvider>
       </NavigationContainer> : <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><ActivityIndicator color={theme.colors.primary} /></View>}
       <StatusBar style={theme.dark ? "light" : "dark"} />
-    </PaperProvider></KeyboardProvider></SafeAreaProvider>
+    </PaperProvider></TabBarProvider></StudyProvider></BibleProvider></KeyboardProvider></SafeAreaProvider>
   </GestureHandlerRootView>;
 }
 export default function App() {

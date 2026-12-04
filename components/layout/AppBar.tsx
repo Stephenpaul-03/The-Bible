@@ -4,7 +4,7 @@ import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { Text, useTheme } from 'react-native-paper';
 import { useMotionEnabled } from '@/components/animations/Motion';
 
-function TypingTitle({ title }: { title: string }) {
+export function TypingTitle({ title }: { title: string }) {
   const motion = useMotionEnabled();
   const [display, setDisplay] = React.useState('');
   const current = React.useRef('');
