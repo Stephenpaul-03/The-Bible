@@ -2,12 +2,14 @@ name: Android Debug APK
 
 on:
   workflow_dispatch:
+  push:
+    branches: [feat/offline-reading-foundation]
 
 permissions:
   contents: write
 
 concurrency:
-  group: template-apk-${{ github.ref }}
+  group: bible-apk-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -30,6 +32,7 @@ jobs:
       - name: Synchronize dependency lockfile
         run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
+      - run: npm run check:release
       - name: Commit updated lockfile
         if: github.ref == 'refs/heads/main'
         run: |

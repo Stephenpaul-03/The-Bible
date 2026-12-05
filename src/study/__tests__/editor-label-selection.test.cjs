@@ -1,0 +1,70 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const React = require('react');
+const { loader } = require('../../../scripts/test-support/load-ts.cjs');
+function harness(kind) {
+  let scope = 'outer', index = 0, dismissed = 0;
+  const scopes = { outer: [], form: [] }, saved = [];
+  function state(initial) {
+    const cells = scopes[scope], slot = index++;
+    if (!(slot in cells)) cells[slot] = typeof initial === 'function' ? initial() : initial;
+    return [cells[slot], value => { cells[slot] = typeof value === 'function' ? value(cells[slot]) : value; }];
+  }
+  const marker = () => null, Modal = () => null, Picker = () => null, Button = () => null, Input = () => null;
+  const { StudyItemEditor } = loader({
+    react: { ...React, useState: state, useRef: initial => state({ current: initial })[0], useEffect() {} },
+    'react-native': { View: marker, Pressable: marker, Keyboard: { dismiss() {} } },
+    'react-native-paper': { Button, Icon: marker, Text: marker, TextInput: Input, useTheme: () => ({ colors: {} }) },
+    '@/src/settings/SettingsModal': { SettingsModal: Modal },
+    './StudyProvider': { useStudy: () => ({ ready: true, save: async value => { saved.push(value); } }) },
+    './LabelPicker': { LabelPicker: Picker },
+  })('src/study/StudyItemEditor.tsx');
+  const draft = { kind, reference: { translationId: 'web', bookId: 'GEN', chapter: 1, verse: '1' }, bookName: 'Genesis', translation: 'WEB', text: 'In the beginning', note: '', color: '#E9BD58', collectionIds: [], tagIds: [] };
+  const form = StudyItemEditor({ draft, onDismiss: () => dismissed++ });
+  const render = () => { scope = 'form'; index = 0; return form.type(form.props); };
+  function find(node, type, predicate = () => true) {
+    if (!node || typeof node !== 'object') return null;
+    if (node.type === type && predicate(node)) return node;
+    for (const child of [node.props?.children].flat(Infinity)) { const match = find(child, type, predicate); if (match) return match; }
+    return null;
+  }
+  return { render, find, Modal, Picker, Button, Input, saved, get dismissed() { return dismissed; } };
+}
+for (const kind of ['note', 'highlight']) test(`${kind} header pickers preserve unsaved edits and save both label selections together`, async () => {
+  const h = harness(kind);
+  let tree = h.render();
+  const modal = () => h.find(tree, h.Modal);
+  const headerButton = icon => h.find(modal().props.headerActions, h.Button, node => node.props.icon === icon);
+  if (kind === 'note') h.find(tree, h.Input).props.onChangeText('Keep this unsaved note');
+  headerButton('folder-outline').props.onPress(); tree = h.render();
+  assert.equal(modal().props.dismissable, false);
+  assert.equal(modal().props.keyboardAware, false);
+  let picker = h.find(tree, h.Picker);
+  assert.equal(picker.props.visible, true); assert.equal(picker.props.group, 'collections');
+  picker.props.onChange(['collection-1']); picker.props.onDismiss(); tree = h.render();
+  assert.equal(h.find(tree, h.Picker).props.visible, false);
+  assert.equal(modal().props.dismissable, false); // Ownership stays with the child through its exit.
+  h.find(tree, h.Picker).props.onHidden(); tree = h.render();
+  assert.equal(modal().props.keyboardAware, true);
+  headerButton('tag-outline').props.onPress(); tree = h.render();
+  picker = h.find(tree, h.Picker); assert.equal(picker.props.group, 'tags');
+  picker.props.onChange(['tag-1', 'tag-2']); picker.props.onDismiss(); picker.props.onHidden(); tree = h.render();
+  assert.equal(h.saved.length, 0);
+  assert.match(headerButton('folder-outline').props.accessibilityLabel, /1 selected/);
+  assert.match(headerButton('tag-outline').props.accessibilityLabel, /2 selected/);
+  if (kind === 'note') assert.equal(h.find(tree, h.Input).props.value, 'Keep this unsaved note');
+  h.find(tree, h.Button, node => node.props.children === 'Save').props.onPress();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(h.saved.length, 1);
+  assert.deepEqual(h.saved[0].collectionIds, ['collection-1']);
+  assert.deepEqual(h.saved[0].tagIds, ['tag-1', 'tag-2']);
+  assert.equal(h.dismissed, 1);
+});
+test('cancelling the note editor does not persist label assignments', () => {
+  const h = harness('note'); let tree = h.render();
+  const modal = h.find(tree, h.Modal);
+  h.find(modal.props.headerActions, h.Button, node => node.props.icon === 'folder-outline').props.onPress(); tree = h.render();
+  h.find(tree, h.Picker).props.onChange(['collection-1']);
+  modal.props.onDismiss();
+  assert.equal(h.saved.length, 0); assert.equal(h.dismissed, 1);
+});

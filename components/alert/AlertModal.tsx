@@ -43,6 +43,7 @@ type Props = {
   containerMaxHeight?: number;
   children?: ReactNode;
   forceModal?: boolean;
+  zIndex?: number;
   backgroundColor?: string;
   iconColor?: string;
   titleColor?: string;
@@ -251,6 +252,7 @@ function AlertModalContent({
   containerMaxHeight,
   children,
   forceModal,
+  zIndex,
   backgroundColor,
   iconColor,
   titleColor,
@@ -320,6 +322,7 @@ function AlertModalContent({
 
   return (
     <AnimatedPaperModal
+      zIndex={zIndex}
       visible={displayOpen}
       onDismiss={requestClose}
       presentation={isMobile ? "sheet" : "modal"}
