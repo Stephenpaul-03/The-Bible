@@ -25,6 +25,7 @@ import { appPages, initialPageIndex } from "@/src/config/app";
 import { BooksScreen } from "@/src/screens/BooksScreen";
 import { EmptyState } from "@/components/EmptyStates";
 import type { RootParamList } from "@/navigation/types";
+import { bibleSectionSwipePosition, isBibleSectionSwipe, snapBibleSection } from '@/navigation/bibleSwipe';
 import { clampSwipePosition, snapSwipeIndex } from "@/navigation/pagerGeometry";
 import type { ExtendedMD3Theme } from "@/theme/buildPaperTheme";
 
@@ -60,28 +61,55 @@ export function MainScreen() {
   const start = useSharedValue(0);
   const dragging = useSharedValue(false);
   const origin = useSharedValue(0);
+  const sectionProgress = useSharedValue(0);
+  const sectionStart = useSharedValue(0);
+  const sectionIndex = Math.max(0, bibleSections.indexOf(selectedBibleSection ?? ''));
+  const chooseSection = (index: number) => { if (bibleSections[index]) setBibleSection(bibleSections[index]); };
+  const homeHeaderStyle = useAnimatedStyle(() => ({ opacity: 1 - Math.max(0, Math.min(1, (position.value - 1) / 0.3)) }));
+  const bibleActionsStyle = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, (position.value - 1.7) / 0.3)) }));
   const activeTab = appPages[activeIndex].key;
-  const settle = (index: number) => setActiveIndex(Math.max(0, Math.min(appPages.length - 1, index)));
+  const settle = (index: number) => {
+    if (index !== activeIndex && bibleSections[0]) setBibleSection(bibleSections[0]);
+    setActiveIndex(Math.max(0, Math.min(appPages.length - 1, index)));
+  };
   const select = (key: string) => {
     const index = appPages.findIndex(page => page.key === key);
     if (index < 0) return;
     cancelAnimation(position);
     driving.value = true;
     target.value = index;
+    if (index !== activeIndex && bibleSections[0]) setBibleSection(bibleSections[0]);
     setActiveIndex(index);
     position.value = withTiming(index, { duration: motion ? 240 : 0, easing: Easing.out(Easing.cubic) }, () => { driving.value = false; });
   };
   const drag = Gesture.Pan().enabled(width > 0).activeOffsetX([-24, 24]).failOffsetY([-16, 16])
-    .onStart(() => { dragging.value = true; cancelAnimation(position); start.value = position.value; origin.value = Math.round(position.value); driving.value = true; })
-    .onUpdate(event => { position.value = clampSwipePosition(start.value - event.translationX / width, origin.value); })
+    .onStart(() => { dragging.value = true; cancelAnimation(position); start.value = position.value; origin.value = Math.round(position.value); sectionStart.value = sectionIndex; driving.value = true; })
+    .onUpdate(event => {
+      if (isBibleSectionSwipe(origin.value, sectionStart.value, bibleSections.length, event.translationX)) {
+        position.value = 2;
+        sectionProgress.value = bibleSectionSwipePosition(sectionStart.value, bibleSections.length, event.translationX, width);
+      } else {
+        sectionProgress.value = sectionStart.value;
+        position.value = clampSwipePosition(start.value - event.translationX / width, origin.value);
+      }
+    })
     .onEnd(event => {
       dragging.value = false;
+      if (isBibleSectionSwipe(origin.value, sectionStart.value, bibleSections.length, event.translationX)) {
+        const section = snapBibleSection(sectionStart.value, bibleSections.length, event.translationX, event.velocityX, width);
+        sectionProgress.value = withTiming(section, { duration: motion ? 180 : 0 });
+        driving.value = false;
+        target.value = 2;
+        runOnJS(chooseSection)(section);
+        return;
+      }
       const index = snapSwipeIndex(position.value, -event.velocityX / width, origin.value);
       target.value = index;
       position.value = withTiming(index, { duration: motion ? 220 : 0 }, finished => { if (finished) { driving.value = false; runOnJS(settle)(index); } });
     }).onFinalize(() => {
       if (!dragging.value) return;
       dragging.value = false;
+      sectionProgress.value = withTiming(sectionStart.value, { duration: motion ? 180 : 0 });
       position.value = withTiming(origin.value, { duration: motion ? 180 : 0 }, finished => { if (finished) { driving.value = false; runOnJS(settle)(origin.value); } });
     });
   const pagerStyle = useAnimatedStyle(() => ({ transform: [{ translateX: -position.value * width }] }));
@@ -90,10 +118,14 @@ export function MainScreen() {
     {sidebar ? <TabletNavigationRail routes={appPages} activeKey={activeTab} onSelect={select} onSettings={openSettings} side={preferences.tabletNavigationSide} /> : null}
     <View style={{ flex: 1, minWidth: 0 }}>
       <View style={{ paddingTop: insets.top, zIndex: activeTab === 'study' ? 2 : 0, paddingLeft: sidebar ? 0 : insets.left, paddingRight: sidebar ? 0 : insets.right }}>
-        <AppBar titleContent={activeTab === 'bible' ? <BibleSectionToggle sections={bibleSections} selected={selectedBibleSection} onSelect={setBibleSection} /> : <StudyHeader selected={studyKind} onSelect={setStudyKind} position={position} studyPageIndex={appPages.findIndex(page => page.key === 'study')} enabled={activeTab === 'study'} fallbackTitle={activeTab === 'study' ? appPages[1].title : appPages[activeIndex].title} />} title={appPages[activeIndex].title} onSettingsPress={openSettings} right={activeTab === 'bible' ? <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <AppBar titleContent={<View style={{ flex: 1, minWidth: 0 }}>
+          <Animated.View pointerEvents={activeTab === 'bible' ? 'none' : 'auto'} aria-hidden={activeTab === 'bible'} style={[{ flex: 1 }, homeHeaderStyle]}><StudyHeader selected={studyKind} onSelect={setStudyKind} position={position} studyPageIndex={0} enabled={activeTab === 'study'} fallbackTitle={appPages[1].title} /></Animated.View>
+          <View pointerEvents={activeTab === 'bible' ? 'auto' : 'none'} aria-hidden={activeTab !== 'bible'} style={{ position: 'absolute', left: 0, right: 120, top: 0, bottom: 0, justifyContent: 'center' }}><BibleSectionToggle sections={bibleSections} selected={selectedBibleSection} onSelect={setBibleSection} pagePosition={position} sectionProgress={sectionProgress} /></View>
+          <Animated.View pointerEvents={activeTab === 'bible' ? 'auto' : 'none'} aria-hidden={activeTab !== 'bible'} style={[{ position: 'absolute', right: 0, top: 0, bottom: 0, width: 120, justifyContent: 'center', opacity: 0 }, bibleActionsStyle]}><View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' }}>
           <Button compact onPress={() => setSwitching(true)} disabled={!translation} accessibilityLabel="Select Bible translation">{translation?.abbreviation ?? 'Bible'}</Button>
           <IconButton icon={searchOpen ? 'close' : 'magnify'} accessibilityLabel={searchOpen ? 'Close book search' : 'Search books'} onPress={() => setSearchOpen(open => !open)} />
-        </View> : undefined} />
+          </View></Animated.View>
+        </View>} title={appPages[activeIndex].title} onSettingsPress={openSettings} />
       </View>
       <GestureDetector gesture={drag}><View style={{ flex: 1, overflow: "hidden" }} onLayout={event => setWidth(event.nativeEvent.layout.width)}>
         {width > 0 ? <Animated.View style={[{ flex: 1, width: width * appPages.length, flexDirection: "row", transform: [{ translateX: -initialPageIndex * width }] }, pagerStyle]}>

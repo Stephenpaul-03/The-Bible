@@ -17,3 +17,14 @@ test('holding a swipe removes Study headers progressively and reversing restores
   assert.equal(studyFallbackWeight(0, 0), 0);
   assert.ok(studyFallbackWeight(1, 0) > 0.99);
 });
+test('Bible headers stagger out during departure and restore on reverse drag', () => {
+  const weights = position => [0, 1].map(i => studyHeaderWeight(position, 2, i));
+  assert.deepEqual(weights(2), [1, 1]);
+  const first = weights(1.85);
+  assert.ok(first[0] > 0 && first[0] < 1); assert.equal(first[1], 1);
+  const later = weights(1.6);
+  assert.equal(later[0], 0); assert.ok(later[1] > 0 && later[1] < 1);
+  assert.deepEqual(weights(1), [0, 0]);
+  assert.deepEqual(weights(1.85), first);
+  assert.deepEqual(weights(2), [1, 1]);
+});

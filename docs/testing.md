@@ -72,6 +72,13 @@ These checks do not imply cloud sync, user accounts, authentication, notificatio
 ## Label editors, startup and testament selector
 
 - Cold-launch repeatedly: the first visible pager frame and header must be Home, without a Study flash. Swipe to Study and change sections rapidly; the three widths must stay within their row and labels must not resize during expansion.
-- Manage Collections & Tags: Create buttons share each heading row. One search filters both boxes; each box displays three rows and scrolls independently. Editing uses a separate centred modal, including duplicate-name errors, cancellation and failed-save retries.
-- Focus the management search, then create/edit a label. Its name field focuses only after its opening animation; one modal owns keyboard movement. From a note, create a collection/tag and ensure the unsaved note remains intact and the new label is selected.
-- Open Bible: the header contains a sliding Old/New Testament selector. Only the selected option expands. Test taps, drag, cancelled drag, book searching within the chosen section, return from Reader and translation switches. Custom canon sections must remain selectable.
+- Manage Collections & Tags: Create buttons share each heading row. One search filters both boxes; each box displays three rows and scrolls independently. Collections use two cards per row and tags use labels. Empty states are centered in each box. Tapping a label opens its keyboard-aware bottom sheet, with Delete and Close in the header; cards have no separate edit/delete buttons. Check duplicate-name errors, cancellation and failed-save retries.
+- Focus the management search, then create/edit a label. New labels focus their name field after the opening animation; editing waits for a tap. one modal owns keyboard movement. From a note, create a collection/tag and ensure the unsaved note remains intact and the new label is selected.
+- Open Bible: the header contains a sliding Old/New Testament selector. Only the selected option expands. Test taps, drag, cancelled drag, universal book searching across all sections, return from Reader and translation switches. Custom canon sections must remain selectable.
+
+## v9 Bible and label acceptance
+
+- Traverse Home → Old Testament → New Testament and reverse using page swipes. From New Testament, the first back swipe changes to Old Testament; the next returns Home. Short drags cancel, fast flicks settle, and a single swipe changes only one section. Custom canon sections remain reachable.
+- Hold and reverse a Home/Bible swipe: the two testament header cards must stagger with the finger; Settings stays fixed. Their layout must not jump when the page settles. Labels read Old Testament/New Testament, and list section headings are absent.
+- Search Genesis while New Testament is selected and Revelation while Old Testament is selected. Both must appear. An unmatched query shows the centered illustrated empty state. Clear/close search to restore the selected section. Long book names remain on one shrinking line.
+- On phones and tablets, create/edit collection/tag sheets stay at the bottom, clear the keyboard, and scroll on small/landscape screens. Slide-confirm deletion removes the grouping without removing saved entries. Cancel leaves the label unchanged.
