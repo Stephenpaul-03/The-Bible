@@ -73,3 +73,8 @@ export function selectStudy(data: StudyData, kind: StudyKind, query: string, sor
     : (sort === 'newest' ? -1 : 1) * a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
 }
 export function studyReference(item: Pick<StudyItem, 'bookName' | 'reference'>) { return `${item.bookName} ${item.reference.chapter}:${item.reference.verse}`; }
+
+export function filterStudyLabels(data: Pick<StudyData, 'collections' | 'tags'>, query: string) {
+  const term = query.trim().toLocaleLowerCase();
+  return { collections: data.collections.filter(label => label.name.toLocaleLowerCase().includes(term)), tags: data.tags.filter(label => label.name.toLocaleLowerCase().includes(term)) };
+}

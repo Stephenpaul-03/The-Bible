@@ -78,3 +78,10 @@ Study bookmarks, highlights, notes, collections/tags and reader Copy/Share actio
 - Reader actions support copy/reference text, system sharing, bookmark, highlight colour and verse notes. Saved marks appear in the reader. Editors use keyboard-aware sheets and retain drafts on failed writes.
 - Study uses independent versioned local storage and serialized durable writes. Scripture deletion never deletes Study data; corrupt data is not silently overwritten.
 - Native keyboard, share sheet, exact-verse scrolling and the connected header need physical device acceptance.
+
+## Label and header refinement
+
+- Initial pager layout explicitly positions Home before UI-thread animated styles arrive. Study header cards stay hidden on the initial Home frame and share one selection timeline with fixed label measurement.
+- Collection/tag creation and editing use a dedicated keyboard-aware centred modal, with focus after opening. Inline name fields are removed from management and item editors; Create actions sit beside the group headings.
+- One search filters both label groups. Each group is bounded to three rows with independent scrolling; larger text scales row height. Parent form scroll implementations stay mounted while child editors take keyboard ownership.
+- Bible’s header now offers an expanding testament slider; the list shows the selected section and resets to its top when switching. Source-defined custom canon sections are preserved.

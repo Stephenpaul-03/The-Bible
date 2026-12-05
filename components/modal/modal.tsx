@@ -269,7 +269,8 @@ function AnimatedPaperModalPresentation({
       setKeyboardHeight(0);
       return;
     }
-    if (!keyboardAware || (presentation !== "sheet" && !tablet)) return;
+    if (!keyboardAware) { setKeyboardHeight(0); return; }
+    if (presentation !== "sheet" && !tablet) return;
     const show = Keyboard.addListener(
       Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow",
       (event) => {

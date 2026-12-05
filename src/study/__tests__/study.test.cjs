@@ -101,3 +101,12 @@ test('removing and reimporting a Bible leaves saved notes and verse snapshots in
   const reference = restored.items[0].reference;
   assert.equal((await repository.chapter(reference.translationId, reference.bookId, reference.chapter)).verses[0].number, reference.verse);
 });
+test('one label search filters both collections and tags while keeping their groups separate', () => {
+  const { filterStudyLabels } = load('src/study/model.ts');
+  const data = { collections: [{ id: 'c', name: 'Hope in Psalms' }, { id: 'x', name: 'Prayer' }], tags: [{ id: 't', name: 'Hope' }, { id: 'y', name: 'Faith' }] };
+  const result = filterStudyLabels(data, ' HOPE ');
+  assert.deepEqual(result.collections.map(l => l.id), ['c']);
+  assert.deepEqual(result.tags.map(l => l.id), ['t']);
+  assert.equal(filterStudyLabels(data, '').collections.length, 2);
+  assert.equal(filterStudyLabels(data, 'missing').tags.length, 0);
+});

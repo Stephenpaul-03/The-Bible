@@ -11,6 +11,7 @@ import { Button, IconButton, useTheme } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { cancelAnimation, Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import { BibleSectionToggle } from "@/src/bible/BibleSectionToggle";
 import { StudyHeader } from "@/src/study/StudyHeader";
 import type { StudyKind } from "@/src/study/model";
 import { StudyScreen } from "@/src/screens/StudyScreen";
@@ -30,6 +31,9 @@ import type { ExtendedMD3Theme } from "@/theme/buildPaperTheme";
 export function MainScreen() {
   const theme = useTheme<ExtendedMD3Theme>();
   const { personal, translations, select: selectTranslation } = useBible();
+  const [bibleSections, setBibleSections] = React.useState<string[]>([]);
+  const [bibleSection, setBibleSection] = React.useState<string | null>(null);
+  const selectedBibleSection = bibleSections.includes(bibleSection ?? '') ? bibleSection : bibleSections[0] ?? null;
   const [studyKind, setStudyKind] = React.useState<StudyKind>('bookmark');
   const [searchOpen, setSearchOpen] = React.useState(false);
   const [switching, setSwitching] = React.useState(false);
@@ -86,18 +90,18 @@ export function MainScreen() {
     {sidebar ? <TabletNavigationRail routes={appPages} activeKey={activeTab} onSelect={select} onSettings={openSettings} side={preferences.tabletNavigationSide} /> : null}
     <View style={{ flex: 1, minWidth: 0 }}>
       <View style={{ paddingTop: insets.top, zIndex: activeTab === 'study' ? 2 : 0, paddingLeft: sidebar ? 0 : insets.left, paddingRight: sidebar ? 0 : insets.right }}>
-        <AppBar titleContent={<StudyHeader selected={studyKind} onSelect={setStudyKind} position={position} studyPageIndex={appPages.findIndex(page => page.key === 'study')} enabled={activeTab === 'study'} fallbackTitle={activeTab === 'study' ? appPages[1].title : appPages[activeIndex].title} />} title={appPages[activeIndex].title} onSettingsPress={openSettings} right={activeTab === 'bible' ? <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <AppBar titleContent={activeTab === 'bible' ? <BibleSectionToggle sections={bibleSections} selected={selectedBibleSection} onSelect={setBibleSection} /> : <StudyHeader selected={studyKind} onSelect={setStudyKind} position={position} studyPageIndex={appPages.findIndex(page => page.key === 'study')} enabled={activeTab === 'study'} fallbackTitle={activeTab === 'study' ? appPages[1].title : appPages[activeIndex].title} />} title={appPages[activeIndex].title} onSettingsPress={openSettings} right={activeTab === 'bible' ? <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <Button compact onPress={() => setSwitching(true)} disabled={!translation} accessibilityLabel="Select Bible translation">{translation?.abbreviation ?? 'Bible'}</Button>
           <IconButton icon={searchOpen ? 'close' : 'magnify'} accessibilityLabel={searchOpen ? 'Close book search' : 'Search books'} onPress={() => setSearchOpen(open => !open)} />
         </View> : undefined} />
       </View>
       <GestureDetector gesture={drag}><View style={{ flex: 1, overflow: "hidden" }} onLayout={event => setWidth(event.nativeEvent.layout.width)}>
-        {width > 0 ? <Animated.View style={[{ flex: 1, width: width * appPages.length, flexDirection: "row" }, pagerStyle]}>
+        {width > 0 ? <Animated.View style={[{ flex: 1, width: width * appPages.length, flexDirection: "row", transform: [{ translateX: -initialPageIndex * width }] }, pagerStyle]}>
           {appPages.map((page, index) => (
             <View key={page.key} accessibilityElementsHidden={index !== activeIndex} aria-hidden={index !== activeIndex}
               importantForAccessibility={index === activeIndex ? "auto" : "no-hide-descendants"}
               style={{ width, flex: 1, justifyContent: "center", paddingBottom: sidebar ? insets.bottom : insets.bottom + 76 }}>
-              {page.key === "bible" ? <BooksScreen searchOpen={searchOpen} active={activeTab === 'bible'} /> : page.key === 'study' ? <StudyScreen kind={studyKind} /> : <EmptyState icon={page.icon} title={page.title} subtitle="Coming soon." />}
+              {page.key === "bible" ? <BooksScreen searchOpen={searchOpen} active={activeTab === 'bible'} section={selectedBibleSection} onSectionsChange={setBibleSections} /> : page.key === 'study' ? <StudyScreen kind={studyKind} /> : <EmptyState icon={page.icon} title={page.title} subtitle="Coming soon." />}
             </View>
           ))}
         </Animated.View> : null}

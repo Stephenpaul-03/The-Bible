@@ -68,3 +68,10 @@ These checks do not imply cloud sync, user accounts, authentication, notificatio
 - Check all three empty Study sections and filtered-empty results: the message must sit in the centre of the remaining content viewport.
 - Dismiss upward/downward menus by outside tap, back and action. Options must stagger out in reverse entrance order, keeping the menu mounted until the last option finishes. Reduced motion must dismiss immediately.
 - Scroll to the final Bible book: the last row must clear the floating Resume action with a visible gap.
+
+## Label editors, startup and testament selector
+
+- Cold-launch repeatedly: the first visible pager frame and header must be Home, without a Study flash. Swipe to Study and change sections rapidly; the three widths must stay within their row and labels must not resize during expansion.
+- Manage Collections & Tags: Create buttons share each heading row. One search filters both boxes; each box displays three rows and scrolls independently. Editing uses a separate centred modal, including duplicate-name errors, cancellation and failed-save retries.
+- Focus the management search, then create/edit a label. Its name field focuses only after its opening animation; one modal owns keyboard movement. From a note, create a collection/tag and ensure the unsaved note remains intact and the new label is selected.
+- Open Bible: the header contains a sliding Old/New Testament selector. Only the selected option expands. Test taps, drag, cancelled drag, book searching within the chosen section, return from Reader and translation switches. Custom canon sections must remain selectable.

@@ -7,7 +7,7 @@ export function EqualColumnGrid<T>({ items, columns, gap = 10, keyExtractor, ren
   columns: number;
   gap?: number;
   keyExtractor: (item: T) => string;
-  renderItem: (item: T) => React.ReactNode;
+  renderItem: (item: T, index: number) => React.ReactNode;
 }) {
   const count = Math.max(1, Math.floor(columns));
   const rows = [];
@@ -15,7 +15,7 @@ export function EqualColumnGrid<T>({ items, columns, gap = 10, keyExtractor, ren
     const row = items.slice(start, start + count);
     rows.push(<View key={keyExtractor(row[0])} style={{ flexDirection: 'row', gap, alignItems: 'stretch' }}>
       {Array.from({ length: count }, (_, index) => <View key={index < row.length ? keyExtractor(row[index]) : `empty-${index}`} pointerEvents={index < row.length ? 'auto' : 'none'} style={{ flexBasis: 0, flexGrow: 1, flexShrink: 1, minWidth: 0 }}>
-        {index < row.length ? renderItem(row[index]) : null}
+        {index < row.length ? renderItem(row[index], start + index) : null}
       </View>)}
     </View>);
   }
