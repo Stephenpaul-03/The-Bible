@@ -2,7 +2,14 @@
 
 Scope agreed: 7 December 2026. Revisit additional features in January 2027.
 
-Implementation is included in v11 on `feat/offline-reading-foundation`. Automated release checks and exports pass; unchecked items below require device/visual validation. The v10 baseline was `4089128`.
+Implementation is included in v11 and merged into `main`. Automated release checks and exports pass; unchecked items below require device/visual validation.
+
+## V1 polish
+
+- [ ] Create a new app logo and splash screen.
+- [ ] Fix remaining UI bugs identified through device testing and the screenshots Stephen will supply.
+
+Add app screenshots to the release README when available, and use them to document the specific UI issues.
 
 ## Home
 

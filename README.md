@@ -1,64 +1,104 @@
 # The Bible
 
-An offline-first Bible reader for Android, iOS and web. Bring your own scripture in JSON, USFM, USX or Zefania XML, with the bundled World English Bible installed on first launch. No account, cloud synchronization, analytics, audio or AI services.
+**Offline Bible reading and personal study.**
 
-The current development milestone is the reading foundation (roadmap Phases 1–6). Home opens by default; Study, Home and Bible retain their agreed order. Home provides Continue Reading, three recent chapters and two recent Study entries; Study provides saved bookmarks, highlights and notes with collections and tags. Open Settings → Manage Bibles to install scripture.
+The Bible keeps your scripture, reading position and study notes together on your device. Start with the included World English Bible, or bring your own translation and make it your default.
 
-V1 implementation and remaining device validation are tracked in the editable [V1 finish list](docs/v1-todo.md). Daily verses and devotionals are deferred for a January 2027 revisit.
+Built for Android, iOS and web. No account, cloud sync or analytics.
 
-## Reading foundation
+<!-- App screenshots will be added here when supplied. -->
 
-- Neutral surfaces with Mono, Olive, Gold, Terracotta, Blue and Slate accents; Light, Dark and System application modes.
-- Native SQLite with transactions, migrations, indexed chapter retrieval and FTS5 scripture search; IndexedDB with indexed book/chapter lookup on web.
-- Independent, validated format adapters, metadata review, duplicate protection, import progress and atomic writes.
-- Library metadata, default translation, native JSON export and confirmed deletion. Reading history survives translation removal.
-- Grouped searchable books, actual installed chapter numbers, chapter modal and quick translation selection.
-- Reader with previous/next and horizontal swipes, header chapter/translation selection, paragraphs or separate verses, headings, notes and cross-references.
-- Bundled Lora or sans serif, font size, line and paragraph spacing, verse numbers, independent reader themes, distraction-free mode, native keep-awake and brightness, and verse actions for copying, sharing, bookmarks, highlights and notes.
-- Persistent preferences and reading position. Resume is available from Bible after restarting; the app still lands on Home.
+## Features
 
-## Run and check
+### Pick up where you left off
 
-Use Node.js 22 and npm. Android development needs JDK 17 and the Android SDK; iOS needs macOS/Xcode.
+Home puts Continue Reading first, with your last book, chapter, translation and a passage preview. Recent Chapters brings back your last three distinct chapters, while Recent Study surfaces your two most recently updated notes, highlights or bookmarks.
+
+Your reading position is saved between visits. If you're opening the app for the first time, Start Reading takes you straight to your Bible.
+
+### Read your Bible, your way
+
+- Browse books in a three-column grid, switch between testaments, or search book names across the whole translation.
+- Open a book's chapter sheet and jump directly to a chapter.
+- Move between chapters with the reader controls or a swipe, and switch translations from the reader.
+- Choose paragraphs or separate verses, show or hide verse numbers, and adjust fonts, text size and spacing.
+- Use light, dark, system or sepia reader themes, or enter distraction-free reading mode.
+
+### Keep your study close
+
+Tap a verse to bookmark it, highlight it, write a note, copy it or share it. Find saved material in Study, with search, filters and sorting.
+
+Group your saved material into collections and tags. Collections have custom icons; tags have custom icons and colours. Manage them from **Settings → Collections & Tags**, then assign them from the compact pickers in saved-item editors.
+
+### Bring your own Bible
+
+The World English Bible is installed automatically on first launch. Add other translations through **Settings → Manage Bibles**.
+
+| Format | Files |
+| --- | --- |
+| The Bible JSON | `.json` |
+| USFM | `.usfm`, `.sfm` |
+| USX | `.usx` |
+| Zefania XML | `.xml` |
+
+Imports are validated before installation. Review a translation's details, choose its icon, make it the default, export it as JSON, or remove it from your library. Removing a translation keeps your saved Study entries; reimport that translation to open their scripture again.
+
+See the [Bible format guide](docs/bible-format.md) for the JSON schema and supported import details. Only import and share translations you have permission to use.
+
+### Make it comfortable
+
+Choose light, dark or system appearance, an AMOLED dark option, accent colours and optional animations. Reader preferences are separate from the app theme. Compatible native builds also offer keep-awake and brightness controls.
+
+## Getting started
+
+1. Open the app and choose **Start Reading**. The included Bible is ready after its first-launch installation.
+2. Pick a book, then a chapter.
+3. Tap a verse to save it or add a note. Open **Study** to return to your saved material.
+4. Use **Settings** to change reading preferences, manage translations, or organise collections and tags.
+
+Scripture, Study entries and preferences are stored locally. On web, data lives in browser storage; offline page loading depends on how the web build is hosted. The app does not currently include a service worker.
+
+## Next up
+
+- [ ] New app logo and splash screen.
+- [ ] UI polish and bug fixes following device testing.
+
+The [V1 todo](docs/v1-todo.md) tracks these tasks and remaining device checks. Daily verses, devotionals and downloadable devotional packs are deferred for a January 2027 revisit.
+
+## Build and development
+
+<details>
+<summary>Run locally, build an APK or export a Pocket Metro bundle</summary>
+
+Use Node.js 22 and npm. Android builds need JDK 17 and the Android SDK; iOS builds need macOS and Xcode.
 
 ```sh
 npm ci
 npm run check:release
 npm run android
-# Or:
+# Other targets:
 npm run ios
 npm run web
 npm run build:web
 ```
 
-`check:release` runs font verification, TypeScript, ESLint and tests, including format validation, SQLite migrations/rollback, IndexedDB persistence, chapter navigation, translation mapping, preference restoration and a full WEB import/export.
+`check:release` verifies bundled fonts, TypeScript, linting and tests. It covers Bible formats and storage, chapter navigation, reading preferences, Home history, Study persistence and label appearance.
 
-Run **Android Debug APK** on the feature branch to get an installable ARM64 development build. This branch also starts that workflow on push. Device testing and a production APK remain release gates. The GitHub Checks workflow runs on pushes and PRs.
+In GitHub Actions:
 
-## Pocket Metro
+- **Android Debug APK** builds an ARM64 development client. Run it manually from `main`.
+- **Pocket Metro Bundle** exports JavaScript, assets and app metadata. Set `source_branch` to `main`.
 
-**This milestone needs a fresh native APK once:** it adds `expo-document-picker` for system file selection. SQLite, file-system, brightness and keep-awake modules must also exist in the host. The picker loads only when requested; an older host can still use the bundled starter and reader, while file import explains that a new APK is needed. Once the new host is installed, JavaScript-only updates retain Pocket Metro compatibility.
+A Pocket Metro ZIP is an update for a compatible host, not an installable APK. The host must include this app's native modules, including SQLite, file-system, document picker, brightness and keep-awake support. Changes to native modules require rebuilding the host.
 
-Run **Pocket Metro Bundle**, enter `feat/offline-reading-foundation` as `source_branch`, and download `the-bible-pocket-metro.zip`. The ZIP contains JavaScript, fonts/assets, metadata, asset map and public app configuration.
+See [implementation notes](docs/reading-milestone.md) and [device testing](docs/testing.md) for architecture, validation and platform limitations. Android/iOS/web exports and automated checks pass; device visual, keyboard and gesture validation remains in progress.
 
-## Formats and architecture
+</details>
 
-See [Bible format](docs/bible-format.md), [milestone status](docs/reading-milestone.md) and [device checks](docs/testing.md).
+## Credits and licence
 
-| Location | Responsibility |
-| --- | --- |
-| `src/bible/model.ts`, `validation.ts`, `personal.ts` | Entities, validation, reference navigation and personal data rules |
-| `src/bible/parsers/` | Independent JSON, USFM, USX and Zefania adapters |
-| `src/bible/data/` | Repository contract, SQLite schema/migrations and web adapter |
-| `src/bible/BibleProvider.tsx` | Application state and separate personal preference/history persistence |
-| `src/bible/files*` | Platform file selection and export |
-| `src/screens/`, `src/settings/` | Presentation and application navigation |
-| `components/`, `theme/` | Existing shared controls, modals, adaptive layouts and visual language |
+Created by Stephen Paul, using the Tally application foundation.
 
-The web adapter performs bounded text filtering rather than FTS5 tokenization; search semantics may differ. A dedicated search screen is a later roadmap phase. Web data persists in browser storage; offline page loading depends on how the web build is hosted (there is no service worker in this milestone).
+Application code is licensed under **GPL-3.0-only**. The bundled World English Bible scripture is public domain; World English Bible is an eBible.org trademark. Imported translations retain their own licensing terms. Figtree, Bebas Neue and Lora are bundled under the SIL Open Font License.
 
-## Attribution
-
-The optional WEB starter comes from the official [eBible.org USFM distribution](https://ebible.org/Scriptures/engwebp_usfm.zip). Scripture text is public domain; World English Bible is an eBible.org trademark. See [starter provenance](assets/bibles/README.md). Imported translations retain the user's supplied licensing metadata; the application does not supply copyrighted translations.
-
-Derived from Tally by Stephen Paul. Application code: GPL-3.0-only. Figtree, Bebas Neue and Lora: SIL Open Font License. See [LICENSE](LICENSE), [NOTICE](NOTICE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+See [LICENSE](LICENSE), [NOTICE](NOTICE), [third-party notices](THIRD_PARTY_NOTICES.md) and [WEB provenance](assets/bibles/README.md).
