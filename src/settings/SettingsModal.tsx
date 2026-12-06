@@ -6,7 +6,7 @@ import { AnimatedPaperModal } from "@/components/modal/modal";
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SettingsSheetHandle } from "@/components/modal/SheetHandle";
 
-export function SettingsModal({ visible, onDismiss, title, children, dismissable = true, zIndex, keyboardAware = false, onHidden, keyboardScroll }: {
+export function SettingsModal({ visible, onDismiss, title, children, dismissable = true, zIndex, keyboardAware = false, onHidden, keyboardScroll, headerActions, forceSheet }: {
   visible: boolean;
   onDismiss: () => void;
   title: string;
@@ -15,6 +15,8 @@ export function SettingsModal({ visible, onDismiss, title, children, dismissable
   zIndex?: number;
   keyboardAware?: boolean;
   keyboardScroll?: boolean;
+  headerActions?: React.ReactNode;
+  forceSheet?: boolean;
   onHidden?: () => void;
 }) {
   const { colors } = useTheme();
@@ -22,7 +24,7 @@ export function SettingsModal({ visible, onDismiss, title, children, dismissable
   const scrollWithKeyboard = React.useRef(keyboardScroll ?? keyboardAware).current;
   const ContentScroll = scrollWithKeyboard && Platform.OS !== "web" ? KeyboardAwareScrollView : ScrollView;
   return (
-    <AnimatedPaperModal visible={visible} onDismiss={onDismiss} onHidden={onHidden} presentation="sheet" dismissable={dismissable}
+    <AnimatedPaperModal visible={visible} onDismiss={onDismiss} onHidden={onHidden} presentation="sheet" forceSheet={forceSheet} dismissable={dismissable}
       escapeEnabled={dismissable} zIndex={zIndex} keyboardAware={keyboardAware}
       contentContainerStyle={[styles.panel, { backgroundColor: colors.background }]}>
       <SettingsSheetHandle />
@@ -30,6 +32,7 @@ export function SettingsModal({ visible, onDismiss, title, children, dismissable
         <IconButton icon="close" size={21} accessibilityLabel={`Close ${title}`} disabled={!dismissable} onPress={onDismiss} style={styles.back} />
         <Text variant="headlineSmall" accessibilityRole="header" style={styles.title}>{title}</Text>
       </View>
+      {headerActions ? <View style={{ paddingHorizontal: 20, paddingBottom: 12 }}>{headerActions}</View> : null}
       {children ? <ContentScroll {...(scrollWithKeyboard && Platform.OS !== "web" ? { enabled: keyboardAware } : {})} style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
         {children}
       </ContentScroll> : null}

@@ -1,18 +1,21 @@
 import React from 'react';
-import { View } from 'react-native';
-import { Button, Text } from 'react-native-paper';
+import { Button, Searchbar, Text } from 'react-native-paper';
+import { SettingsModal } from '@/src/settings/SettingsModal';
 import { LabelBox } from './LabelBox';
 import { useStudy } from './StudyProvider';
-import { LabelEditor, type LabelEditDraft } from './LabelEditor';
-import { filterStudyLabels } from './model';
-import type { LabelKind } from './model';
-export function LabelPicker({ group, selected, onChange, disabled, query = '', onEditorChange }: { group: LabelKind; selected: string[]; onChange: (ids: string[]) => void; disabled?: boolean; query?: string; onEditorChange?: (open: boolean) => void }) {
+import { filterStudyLabels, type LabelKind } from './model';
+/** Selection changes belong to the unsaved note/highlight until its Save action. */
+export function LabelPicker({ group, visible, selected, onChange, onDismiss, onHidden }: { group: LabelKind; visible: boolean; selected: string[]; onChange: (ids: string[]) => void; onDismiss: () => void; onHidden: () => void }) {
   const { data } = useStudy();
-  const [editing, setEditing] = React.useState<LabelEditDraft | null>(null);
+  const [query, setQuery] = React.useState('');
+  React.useEffect(() => { if (visible) setQuery(''); }, [visible, group]);
   const labels = filterStudyLabels(data, query)[group];
-  return <View style={{ gap: 8 }}>
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Text variant="titleSmall">{group === 'collections' ? 'Collections' : 'Tags'}</Text><Button compact icon="plus" disabled={disabled} onPress={() => { onEditorChange?.(true); setEditing({ group }); }}>Create</Button></View>
-    <LabelBox group={group} labels={labels} query={query} selected={selected} disabled={disabled} onPress={label => onChange(selected.includes(label.id) ? selected.filter(id => id !== label.id) : [...selected, label.id])} />
-    <LabelEditor draft={editing} onDismiss={() => setEditing(null)} onSaved={id => onChange([...new Set([...selected, id])])} onHidden={() => onEditorChange?.(false)} />
-  </View>;
+  const title = group === 'collections' ? 'Collections' : 'Tags';
+  return <SettingsModal forceSheet keyboardAware keyboardScroll={false} zIndex={1400} visible={visible} title={title} onDismiss={onDismiss} onHidden={onHidden}>
+    <Searchbar placeholder={`Search ${title}`} accessibilityLabel={`Search ${title.toLowerCase()}`} value={query} onChangeText={setQuery} />
+    <LabelBox group={group} labels={labels} query={query} selected={selected} onPress={label => onChange(selected.includes(label.id) ? selected.filter(id => id !== label.id) : [...selected, label.id])} />
+    <Text variant="bodySmall">Create and manage collections and tags in Settings.</Text>
+    <Button disabled={!selected.length} onPress={() => onChange([])}>Clear Selection</Button>
+    <Button mode="contained" onPress={onDismiss}>Done</Button>
+  </SettingsModal>;
 }

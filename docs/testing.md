@@ -63,7 +63,7 @@ These checks do not imply cloud sync, user accounts, authentication, notificatio
 
 ## Portal and swipe regression checks
 
-- Open Reader Preferences from both Settings and Reader; open Study Organise, filters, note/highlight/bookmark editors and label inputs. No BibleProvider/StudyProvider error should occur. Application data providers must remain above PaperProvider’s portal host. This fix needs a JS bundle update only.
+- Open Reader Preferences from both Settings and Reader; open Settings → Collections & Tags, Study filters, note/highlight/bookmark editors and label inputs. No BibleProvider/StudyProvider error should occur. Application data providers must remain above PaperProvider’s portal host. This fix needs a JS bundle update only.
 - Begin a swipe from Study toward Home and hold at several fractional positions. Study header cards must disappear in first/second/third order without waiting for release. Reverse/cancel and confirm exact restoration. Swipe toward Study and confirm progressive reappearance. Settings must remain fixed and usable.
 - Check all three empty Study sections and filtered-empty results: the message must sit in the centre of the remaining content viewport.
 - Dismiss upward/downward menus by outside tap, back and action. Options must stagger out in reverse entrance order, keeping the menu mounted until the last option finishes. Reduced motion must dismiss immediately.
@@ -73,7 +73,7 @@ These checks do not imply cloud sync, user accounts, authentication, notificatio
 
 - Cold-launch repeatedly: the first visible pager frame and header must be Home, without a Study flash. Swipe to Study and change sections rapidly; the three widths must stay within their row and labels must not resize during expansion.
 - Manage Collections & Tags: Create buttons share each heading row. One search filters both boxes; each box displays three rows and scrolls independently. Collections use two cards per row and tags use labels. Empty states are centered in each box. Tapping a label opens its keyboard-aware bottom sheet, with Delete and Close in the header; cards have no separate edit/delete buttons. Check duplicate-name errors, cancellation and failed-save retries.
-- Focus the management search, then create/edit a label. New labels focus their name field after the opening animation; editing waits for a tap. one modal owns keyboard movement. From a note, create a collection/tag and ensure the unsaved note remains intact and the new label is selected.
+- Focus the management search, then create/edit a label. New labels focus their name field after the opening animation; editing waits for a tap. one modal owns keyboard movement. From a note, open each header picker and ensure the unsaved note remains intact when selecting existing labels. Creation/management belongs in Settings.
 - Open Bible: the header contains a sliding Old/New Testament selector. Only the selected option expands. Test taps, drag, cancelled drag, universal book searching across all sections, return from Reader and translation switches. Custom canon sections must remain selectable.
 
 ## v9 Bible and label acceptance
@@ -82,3 +82,9 @@ These checks do not imply cloud sync, user accounts, authentication, notificatio
 - Hold and reverse a Home/Bible swipe: the two testament header cards must stagger with the finger; Settings stays fixed. Their layout must not jump when the page settles. Labels read Old Testament/New Testament, and list section headings are absent.
 - Search Genesis while New Testament is selected and Revelation while Old Testament is selected. Both must appear. An unmatched query shows the centered illustrated empty state. Clear/close search to restore the selected section. Long book names remain on one shrinking line.
 - On phones and tablets, create/edit collection/tag sheets stay at the bottom, clear the keyboard, and scroll on small/landscape screens. Slide-confirm deletion removes the grouping without removing saved entries. Cancel leaves the label unchanged.
+
+## Compact study assignment and menu dismissal
+
+- Open a sort, saved-item, translation or verse menu. Tap another control, scroll outside the menu, swipe the page or switch tabs: the menu must stagger out and the original touch must still work. Tapping a menu option must execute it once after exit. Escape/back and reduced motion must still work. Rapidly open another menu; only one should remain open, and dismissing must not steal focus from the new control.
+- Note/highlight/bookmark editors show compact Collections and Tags buttons below the title, with selected counts. Lists/search stay hidden until a picker opens. Select/clear multiple labels, close and reopen each picker, and check text/colour edits remain intact. Parent keyboard movement pauses through the child sheet's exit. Save persists the entire draft; cancelling the main editor persists nothing.
+- In Settings → Collections & Tags, use common search, create/rename/delete each kind, cancel deletion, and restart. Deletion keeps saved notes/verses and removes only their label association. Study no longer has an Organise management action, and assignment sheets contain no creation/edit/delete actions.

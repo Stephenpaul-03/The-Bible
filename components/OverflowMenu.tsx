@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DesignText as Text } from "@/components/DesignText";
 import { useMotionEnabled } from "@/components/animations/Motion";
 import { menuExitDuration, menuExitWindow } from "./menuMotion";
+import { dismissOtherMenus, pointInMenu, registerOpenMenu, type MenuBounds } from "./menuDismissal";
 import { useEscapeToClose } from "@/hooks/use-escape-to-close";
 
 type IconSource = React.ComponentProps<typeof IconButton>["icon"];
@@ -38,9 +39,16 @@ export function OverflowMenu({ actions, label = "More actions", icon = "dots-ver
   const { fontScale } = useWindowDimensions();
   const motion = useMotionEnabled();
   const [open, setOpen] = React.useState(false);
+  const [exiting, setExiting] = React.useState(false);
   const [anchor, setAnchor] = React.useState<AnchorLayout | null>(null);
   const trigger = React.useRef<View>(null);
   const frame = React.useRef<View>(null);
+  const owner = React.useRef({});
+  const menuBounds = React.useRef<MenuBounds | null>(null);
+  const triggerBounds = React.useRef<MenuBounds | null>(null);
+  const frameOrigin = React.useRef({ x: 0, y: 0 });
+  const pendingAction = React.useRef<(() => void) | undefined>(undefined);
+  const restoreFocus = React.useRef(true);
   const firstOption = React.useRef<View>(null);
   const firstEnabled = actions.findIndex(action => !action.disabled);
   const optionHeight = Math.max(48, Math.ceil(20 * fontScale + 20));
@@ -50,27 +58,37 @@ export function OverflowMenu({ actions, label = "More actions", icon = "dots-ver
   const rendered = React.useRef(false);
   const dismiss = React.useRef(onDismiss); dismiss.current = onDismiss;
   const show = React.useCallback(() => {
-    closing.current = false; rendered.current = true;
-    exit.stopAnimation(); exit.setValue(0); setOpen(true);
+    dismissOtherMenus(owner.current);
+    closing.current = false; rendered.current = true; restoreFocus.current = true; pendingAction.current = undefined;
+    exit.stopAnimation(); exit.setValue(0); setExiting(false); setOpen(true);
   }, [exit]);
   const close = React.useCallback((after?: () => void) => {
     if (!rendered.current || closing.current) return;
-    closing.current = true;
+    closing.current = true; setExiting(true); pendingAction.current = after;
     dismiss.current?.();
     NativeAnimated.timing(exit, { toValue: 1, duration: motion ? menuExitDuration(actions.length) : 0, useNativeDriver: true }).start(({ finished }) => {
       if (!finished) return;
       rendered.current = false; closing.current = false;
       setOpen(false); setAnchor(null);
-      if (Platform.OS === 'web') trigger.current?.focus();
-      after?.();
+      if (Platform.OS === 'web' && restoreFocus.current) trigger.current?.focus();
+      const action = pendingAction.current; pendingAction.current = undefined;
+      action?.();
     });
   }, [exit, motion, actions.length]);
+  React.useEffect(() => {
+    if (!open) return;
+    return registerOpenMenu({
+      owner: owner.current,
+      contains: point => pointInMenu(point, menuBounds.current) || pointInMenu(point, triggerBounds.current),
+      dismiss: () => { pendingAction.current = undefined; restoreFocus.current = false; close(); },
+    });
+  }, [open, close]);
   const dismissMenu = React.useCallback(() => close(), [close]);
   React.useEffect(() => {
     if (externalAnchor === undefined) return;
     if (externalAnchor) show(); else close();
   }, [externalAnchor, show, close]);
-  React.useEffect(() => () => exit.stopAnimation(), [exit]);
+  React.useEffect(() => () => { pendingAction.current = undefined; exit.stopAnimation(); }, [exit]);
   useEscapeToClose(open, dismissMenu);
   React.useEffect(() => {
     if (!open) return;
@@ -84,12 +102,14 @@ export function OverflowMenu({ actions, label = "More actions", icon = "dots-ver
   function measureAnchor({ nativeEvent: { layout } }: LayoutChangeEvent) {
     const currentFrame = frame.current;
     currentFrame?.measureInWindow((left, top) => {
+      frameOrigin.current = { x: left, y: top };
       if (externalAnchor) {
         setAnchor({ x: externalAnchor.x - left, y: externalAnchor.y - top, width: 0, height: 0, availableWidth: layout.width, availableHeight: layout.height });
         return;
       }
       trigger.current?.measureInWindow((x, y, width, height) => {
         if (currentFrame !== frame.current) return;
+        triggerBounds.current = { x, y, width, height };
         setAnchor({ x: x - left, y: y - top, width, height, availableWidth: layout.width, availableHeight: layout.height });
       });
     });
@@ -108,6 +128,7 @@ export function OverflowMenu({ actions, label = "More actions", icon = "dots-ver
     const width = Math.min(224, anchor.availableWidth);
     const left = align === "left" ? 0 : Math.max(0, Math.min(anchor.x + anchor.width - width, anchor.availableWidth - width));
     const top = opensAbove ? anchor.y - anchorGap - height : anchor.y + anchor.height + anchorGap;
+    menuBounds.current = { x: frameOrigin.current.x + left, y: frameOrigin.current.y + top, width, height };
     const entrance = opensAbove ? FadeInDown : FadeInUp;
     // For an upward menu, start with the last option visible beside the trigger.
     const nearestIndex = opensAbove ? Math.ceil(height / (optionHeight + optionGap)) - 1 : 0;
@@ -143,11 +164,10 @@ export function OverflowMenu({ actions, label = "More actions", icon = "dots-ver
   return (
     <>
       {externalAnchor === undefined ? <IconButton ref={trigger} icon={icon} accessibilityLabel={label} accessibilityState={{ expanded: open }}
-        disabled={actions.length === 0} onPress={show} /> : null}
+        disabled={actions.length === 0} onPress={() => { if (rendered.current) close(); else show(); }} /> : null}
       {open ? (
         <Portal>
-          <View style={StyleSheet.absoluteFill} accessibilityViewIsModal onAccessibilityEscape={dismissMenu} pointerEvents="box-none">
-            <Pressable accessibilityRole="button" accessibilityLabel="Close menu" onPress={dismissMenu} style={StyleSheet.absoluteFill} />
+          <View style={StyleSheet.absoluteFill} accessibilityViewIsModal onAccessibilityEscape={dismissMenu} pointerEvents={exiting ? "none" : "box-none"}>
             <View ref={frame} collapsable={false} onLayout={measureAnchor} pointerEvents="box-none" style={[StyleSheet.absoluteFill, {
               top: insets.top + screenGutter, bottom: insets.bottom + screenGutter,
               left: insets.left + screenGutter, right: insets.right + screenGutter,

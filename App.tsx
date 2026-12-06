@@ -1,4 +1,5 @@
 import React from "react";
+import { dismissAllMenus, dismissMenusOutside } from "@/components/menuDismissal";
 import { StudyProvider } from "@/src/study/StudyProvider";
 import { BibleProvider } from "@/src/bible/BibleProvider";
 import { ActivityIndicator, Platform, View } from "react-native";
@@ -34,9 +35,9 @@ function AppContent() {
   React.useEffect(() => {
     if (Platform.OS === "android") void NavigationBar.setButtonStyleAsync(theme.dark ? "light" : "dark").catch(() => {});
   }, [theme.dark]);
-  return <GestureHandlerRootView style={{ flex: 1, backgroundColor: theme.colors.background }}>
+  return <GestureHandlerRootView onStartShouldSetResponderCapture={event => { dismissMenusOutside({ x: event.nativeEvent.pageX, y: event.nativeEvent.pageY }); return false; }} style={{ flex: 1, backgroundColor: theme.colors.background }}>
     <SafeAreaProvider><KeyboardProvider><BibleProvider><StudyProvider><TabBarProvider><PaperProvider theme={theme}>
-      {ready ? <NavigationContainer theme={getNavigationTheme(theme)}>
+      {ready ? <NavigationContainer onStateChange={dismissAllMenus} theme={getNavigationTheme(theme)}>
         <ToastProvider><AppNavigator /></ToastProvider>
       </NavigationContainer> : <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><ActivityIndicator color={theme.colors.primary} /></View>}
       <StatusBar style={theme.dark ? "light" : "dark"} />

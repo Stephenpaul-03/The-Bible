@@ -47,6 +47,7 @@ export function SettingsScreen() {
           <ActionRow label="Appearance" description="Theme, accents and animations" icon="palette-outline" iconColor="#A18ADC" theme={theme} onPress={() => setPanel('appearance')} />
         </SheetCard>
         <SheetCard sectionLabel="Library" theme={theme} style={groupedCard}>
+          <ActionRow label="Collections & Tags" description="Organise saved verses, highlights and notes" icon="folder-tag-outline" iconColor="#DB9868" theme={theme} onPress={() => navigation.navigate('StudyLabels')} />
           <ActionRow label="Manage Bibles" description="Installed translations and imports" icon="bookshelf" iconColor="#42B5AE" theme={theme} onPress={() => navigation.navigate('Library')} />
         </SheetCard>
         <SheetCard sectionLabel="Support" theme={theme} style={groupedCard}>

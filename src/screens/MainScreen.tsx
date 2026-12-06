@@ -4,6 +4,7 @@ import { useBible } from '@/src/bible/BibleProvider';
 import { readerData } from '@/src/bible/readerData';
 import { TranslationPicker } from '@/src/bible/TranslationPicker';
 import React from "react";
+import { dismissAllMenus } from "@/components/menuDismissal";
 import { View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -69,10 +70,12 @@ export function MainScreen() {
   const bibleActionsStyle = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, (position.value - 1.7) / 0.3)) }));
   const activeTab = appPages[activeIndex].key;
   const settle = (index: number) => {
+    if (index !== activeIndex) dismissAllMenus();
     if (index !== activeIndex && bibleSections[0]) setBibleSection(bibleSections[0]);
     setActiveIndex(Math.max(0, Math.min(appPages.length - 1, index)));
   };
   const select = (key: string) => {
+    dismissAllMenus();
     const index = appPages.findIndex(page => page.key === key);
     if (index < 0) return;
     cancelAnimation(position);
@@ -83,7 +86,7 @@ export function MainScreen() {
     position.value = withTiming(index, { duration: motion ? 240 : 0, easing: Easing.out(Easing.cubic) }, () => { driving.value = false; });
   };
   const drag = Gesture.Pan().enabled(width > 0).activeOffsetX([-24, 24]).failOffsetY([-16, 16])
-    .onStart(() => { dragging.value = true; cancelAnimation(position); start.value = position.value; origin.value = Math.round(position.value); sectionStart.value = sectionIndex; driving.value = true; })
+    .onStart(() => { runOnJS(dismissAllMenus)(); dragging.value = true; cancelAnimation(position); start.value = position.value; origin.value = Math.round(position.value); sectionStart.value = sectionIndex; driving.value = true; })
     .onUpdate(event => {
       if (isBibleSectionSwipe(origin.value, sectionStart.value, bibleSections.length, event.translationX)) {
         position.value = 2;

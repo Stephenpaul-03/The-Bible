@@ -15,7 +15,7 @@ test('opening a child editor disables keyboard scrolling without replacing the p
     '@/components/modal/SheetHandle': { SettingsSheetHandle: () => null },
   })('src/settings/SettingsModal.tsx');
   const child = 'unsaved-note-form';
-  const render = aware => { cursor = 0; return SettingsModal({ visible: true, onDismiss() {}, title: 'Note', keyboardAware: aware, children: child }).props.children[2]; };
+  const render = aware => { cursor = 0; return SettingsModal({ visible: true, onDismiss() {}, title: 'Note', keyboardAware: aware, children: child, headerActions: 'label-picker-buttons' }).props.children.find(node => node && (node.type === ScrollView || node.type === KeyboardAwareScrollView)); };
   const initial = render(true), childEditorOpen = render(false), restored = render(true);
   assert.equal(initial.type, KeyboardAwareScrollView);
   assert.equal(childEditorOpen.type, initial.type);

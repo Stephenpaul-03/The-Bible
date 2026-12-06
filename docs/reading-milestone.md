@@ -82,6 +82,12 @@ Study bookmarks, highlights, notes, collections/tags and reader Copy/Share actio
 ## Label and header refinement
 
 - Initial pager layout explicitly positions Home before UI-thread animated styles arrive. Study header cards stay hidden on the initial Home frame and share one selection timeline with fixed label measurement.
-- Collection/tag creation and editing use a dedicated keyboard-aware centred modal, with focus after opening. Inline name fields are removed from management and item editors; Create actions sit beside the group headings.
+- Collection/tag creation and editing live in Settings → Collections & Tags and use dedicated keyboard-aware bottom sheets, with new-name focus after opening. Inline name fields are removed from management and item editors; Create actions sit beside the group headings.
 - One search filters both label groups. Each group is bounded to three rows with independent scrolling; larger text scales row height. Parent form scroll implementations stay mounted while child editors take keyboard ownership.
 - Bible’s header now offers an expanding testament slider; the list shows the selected section and resets to its top when switching. Source-defined custom canon sections are preserved.
+
+### Study organisation follow-up
+
+- Collections & Tags has a dedicated Settings route. Shared search, two-column collections and tag labels remain; creation, editing and slide-confirm deletion stay on this page. Study filters continue to use these labels.
+- Saved-item editors use compact header buttons showing assignment counts. Selection-only bottom sheets preserve the unsaved note/highlight and return keyboard ownership after closing. Saving commits assignments with the entry.
+- Overflow menus dismiss on outside touches without consuming the touch, page gestures and navigation changes, while preserving staggered exit. Opening a second menu dismisses the first.

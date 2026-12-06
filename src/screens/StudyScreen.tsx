@@ -14,7 +14,6 @@ import { useBible } from '../bible/BibleProvider';
 import { readerData } from '../bible/readerData';
 import { useStudy } from '../study/StudyProvider';
 import { StudyItemEditor } from '../study/StudyItemEditor';
-import { LabelManager } from '../study/LabelManager';
 import { studySections } from '../study/StudyHeader';
 import { selectStudy, studyReference, type StudyItem, type StudyKind, type StudySort } from '../study/model';
 export function StudyScreen({ kind }: { kind: StudyKind }) {
@@ -22,7 +21,7 @@ export function StudyScreen({ kind }: { kind: StudyKind }) {
   const navigation = useNavigation<NativeStackNavigationProp<RootParamList>>();
   const [query, setQuery] = React.useState(''), [search, setSearch] = React.useState(false), [sort, setSort] = React.useState<StudySort>('newest');
   const [filters, setFilters] = React.useState(false), [collection, setCollection] = React.useState<string | null>(null), [tag, setTag] = React.useState<string | null>(null), [translation, setTranslation] = React.useState<string | null>(null), [book, setBook] = React.useState<string | null>(null);
-  const [organise, setOrganise] = React.useState(false), [editing, setEditing] = React.useState<StudyItem | null>(null), [deleting, setDeleting] = React.useState<StudyItem | null>(null);
+  const [editing, setEditing] = React.useState<StudyItem | null>(null), [deleting, setDeleting] = React.useState<StudyItem | null>(null);
   const [busy, setBusy] = React.useState(false), [error, setError] = React.useState('');
   const pendingVerse = React.useRef<StudyItem | null>(null);
   const selectedCollection = data.collections.some(l => l.id === collection) ? collection : null;
@@ -40,7 +39,7 @@ export function StudyScreen({ kind }: { kind: StudyKind }) {
   };
   return <View style={{ flex: 1, marginHorizontal: 20, backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.outlineVariant, borderRadius: 24, borderTopLeftRadius: kind === 'bookmark' ? 0 : 24, minHeight: 0, overflow: 'hidden' }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 8, paddingTop: 8 }}>
-      <Button compact icon="folder-outline" onPress={() => setOrganise(true)} disabled={!ready}>Organise</Button>
+      <Text variant="labelLarge" style={{ paddingLeft: 8 }}>{ready ? `${items.length} saved` : 'Study'}</Text>
       <View style={{ flexDirection: 'row' }}><IconButton icon={search ? 'close' : 'magnify'} accessibilityLabel={search ? 'Close study search' : 'Search study'} onPress={() => setSearch(s => !s)} />
         <IconButton icon="filter-variant" accessibilityLabel="Filter study" onPress={() => setFilters(true)} />
         <OverflowMenu icon="sort" label="Sort study" actions={[
@@ -88,7 +87,6 @@ export function StudyScreen({ kind }: { kind: StudyKind }) {
       <Text variant="titleMedium">Translation</Text><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}><Chip selected={!translation} onPress={() => setTranslation(null)}>All</Chip>{[...new Set(data.items.map(i => i.reference.translationId))].map(id => <Chip key={id} selected={translation === id} onPress={() => setTranslation(id)}>{data.items.find(i => i.reference.translationId === id)?.translation}</Chip>)}</View>
       <Button onPress={() => { setCollection(null); setTag(null); setTranslation(null); setBook(null); }}>Clear Filters</Button><Button mode="contained" onPress={() => setFilters(false)}>Done</Button>
     </SettingsModal>
-    <LabelManager visible={organise} onDismiss={() => setOrganise(false)} />
     <StudyItemEditor draft={editing} onDismiss={() => setEditing(null)} onOpenVerse={editing && translations.some(t => t.id === editing.reference.translationId) ? () => { pendingVerse.current = editing; setEditing(null); } : undefined} onHidden={() => { const item = pendingVerse.current; pendingVerse.current = null; if (item) void open(item); }} />
     <AlertModal isOpen={!!deleting} title="Delete Saved Item?" message="Remove this item from Study? Scripture and your other saved items will be kept." destructive confirmMode="slide" confirmLabel="Slide to Delete" confirmDisabled={busy} onCancel={() => { if (!busy) setDeleting(null); }} onConfirm={async () => {
       if (!deleting || busy) return false; setBusy(true); setError('');
