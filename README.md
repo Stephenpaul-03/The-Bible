@@ -4,6 +4,8 @@ An offline-first Bible reader for Android, iOS and web. Bring your own scripture
 
 The current development milestone is the reading foundation (roadmap Phases 1–6). Home opens by default; Study, Home and Bible retain their agreed order. Home remains a placeholder; Study provides saved bookmarks, highlights and notes with collections and tags. Open Settings → Manage Bibles to install scripture.
 
+The agreed remaining V1 work is tracked in the editable [V1 finish list](docs/v1-todo.md). Daily verses and devotionals are deferred for a January 2027 revisit.
+
 ## Reading foundation
 
 - Neutral surfaces with Mono, Olive, Gold, Terracotta, Blue and Slate accents; Light, Dark and System application modes.
