@@ -70,7 +70,7 @@ const ACTION_PILL_HEIGHT = 40;
 
 // ─── RaisedActionButton ───────────────────────────────────────────────────────
 
-function RaisedActionButton({
+export function RaisedActionButton({
   action,
   visible,
   primaryColor,
@@ -83,10 +83,11 @@ function RaisedActionButton({
   side: "left" | "right";
   detached?: boolean;
 }) {
+  const actionMotion = useMotionEnabled();
   const { animStyle, slideIn, slideOut } = useFadeSlide({
     from: side, // left pill slides in from left, right from right
     distance: 24,
-    duration: 320,
+    duration: actionMotion ? 320 : 0,
     autoPlay: false, // we drive it manually via visible
   });
 
@@ -161,7 +162,7 @@ function RaisedActionButton({
           })}
           {!iconOnly ? (
             <Text
-              style={[styles.actionLabel, { color: theme.colors.onPrimary }]}
+              numberOfLines={1} style={[styles.actionLabel, { color: theme.colors.onPrimary, flexShrink: 1 }]}
             >
               {action.label.toUpperCase()}
             </Text>
@@ -673,6 +674,7 @@ const styles = StyleSheet.create({
   },
   actionWrapperRight: {
     right: 0,
+    maxWidth: "100%",
   },
   actionPill: {
     flexDirection: "row",

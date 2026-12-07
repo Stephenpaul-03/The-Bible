@@ -1,31 +1,41 @@
 import React from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { Platform, ScrollView, StyleSheet, View } from "react-native";
 import { IconButton, useTheme } from "react-native-paper";
 import { DesignText as Text } from "@/components/DesignText";
 import { AnimatedPaperModal } from "@/components/modal/modal";
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SettingsSheetHandle } from "@/components/modal/SheetHandle";
 
-export function SettingsModal({ visible, onDismiss, title, children, dismissable = true, zIndex }: {
+export function SettingsModal({ visible, onDismiss, title, children, dismissable = true, zIndex, keyboardAware = false, onHidden, keyboardScroll, headerActions, forceSheet }: {
   visible: boolean;
   onDismiss: () => void;
   title: string;
   children?: React.ReactNode;
   dismissable?: boolean;
   zIndex?: number;
+  keyboardAware?: boolean;
+  keyboardScroll?: boolean;
+  headerActions?: React.ReactNode;
+  forceSheet?: boolean;
+  onHidden?: () => void;
 }) {
   const { colors } = useTheme();
+  // Keep the scroll component stable when a child editor takes keyboard ownership.
+  const scrollWithKeyboard = React.useRef(keyboardScroll ?? keyboardAware).current;
+  const ContentScroll = scrollWithKeyboard && Platform.OS !== "web" ? KeyboardAwareScrollView : ScrollView;
   return (
-    <AnimatedPaperModal visible={visible} onDismiss={onDismiss} presentation="sheet" dismissable={dismissable}
-      escapeEnabled={dismissable} zIndex={zIndex}
+    <AnimatedPaperModal visible={visible} onDismiss={onDismiss} onHidden={onHidden} presentation="sheet" forceSheet={forceSheet} dismissable={dismissable}
+      escapeEnabled={dismissable} zIndex={zIndex} keyboardAware={keyboardAware}
       contentContainerStyle={[styles.panel, { backgroundColor: colors.background }]}>
       <SettingsSheetHandle />
       <View style={styles.header}>
         <IconButton icon="close" size={21} accessibilityLabel={`Close ${title}`} disabled={!dismissable} onPress={onDismiss} style={styles.back} />
         <Text variant="headlineSmall" accessibilityRole="header" style={styles.title}>{title}</Text>
       </View>
-      {children ? <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
+      {headerActions ? <View style={{ paddingHorizontal: 20, paddingBottom: 12 }}>{headerActions}</View> : null}
+      {children ? <ContentScroll {...(scrollWithKeyboard && Platform.OS !== "web" ? { enabled: keyboardAware } : {})} style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
         {children}
-      </ScrollView> : null}
+      </ContentScroll> : null}
     </AnimatedPaperModal>
   );
 }
