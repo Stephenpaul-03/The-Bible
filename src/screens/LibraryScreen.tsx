@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { ActivityIndicator, Button, Icon, IconButton, ProgressBar, Text, TextInput, useTheme } from 'react-native-paper';
+import { ActivityIndicator, Button, Icon, ProgressBar, Text, TextInput, useTheme } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import * as Crypto from 'expo-crypto';
@@ -11,6 +11,7 @@ import { OverflowMenu } from '@/components/OverflowMenu';
 import { EqualColumnGrid } from '@/components/EqualColumnGrid';
 import { bibleIconChoices } from '../bible/bibleIcons';
 import { StaggerItem } from '@/components/animations/StaggerItem';
+import { SettingsPageHeader } from '@/components/layout/SettingsPageHeader';
 import { EmptyState } from '@/components/EmptyStates';
 import { useBible } from '../bible/BibleProvider';
 import { repository } from '../bible/data/store';
@@ -63,9 +64,9 @@ export function LibraryScreen({ navigation }: NativeStackScreenProps<RootParamLi
     await repository.update(editing.id, Object.fromEntries(fields.map(f => [f, editing[f]?.trim() || undefined])) as Pick<Bible, typeof fields[number]>);
     await refresh(); setEditing(null); setNotice('Translation details saved.');
   });
-  return <View style={{ flex: 1, backgroundColor: theme.colors.background, paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }}>
-    <View style={{ flexDirection: 'row', alignItems: 'center', padding: 8 }}><IconButton icon="arrow-left" accessibilityLabel="Back to settings" disabled={busy} onPress={() => navigation.goBack()} /><Text variant="headlineSmall">Manage Bibles</Text></View>
-    <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 0, paddingBottom: 24, gap: 16, maxWidth: 840, width: '100%', alignSelf: 'center' }}>
+  return <View style={{ flex: 1, backgroundColor: theme.colors.background, paddingTop: insets.top }}>
+    <SettingsPageHeader title="Manage Bibles" disabled={busy} onBack={() => navigation.goBack()} />
+    <ScrollView contentContainerStyle={{ paddingLeft: 20 + insets.left, paddingRight: 20 + insets.right, paddingTop: 0, paddingBottom: 24, gap: 16, maxWidth: 840, width: '100%', alignSelf: 'center' }}>
       {error || storageError ? <Text accessibilityRole="alert" style={{ color: theme.colors.error }}>{error ?? storageError}</Text> : null}
       {notice ? <Text accessibilityLiveRegion="polite">{notice}</Text> : null}
       {ready && !translations.length ? <EmptyState icon="bookshelf" title="No Bible installed" subtitle="Choose a Bible file to build your offline library." /> : null}
@@ -91,7 +92,7 @@ export function LibraryScreen({ navigation }: NativeStackScreenProps<RootParamLi
         {operation === `export:${t.id}` ? <View style={{ flexDirection: 'row', gap: 8 }}><ActivityIndicator size="small" /><Text>Exporting…</Text></View> : null}
       </View></StaggerItem>)}
     </ScrollView>
-    <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: insets.bottom + 16, borderTopWidth: 1, borderColor: theme.colors.outlineVariant }}>
+    <View style={{ paddingLeft: 20 + insets.left, paddingRight: 20 + insets.right, paddingTop: 12, paddingBottom: insets.bottom + 16, borderTopWidth: 1, borderColor: theme.colors.outlineVariant }}>
       <Button mode="contained" contentStyle={{ minHeight: 52 }} icon="file-import-outline" loading={operation === 'pick'} disabled={busy || !ready} onPress={() => setImportInfo(true)}>Import Bible</Button>
       {operation === 'pick' && status ? <Text accessibilityLiveRegion="polite" style={{ marginTop: 8, textAlign: 'center' }}>{status}</Text> : null}
     </View>

@@ -19,6 +19,7 @@ import type { RootParamList } from "@/navigation/types";
 import { EqualColumnGrid } from "@/components/EqualColumnGrid";
 import { AboutModal, InformationModal, information, supportDestinations, type InformationDestination } from "./SettingsInformation";
 import { ReaderAppearance } from "@/src/bible/ReaderAppearance";
+import { SettingsPageHeader } from "@/components/layout/SettingsPageHeader";
 import { SettingsModal } from "./SettingsModal";
 
 const groupedCard = { marginHorizontal: 0, marginBottom: 0 };
@@ -36,10 +37,7 @@ export function SettingsScreen() {
   const [panel, setPanel] = React.useState<"appearance" | "about" | null>(null);
   const [destination, setDestination] = React.useState<InformationDestination | null>(null);
   return <View style={{ flex: 1, backgroundColor: theme.colors.background, paddingTop: insets.top }}>
-    <View style={{ paddingLeft: 16 + insets.left, paddingRight: 16 + insets.right, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => navigation.goBack()} style={{ padding: 12, borderRadius: 24 }}><Icon name="arrow-left" size={24} color={theme.colors.onSurface} /></Pressable>
-      <Text variant="headlineSmall" accessibilityRole="header" style={{ fontWeight: '800' }}>Settings</Text>
-    </View>
+    <SettingsPageHeader title="Settings" onBack={() => navigation.goBack()} />
     <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 0, gap: 22, paddingBottom: insets.bottom + 24, width: '100%', maxWidth: 840, alignSelf: 'center' }}>
       <SettingsCardEntranceProvider>
         <SheetCard sectionLabel="Preferences" theme={theme} style={groupedCard}>

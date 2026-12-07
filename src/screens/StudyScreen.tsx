@@ -14,6 +14,7 @@ import { useBible } from '../bible/BibleProvider';
 import { readerData } from '../bible/readerData';
 import { useStudy } from '../study/StudyProvider';
 import { StudyItemEditor } from '../study/StudyItemEditor';
+import { labelIcon, labelColor } from '../study/labelAppearance';
 import { studySections } from '../study/StudyHeader';
 import { selectStudy, studyReference, type StudyItem, type StudyKind, type StudySort } from '../study/model';
 export function StudyScreen({ kind }: { kind: StudyKind }) {
@@ -70,7 +71,7 @@ export function StudyScreen({ kind }: { kind: StudyKind }) {
             <Text variant="labelMedium" style={{ color: theme.colors.onSurfaceVariant }}>{item.translation}{!available ? ' · Translation Unavailable' : ''}</Text>
             <Text numberOfLines={3} style={{ fontFamily: 'Lora', lineHeight: 24 }}>{item.text}</Text>
             {item.kind === 'note' ? <Text numberOfLines={4}>{item.note}</Text> : null}
-            {item.collectionIds.length || item.tagIds.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{data.collections.filter(l => item.collectionIds.includes(l.id)).map(l => <Text key={l.id} variant="labelSmall">▣ {l.name}</Text>)}{data.tags.filter(l => item.tagIds.includes(l.id)).map(l => <Text key={l.id} variant="labelSmall">#{l.name}</Text>)}</View> : null}
+            {item.collectionIds.length || item.tagIds.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{data.collections.filter(l => item.collectionIds.includes(l.id)).map(l => <View key={l.id} style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}><Icon source={labelIcon(l, 'collections')} size={14} color={theme.colors.onSurfaceVariant} /><Text variant="labelSmall">{l.name}</Text></View>)}{data.tags.filter(l => item.tagIds.includes(l.id)).map(l => <Chip key={l.id} compact icon={props => <Icon source={labelIcon(l, 'tags')} {...props} color={labelColor(l)} />} style={{ backgroundColor: `${labelColor(l)}22` }}>{l.name}</Chip>)}</View> : null}
           </Pressable>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 18, paddingRight: 4 }}><Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>{new Date(item.createdAt).toLocaleDateString()}</Text><OverflowMenu label={`Actions for ${studyReference(item)}`} actions={[
             { key: 'edit', label: item.kind === 'note' ? 'Edit Note' : 'Edit Details', icon: 'pencil-outline', onPress: () => setEditing(item) },
@@ -81,8 +82,8 @@ export function StudyScreen({ kind }: { kind: StudyKind }) {
       }}
     />
     <SettingsModal visible={filters} title="Filter Study" onDismiss={() => setFilters(false)}>
-      <Text variant="titleMedium">Collections</Text><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}><Chip selected={!selectedCollection} onPress={() => setCollection(null)}>All</Chip>{data.collections.map(l => <Chip key={l.id} selected={selectedCollection === l.id} onPress={() => setCollection(l.id)}>{l.name}</Chip>)}</View>
-      <Text variant="titleMedium">Tags</Text><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}><Chip selected={!selectedTag} onPress={() => setTag(null)}>All</Chip>{data.tags.map(l => <Chip key={l.id} selected={selectedTag === l.id} onPress={() => setTag(l.id)}>{l.name}</Chip>)}</View>
+      <Text variant="titleMedium">Collections</Text><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}><Chip selected={!selectedCollection} onPress={() => setCollection(null)}>All</Chip>{data.collections.map(l => <Chip key={l.id} icon={labelIcon(l, 'collections')} selected={selectedCollection === l.id} onPress={() => setCollection(l.id)}>{l.name}</Chip>)}</View>
+      <Text variant="titleMedium">Tags</Text><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}><Chip selected={!selectedTag} onPress={() => setTag(null)}>All</Chip>{data.tags.map(l => <Chip key={l.id} icon={props => <Icon source={labelIcon(l, 'tags')} {...props} color={labelColor(l)} />} style={{ backgroundColor: `${labelColor(l)}22` }} selected={selectedTag === l.id} onPress={() => setTag(l.id)}>{l.name}</Chip>)}</View>
       <Text variant="titleMedium">Book</Text><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}><Chip selected={!book} onPress={() => setBook(null)}>All</Chip>{[...new Set(data.items.map(i => i.reference.bookId))].map(id => <Chip key={id} selected={book === id} onPress={() => setBook(id)}>{data.items.find(i => i.reference.bookId === id)?.bookName}</Chip>)}</View>
       <Text variant="titleMedium">Translation</Text><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}><Chip selected={!translation} onPress={() => setTranslation(null)}>All</Chip>{[...new Set(data.items.map(i => i.reference.translationId))].map(id => <Chip key={id} selected={translation === id} onPress={() => setTranslation(id)}>{data.items.find(i => i.reference.translationId === id)?.translation}</Chip>)}</View>
       <Button onPress={() => { setCollection(null); setTag(null); setTranslation(null); setBook(null); }}>Clear Filters</Button><Button mode="contained" onPress={() => setFilters(false)}>Done</Button>

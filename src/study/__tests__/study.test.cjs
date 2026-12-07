@@ -110,3 +110,33 @@ test('one label search filters both collections and tags while keeping their gro
   assert.equal(filterStudyLabels(data, '').collections.length, 2);
   assert.equal(filterStudyLabels(data, 'missing').tags.length, 0);
 });
+test('v10 labels retain assignments on upgrade and icon/colour edits survive restart and plain renaming', () => {
+  const { labelIcon, labelColor } = load('src/study/labelAppearance.ts');
+  let data = applyStudy(restoreStudy(null), { type: 'label', group: 'collections', id: 'c', name: 'Promises' });
+  data = applyStudy(data, { type: 'label', group: 'tags', id: 't', name: 'Hope' });
+  data = save(data, draft({ kind: 'note', note: 'Keep this note', collectionIds: ['c'], tagIds: ['t'] }));
+  data = restoreStudy(JSON.stringify(data));
+  assert.equal(labelIcon(data.collections[0], 'collections'), 'folder-outline');
+  assert.equal(labelIcon(data.tags[0], 'tags'), 'tag-outline');
+  data = applyStudy(data, { type: 'label', group: 'collections', id: 'c', name: 'Promises', appearance: { icon: 'anchor' } });
+  data = applyStudy(data, { type: 'label', group: 'tags', id: 't', name: 'Hope', appearance: { icon: 'heart-outline', color: '#84BFA1' } });
+  data = applyStudy(data, { type: 'label', group: 'tags', id: 't', name: 'Living Hope' });
+  data = restoreStudy(JSON.stringify(data));
+  assert.equal(data.collections[0].icon, 'anchor');
+  assert.equal(data.tags[0].icon, 'heart-outline'); assert.equal(labelColor(data.tags[0]), '#84BFA1');
+  assert.equal(data.items[0].note, 'Keep this note');
+  assert.deepEqual(data.items[0].collectionIds, ['c']); assert.deepEqual(data.items[0].tagIds, ['t']);
+  data = applyStudy(data, { type: 'deleteLabel', group: 'tags', id: 't' });
+  assert.equal(data.items[0].note, 'Keep this note'); assert.deepEqual(data.items[0].tagIds, []);
+});
+test('invalid label appearance falls back on restore, and malformed edits never change saved data', () => {
+  const { labelColor } = load('src/study/labelAppearance.ts');
+  const source = { version: 1, items: [], collections: [{ id: 'c', name: 'Collection', icon: 'missing-icon' }], tags: [{ id: 't', name: 'Tag', color: 'transparent', icon: 42 }] };
+  const data = restoreStudy(JSON.stringify(source));
+  assert.equal(data.collections[0].icon, 'folder-outline'); assert.equal(data.tags[0].icon, 'tag-outline');
+  assert.match(labelColor(data.tags[0]), /^#[0-9a-f]{6}$/i);
+  const snapshot = JSON.stringify(data);
+  assert.throws(() => applyStudy(data, { type: 'label', group: 'tags', id: 't', name: 'Changed', appearance: { color: 'bad' } }), /colour/);
+  assert.throws(() => applyStudy(data, { type: 'label', group: 'tags', id: 't', name: 'Changed', appearance: { icon: 'bad' } }), /icon/);
+  assert.equal(JSON.stringify(data), snapshot);
+});

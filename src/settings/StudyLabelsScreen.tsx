@@ -1,33 +1,47 @@
 import React from 'react';
-import { Keyboard, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { Button, Icon, Searchbar, Text, useTheme } from 'react-native-paper';
+import { Button, IconButton, Searchbar, Text, useTheme } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, { cancelAnimation, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useMotionEnabled } from '@/components/animations/Motion';
+import { FlowDisclosure } from '@/components/animations/FlowDisclosure';
+import { SettingsPageHeader } from '@/components/layout/SettingsPageHeader';
+import { PagerToggle } from '@/components/PagerToggle';
+import { dismissAllMenus } from '@/components/menuDismissal';
 import { useStudy } from '@/src/study/StudyProvider';
 import { LabelEditor, type LabelEditDraft } from '@/src/study/LabelEditor';
 import { LabelBox } from '@/src/study/LabelBox';
 import { filterStudyLabels, type LabelKind } from '@/src/study/model';
+const groups = ['collections', 'tags'] as const;
+const pages = [{ title: 'Collections', icon: 'folder-outline' }, { title: 'Tags', icon: 'tag-outline' }] as const;
 export function StudyLabelsScreen() {
-  const { data, ready, error, reload } = useStudy(), theme = useTheme(), insets = useSafeAreaInsets();
+  const { data, ready, error, reload } = useStudy(), theme = useTheme(), insets = useSafeAreaInsets(), motion = useMotionEnabled();
   const navigation = useNavigation();
-  const [query, setQuery] = React.useState(''), [editing, setEditing] = React.useState<LabelEditDraft | null>(null), [editorOpen, setEditorOpen] = React.useState(false);
+  const [queries, setQueries] = React.useState({ collections: '', tags: '' }), [search, setSearch] = React.useState(false), [active, setActive] = React.useState(0), [width, setWidth] = React.useState(0);
+  const [editing, setEditing] = React.useState<LabelEditDraft | null>(null), [editorOpen, setEditorOpen] = React.useState(false);
+  const position = useSharedValue(0), origin = useSharedValue(0), dragging = useSharedValue(false);
+  const select = (index: number) => { Keyboard.dismiss(); dismissAllMenus(); setActive(index); position.value = withTiming(index, { duration: motion ? 220 : 0 }); };
   const edit = (draft: LabelEditDraft) => { Keyboard.dismiss(); setEditorOpen(true); setEditing(draft); };
-  const filtered = filterStudyLabels(data, query);
-  const ContentScroll = Platform.OS === 'web' ? ScrollView : KeyboardAwareScrollView;
+  const begin = () => { Keyboard.dismiss(); dismissAllMenus(); };
+  const pan = Gesture.Pan().enabled(width > 0 && !editorOpen).activeOffsetX([-24, 24]).failOffsetY([-16, 16])
+    .onStart(() => { runOnJS(begin)(); cancelAnimation(position); origin.value = position.value; dragging.value = true; })
+    .onUpdate(event => { position.value = Math.max(0, Math.min(1, origin.value - event.translationX / width)); })
+    .onEnd(event => { dragging.value = false; const index = Math.round(Math.max(0, Math.min(1, position.value - event.velocityX / width * 0.12))); position.value = withTiming(index, { duration: motion ? 200 : 0 }); runOnJS(setActive)(index); })
+    .onFinalize(() => { if (dragging.value) { dragging.value = false; position.value = withTiming(active, { duration: motion ? 180 : 0 }); } });
+  const pagerStyle = useAnimatedStyle(() => ({ transform: [{ translateX: -position.value * width }] }));
+  const group = groups[active];
   return <View style={{ flex: 1, backgroundColor: theme.colors.background, paddingTop: insets.top }}>
-    <View style={{ paddingLeft: 16 + insets.left, paddingRight: 16 + insets.right, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Go back" disabled={editorOpen} onPress={() => navigation.goBack()} style={{ padding: 12, borderRadius: 24 }}><Icon source="arrow-left" size={24} color={theme.colors.onSurface} /></Pressable>
-      <Text variant="headlineSmall" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1, fontWeight: '800' }}>Collections & Tags</Text>
-    </View>
-    <ContentScroll {...(Platform.OS !== 'web' ? { enabled: !editorOpen } : {})} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: insets.bottom + 24, gap: 22, width: '100%', maxWidth: 840, alignSelf: 'center' }}>
-      <Searchbar placeholder="Search Collections & Tags" accessibilityLabel="Search collections and tags" value={query} onChangeText={setQuery} />
-      {error ? <View><Text accessibilityRole="alert" style={{ color: theme.colors.error }}>{error}</Text><Button onPress={() => void reload()}>Retry</Button></View> : null}
-      {(['collections', 'tags'] as LabelKind[]).map(group => <View key={group} style={{ gap: 8 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Text variant="titleLarge">{group === 'collections' ? 'Collections' : 'Tags'}</Text><Button compact icon="plus" disabled={!ready} onPress={() => edit({ group })}>Create</Button></View>
-        <LabelBox group={group} labels={filtered[group]} query={query} disabled={!ready} counts={Object.fromEntries(data[group].map(label => [label.id, data.items.filter(item => (group === 'collections' ? item.collectionIds : item.tagIds).includes(label.id)).length]))} onPress={label => edit({ group, label })} />
-      </View>)}
-    </ContentScroll>
+    <SettingsPageHeader title="Collections & Tags" disabled={editorOpen} onBack={() => navigation.goBack()} right={<IconButton icon={search ? 'close' : 'magnify'} disabled={editorOpen} accessibilityLabel={search ? 'Close label search' : 'Search collections and tags'} onPress={() => { Keyboard.dismiss(); setSearch(open => !open); }} />} />
+    <KeyboardAvoidingView style={{ flex: 1, marginLeft: insets.left, marginRight: insets.right }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <FlowDisclosure open={search}><View style={{ paddingHorizontal: 20, paddingBottom: 12, width: '100%', maxWidth: 840, alignSelf: 'center' }}><Searchbar placeholder={`Search ${pages[active].title}`} accessibilityLabel={`Search ${group}`} value={queries[group]} onChangeText={value => setQueries(previous => ({ ...previous, [group]: value }))} /></View></FlowDisclosure>
+      {error ? <View style={{ paddingHorizontal: 20 }}><Text accessibilityRole="alert" style={{ color: theme.colors.error }}>{error}</Text><Button onPress={() => void reload()}>Retry</Button></View> : null}
+      <GestureDetector gesture={pan}><View style={{ flex: 1, overflow: 'hidden' }} onLayout={event => setWidth(event.nativeEvent.layout.width)}>
+        {width > 0 ? <Animated.View style={[{ width: width * 2, flex: 1, flexDirection: 'row' }, pagerStyle]}>{groups.map((kind: LabelKind, index) => <View key={kind} accessibilityElementsHidden={active !== index} importantForAccessibility={active === index ? 'auto' : 'no-hide-descendants'} aria-hidden={active !== index} style={{ width, paddingHorizontal: 20, paddingBottom: 12 }}><View style={{ flex: 1, width: '100%', maxWidth: 840, alignSelf: 'center' }}><LabelBox bounded={false} group={kind} labels={filterStudyLabels(data, search ? queries[kind] : '')[kind]} query={search ? queries[kind] : ''} disabled={!ready} counts={Object.fromEntries(data[kind].map(label => [label.id, data.items.filter(item => (kind === 'collections' ? item.collectionIds : item.tagIds).includes(label.id)).length]))} onPress={label => edit({ group: kind, label })} /></View></View>)}</Animated.View> : null}
+      </View></GestureDetector>
+      <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: insets.bottom + 12, gap: 12, width: '100%', maxWidth: 840, alignSelf: 'center' }}><PagerToggle options={pages} selected={active} position={position} onSelect={select} /><Button mode="contained" icon="plus" contentStyle={{ minHeight: 52 }} disabled={!ready || editorOpen} onPress={() => edit({ group })}>Create {group === 'collections' ? 'Collection' : 'Tag'}</Button></View>
+    </KeyboardAvoidingView>
     <LabelEditor draft={editing} onDismiss={() => setEditing(null)} onHidden={() => setEditorOpen(false)} />
   </View>;
 }

@@ -1,7 +1,8 @@
+import { isLabelIcon, isLabelColor, labelIcon, labelColor, type LabelAppearance } from './labelAppearance';
 import type { Reference } from '../bible/model';
 export type StudyKind = 'bookmark' | 'highlight' | 'note';
 export type LabelKind = 'collections' | 'tags';
-export type StudyLabel = { id: string; name: string };
+export type StudyLabel = { id: string; name: string } & LabelAppearance;
 export const highlightColors = ['#E9BD58', '#84BFA1', '#82AED6', '#B49ACD', '#DC9EAA'] as const;
 export type StudyItem = {
   id: string; kind: StudyKind; reference: Reference & { verse: string }; bookName: string; bookOrder: number;
@@ -14,7 +15,7 @@ export const emptyStudy: StudyData = { version: 1, items: [], collections: [], t
 export type StudyAction =
   | { type: 'save'; draft: StudyDraft; id: string; now: string }
   | { type: 'delete'; id: string }
-  | { type: 'label'; group: LabelKind; id: string; name: string }
+  | { type: 'label'; group: LabelKind; id: string; name: string; appearance?: LabelAppearance }
   | { type: 'deleteLabel'; group: LabelKind; id: string };
 const string = (x: unknown): x is string => typeof x === 'string';
 const strings = (x: unknown): x is string[] => Array.isArray(x) && x.every(string);
@@ -37,6 +38,7 @@ export function restoreStudy(source: string | null): StudyData {
   for (const group of ['collections', 'tags'] as const) {
     if (!Array.isArray(data[group]) || !data[group].every(l => l && string(l.id) && !!l.id && string(l.name) && !!l.name.trim() && l.name.length <= 60)
       || new Set(data[group].map(l => l.id)).size !== data[group].length) throw new Error('Saved Study labels could not be read.');
+    data[group] = data[group].map(label => ({ ...label, ...(label.icon !== undefined ? { icon: labelIcon(label, group) } : {}), ...(label.color !== undefined ? { color: labelColor(label) } : {}) }));
   }
   if (new Set(data.items.map(i => i.id)).size !== data.items.length) throw new Error('Saved Study items contain duplicate identifiers.');
   return data;
@@ -47,7 +49,11 @@ export function applyStudy(data: StudyData, action: StudyAction): StudyData {
     const name = action.name.trim();
     if (!name || name.length > 60) throw new Error('Use a name between 1 and 60 characters.');
     if (data[action.group].some(l => l.id !== action.id && l.name.toLocaleLowerCase() === name.toLocaleLowerCase())) throw new Error('That name is already in use.');
-    const label = { id: action.id, name };
+    const previous = data[action.group].find(label => label.id === action.id);
+    if (action.appearance?.icon !== undefined && !isLabelIcon(action.appearance.icon)) throw new Error('Choose a valid icon.');
+    if (action.appearance?.color !== undefined && !isLabelColor(action.appearance.color)) throw new Error('Choose a valid colour.');
+    const label: StudyLabel = { ...previous, id: action.id, name, ...action.appearance };
+    if (action.group === 'collections') delete label.color;
     return { ...data, [action.group]: [...data[action.group].filter(l => l.id !== action.id), label] };
   }
   if (action.type === 'deleteLabel') {

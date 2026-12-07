@@ -27,7 +27,7 @@ test('the first laid-out pager shows Home before animated styles reach the nativ
     '@/components/animations/Motion': { useMotionEnabled: () => true },
     '@/hooks/use-tablet-landscape': { useTabletLandscape: () => false },
     '@/hooks/use-interface-preferences': { useInterfacePreferences: () => ({ preferences: { tabletNavigationSide: 'left' } }) },
-    '@/components/EmptyStates': { EmptyState: Empty },
+    '@/src/screens/HomeScreen': { HomeScreen: Empty },
   })('src/screens/MainScreen.tsx');
   function findPager(node) {
     if (!node || typeof node !== 'object') return null;
@@ -39,5 +39,6 @@ test('the first laid-out pager shows Home before animated styles reach the nativ
   assert.ok(pager);
   assert.deepEqual(pager.props.style[0].transform, [{ translateX: -400 }]);
   assert.equal(pager.props.children[1].props.children.type, Empty);
-  assert.equal(pager.props.children[1].props.children.props.title, 'Home');
+  assert.equal(pager.props.children[1].props.children.props.active, true);
+  assert.equal(typeof pager.props.children[1].props.children.props.onBrowseBible, 'function');
 });

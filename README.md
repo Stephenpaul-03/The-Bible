@@ -2,9 +2,9 @@
 
 An offline-first Bible reader for Android, iOS and web. Bring your own scripture in JSON, USFM, USX or Zefania XML, with the bundled World English Bible installed on first launch. No account, cloud synchronization, analytics, audio or AI services.
 
-The current development milestone is the reading foundation (roadmap Phases 1–6). Home opens by default; Study, Home and Bible retain their agreed order. Home remains a placeholder; Study provides saved bookmarks, highlights and notes with collections and tags. Open Settings → Manage Bibles to install scripture.
+The current development milestone is the reading foundation (roadmap Phases 1–6). Home opens by default; Study, Home and Bible retain their agreed order. Home provides Continue Reading, three recent chapters and two recent Study entries; Study provides saved bookmarks, highlights and notes with collections and tags. Open Settings → Manage Bibles to install scripture.
 
-The agreed remaining V1 work is tracked in the editable [V1 finish list](docs/v1-todo.md). Daily verses and devotionals are deferred for a January 2027 revisit.
+V1 implementation and remaining device validation are tracked in the editable [V1 finish list](docs/v1-todo.md). Daily verses and devotionals are deferred for a January 2027 revisit.
 
 ## Reading foundation
 
