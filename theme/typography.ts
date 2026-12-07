@@ -11,6 +11,7 @@ export const fontFamilies = {
 } as const;
 
 export const appFontAssets = {
+  Lora: require("../assets/fonts/Lora.ttf"),
   "Figtree-400": require("../assets/fonts/Figtree-400.ttf"),
   "Figtree-600": require("../assets/fonts/Figtree-600.ttf"),
   "Figtree-700": require("../assets/fonts/Figtree-700.ttf"),
