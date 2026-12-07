@@ -40,6 +40,7 @@ type Props = {
   onShown?: () => void;
   children: ReactNode;
   presentation?: Presentation;
+  forceSheet?: boolean;
   style?: StyleProp<ViewStyle>;
   contentContainerStyle?: StyleProp<ViewStyle>;
   contentWrapperStyle?: StyleProp<ViewStyle>;
@@ -61,7 +62,7 @@ export function AnimatedPaperModal(props: Props) {
   const theme = useTheme();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const tablet = useTabletLayout();
+  const tablet = useTabletLayout() && !props.forceSheet;
   if (inline) {
     return props.visible ? (
       <InlineSettingsModalContext.Provider value={false}>
@@ -269,7 +270,8 @@ function AnimatedPaperModalPresentation({
       setKeyboardHeight(0);
       return;
     }
-    if (!keyboardAware || (presentation !== "sheet" && !tablet)) return;
+    if (!keyboardAware) { setKeyboardHeight(0); return; }
+    if (presentation !== "sheet" && !tablet) return;
     const show = Keyboard.addListener(
       Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow",
       (event) => {
