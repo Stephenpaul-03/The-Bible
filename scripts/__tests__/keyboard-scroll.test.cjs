@@ -12,6 +12,7 @@ test('opening a child editor disables keyboard scrolling without replacing the p
     'react-native-keyboard-controller': { KeyboardAwareScrollView },
     '@/components/DesignText': { DesignText: () => null },
     '@/components/modal/modal': { AnimatedPaperModal: () => null },
+    '@/components/modal/ModalCloseButton': { ModalCloseButton: () => null },
     '@/components/modal/SheetHandle': { SettingsSheetHandle: () => null },
   })('src/settings/SettingsModal.tsx');
   const child = 'unsaved-note-form';

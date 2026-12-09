@@ -20,6 +20,7 @@ test('the app root exposes Bible and Study context to Paper-hosted modal consume
     'react-native-keyboard-controller': { KeyboardProvider: pass },
     'react-native-safe-area-context': { SafeAreaProvider: pass },
     'react-native-reanimated': {},
+    '@/src/home/StartupGate': { StartupGate: pass },
     '@/components/toast/ToastProvider': { ToastProvider: pass },
     '@/hooks/use-app-theme': { AppThemeProvider: pass, useAppTheme: () => ({ themeId: 'mono', trueBlack: false, isHydrated: true }) },
     '@/hooks/use-theme-mode': { ThemeModeProvider: pass, useThemeMode: () => ({ mode: 'light', isHydrated: true }) },

@@ -8,6 +8,12 @@ export const bibleIconChoices = [
   { icon: 'white-balance-sunny', label: 'Light' }, { icon: 'star-outline', label: 'Star' },
   { icon: 'heart-outline', label: 'Heart' }, { icon: 'anchor', label: 'Anchor' },
   { icon: 'shield-cross-outline', label: 'Shield' }, { icon: 'script-text-outline', label: 'Scroll' },
+  { icon: 'book-education-outline', label: 'Study' }, { icon: 'bookshelf', label: 'Library' },
+  { icon: 'church', label: 'Church' }, { icon: 'earth', label: 'World' },
+  { icon: 'crown-outline', label: 'Kingdom' }, { icon: 'fire', label: 'Flame' },
+  { icon: 'music-note-outline', label: 'Psalms' }, { icon: 'hands-pray', label: 'Prayer' },
+  { icon: 'flower-outline', label: 'Flower' }, { icon: 'lighthouse-on', label: 'Beacon' },
+  { icon: 'weather-night', label: 'Night' }, { icon: 'creation', label: 'Creation' },
 ] as const satisfies readonly { icon: IconName; label: string }[];
 export type BibleIcon = typeof bibleIconChoices[number]['icon'];
 export function isBibleIcon(value: unknown): value is BibleIcon {

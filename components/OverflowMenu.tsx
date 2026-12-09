@@ -26,13 +26,14 @@ const screenGutter = 12;
 
 type AnchorLayout = { x: number; y: number; width: number; height: number; availableWidth: number; availableHeight: number };
 
-export function OverflowMenu({ actions, label = "More actions", icon = "dots-vertical", externalAnchor, onDismiss, align = "anchor" }: {
+export function OverflowMenu({ actions, label = "More actions", icon = "dots-vertical", externalAnchor, onDismiss, align = "anchor", itemBorderWidth }: {
   actions: readonly MenuAction[];
   label?: string;
   icon?: IconSource;
   externalAnchor?: { x: number; y: number } | null;
   onDismiss?: () => void;
   align?: "anchor" | "left";
+  itemBorderWidth?: number;
 }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -146,6 +147,7 @@ export function OverflowMenu({ actions, label = "More actions", icon = "dots-ver
                 accessibilityRole="menuitem" accessibilityLabel={action.label} accessibilityState={{ disabled: action.disabled }}
                 style={({ pressed }) => [styles.option, {
                   height: optionHeight,
+                  borderWidth: itemBorderWidth ?? StyleSheet.hairlineWidth,
                   backgroundColor: pressed ? colors.surfaceVariant : colors.elevation.level3,
                   borderColor: colors.outlineVariant,
                   opacity: action.disabled ? 0.55 : 1,

@@ -124,9 +124,9 @@ export function MainScreen() {
         <AppBar titleContent={<View style={{ flex: 1, minWidth: 0 }}>
           <Animated.View pointerEvents={activeTab === 'bible' ? 'none' : 'auto'} aria-hidden={activeTab === 'bible'} style={[{ flex: 1 }, homeHeaderStyle]}><StudyHeader selected={studyKind} onSelect={setStudyKind} position={position} studyPageIndex={0} enabled={activeTab === 'study'} fallbackTitle={appPages[1].title} /></Animated.View>
           <View pointerEvents={activeTab === 'bible' ? 'auto' : 'none'} aria-hidden={activeTab !== 'bible'} style={{ position: 'absolute', left: 0, right: 120, top: 0, bottom: 0, justifyContent: 'center' }}><BibleSectionToggle sections={bibleSections} selected={selectedBibleSection} onSelect={setBibleSection} pagePosition={position} sectionProgress={sectionProgress} /></View>
-          <Animated.View pointerEvents={activeTab === 'bible' ? 'auto' : 'none'} aria-hidden={activeTab !== 'bible'} style={[{ position: 'absolute', right: 0, top: 0, bottom: 0, width: 120, justifyContent: 'center', opacity: 0 }, bibleActionsStyle]}><View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' }}>
-          <Button compact onPress={() => setSwitching(true)} disabled={!translation} accessibilityLabel="Select Bible translation">{translation?.abbreviation ?? 'Bible'}</Button>
-          <IconButton icon={searchOpen ? 'close' : 'magnify'} accessibilityLabel={searchOpen ? 'Close book search' : 'Search books'} onPress={() => setSearchOpen(open => !open)} />
+          <Animated.View pointerEvents={activeTab === 'bible' ? 'auto' : 'none'} aria-hidden={activeTab !== 'bible'} style={[{ position: 'absolute', right: 0, top: 0, bottom: 0, width: 112, justifyContent: 'center', opacity: 0 }, bibleActionsStyle]}><View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
+          <Button compact style={{ width: 60, minWidth: 0 }} labelStyle={{ marginHorizontal: 0 }} contentStyle={{ paddingHorizontal: 0 }} onPress={() => setSwitching(true)} disabled={!translation} accessibilityLabel="Select Bible translation">{translation?.abbreviation ?? 'Bible'}</Button>
+          <IconButton style={{ margin: 0, width: 44, height: 48 }} icon={searchOpen ? 'close' : 'magnify'} accessibilityLabel={searchOpen ? 'Close book search' : 'Search books'} onPress={() => setSearchOpen(open => !open)} />
           </View></Animated.View>
         </View>} title={appPages[activeIndex].title} onSettingsPress={openSettings} />
       </View>
@@ -136,7 +136,7 @@ export function MainScreen() {
             <View key={page.key} accessibilityElementsHidden={index !== activeIndex} aria-hidden={index !== activeIndex}
               importantForAccessibility={index === activeIndex ? "auto" : "no-hide-descendants"}
               style={{ width, flex: 1, justifyContent: "center", paddingBottom: sidebar ? insets.bottom : insets.bottom + 76 }}>
-              {page.key === "bible" ? <BooksScreen searchOpen={searchOpen} active={activeTab === 'bible'} section={selectedBibleSection} onSectionsChange={setBibleSections} /> : page.key === 'study' ? <StudyScreen kind={studyKind} /> : <HomeScreen active={activeTab === 'home'} onBrowseBible={() => select('bible')} />}
+              {page.key === "bible" ? <BooksScreen hasResume={!!resume} searchOpen={searchOpen} active={activeTab === 'bible'} section={selectedBibleSection} onSectionsChange={setBibleSections} /> : page.key === 'study' ? <StudyScreen kind={studyKind} /> : <HomeScreen onBrowseBible={() => select('bible')} />}
             </View>
           ))}
         </Animated.View> : null}

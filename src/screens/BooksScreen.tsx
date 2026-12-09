@@ -14,7 +14,7 @@ import { FlowDisclosure } from '@/components/animations/FlowDisclosure';
 import { bookPresentation } from '../bible/bookPresentation';
 import { bookSections, filterSectionBooks } from '../bible/bookSections';
 import type { BookSummary } from '../bible/model';
-export function BooksScreen({ searchOpen, active, section, onSectionsChange }: { searchOpen: boolean; active: boolean; section: string | null; onSectionsChange: (sections: string[]) => void }) {
+export function BooksScreen({ searchOpen, active, section, onSectionsChange, hasResume }: { hasResume: boolean; searchOpen: boolean; active: boolean; section: string | null; onSectionsChange: (sections: string[]) => void }) {
   const theme = useTheme();
   const navigation = useNavigation<NativeStackNavigationProp<RootParamList>>();
   const { translations, personal, ready, error } = useBible();
@@ -41,7 +41,7 @@ export function BooksScreen({ searchOpen, active, section, onSectionsChange }: {
   const lastRead = personal.lastRead?.translationId === id ? personal.lastRead : null;
   return <View style={{ flex: 1 }}>
     <FlowDisclosure open={searchOpen}><View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8, width: '100%', maxWidth: 760, alignSelf: 'center' }}><Searchbar accessibilityLabel="Search books" placeholder="Search Books" value={query} onChangeText={setQuery} /></View></FlowDisclosure>
-    <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: filtered.length ? 'flex-start' : 'center', paddingHorizontal: 20, paddingTop: 0, paddingBottom: filtered.length ? 88 : 0, gap: 12, width: '100%', maxWidth: 760, alignSelf: 'center' }}>
+    <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: filtered.length ? 'flex-start' : 'center', paddingHorizontal: 20, paddingTop: 0, paddingBottom: filtered.length ? (hasResume ? 88 : 20) : 0, gap: 12, width: '100%', maxWidth: 760, alignSelf: 'center' }}>
       {failure ? <Text accessibilityRole="alert">{failure}</Text> : null}
       {!filtered.length ? <EmptyState icon="book-search-outline" title="No Matching Books" subtitle="Try a book name or abbreviation. Search covers every testament in this Bible." /> : <EqualColumnGrid items={filtered} columns={3} keyExtractor={book => book.id} renderItem={(book, index) => <MotionItem index={index + 1} active={active} animateLayout={false} style={{ flex: 1 }}><Pressable accessibilityRole="button" accessibilityLabel={`${book.name}, ${book.chapters.length} chapters`} onPress={() => setSelected(book)} style={{ width: '100%', minHeight: 132, padding: 10, gap: 10, borderRadius: 24, backgroundColor: theme.colors.surface, justifyContent: 'center', alignItems: 'center' }}>
         <Icon source={bookPresentation(book.id).icon} size={30} color={theme.colors.primary} />

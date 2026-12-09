@@ -15,3 +15,7 @@ Lora by Cyreal, distributed under the SIL Open Font License 1.1. Font and licens
 ## Optional World English Bible
 
 Public-domain scripture from eBible.org; World English Bible is an eBible.org trademark. Distribution, edition and conversion details are in `assets/bibles/README.md`. This scripture is separately dedicated to the public domain and is not relicensed as application code.
+
+## Information animations
+
+The information modal Lottie illustrations in `assets/animations` were created for this application and use its GPL-3.0-only license. Lottie React Native and lottie-web are distributed under the Apache License 2.0 and MIT License respectively; see their package license files. All animation assets are bundled locally.

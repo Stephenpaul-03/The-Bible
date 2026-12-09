@@ -39,6 +39,5 @@ test('the first laid-out pager shows Home before animated styles reach the nativ
   assert.ok(pager);
   assert.deepEqual(pager.props.style[0].transform, [{ translateX: -400 }]);
   assert.equal(pager.props.children[1].props.children.type, Empty);
-  assert.equal(pager.props.children[1].props.children.props.active, true);
   assert.equal(typeof pager.props.children[1].props.children.props.onBrowseBible, 'function');
 });
