@@ -15,7 +15,7 @@ import { SettingsPageHeader } from '@/components/layout/SettingsPageHeader';
 import { EmptyState } from '@/components/EmptyStates';
 import { useBible } from '../bible/BibleProvider';
 import { repository } from '../bible/data/store';
-import { pickBibleFile, exportBibleFile } from '../bible/files';
+import { pickBibleFile, exportBibleFile, type BibleFileInfo } from '../bible/files';
 import { parseBible } from '../bible/parsers';
 import { scriptureIdentity, validateBible } from '../bible/validation';
 import type { Bible, ImportPreview, Translation } from '../bible/model';
@@ -33,6 +33,7 @@ export function LibraryScreen({ navigation }: NativeStackScreenProps<RootParamLi
   const busy = operation !== null;
   const running = React.useRef(false);
   const [status, setStatus] = React.useState('');
+  const [fileInfo, setFileInfo] = React.useState<BibleFileInfo | null>(null);
   const [progress, setProgress] = React.useState(0);
   const [error, setError] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
@@ -48,7 +49,7 @@ export function LibraryScreen({ navigation }: NativeStackScreenProps<RootParamLi
     const fingerprint = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, scriptureIdentity(result.bible));
     setPreview({ ...result, fingerprint });
   };
-  const pick = () => run('pick', async () => { const file = await pickBibleFile(); if (file) await review(file.text, file.name); });
+  const pick = () => run('pick', async () => { setFileInfo(null); const file = await pickBibleFile(info => { setFileInfo(info); setStatus('Reading Bible file…'); }); if (file) await review(file.text, file.name); });
   const importBible = () => run('install', async () => {
     if (!preview) return;
     const candidate = { ...preview.bible };
@@ -113,8 +114,9 @@ export function LibraryScreen({ navigation }: NativeStackScreenProps<RootParamLi
         </Pressable>;
       }} />
     </SettingsModal>
-    <SettingsModal keyboardAware visible={!!preview} title="Review Bible import" dismissable={!busy} onDismiss={() => setPreview(null)}>
+    <SettingsModal keyboardAware visible={!!preview && operation !== 'install'} title="Review Bible import" dismissable={!busy} onDismiss={() => setPreview(null)}>
       {preview ? <>
+        {fileInfo ? <View style={{ padding: 16, borderRadius: 18, backgroundColor: theme.colors.surface, gap: 6 }}><Text variant="titleMedium">{fileInfo.name}</Text><Text>{(fileInfo.size / 1048576).toFixed(2)} MB · {fileInfo.name.split('.').pop()?.toUpperCase()}</Text><Text>{preview.bible.books.reduce((count, book) => count + book.chapters.reduce((sum, chapter) => sum + chapter.verses.length, 0), 0).toLocaleString()} verses</Text></View> : null}
         <TranslationFields value={preview.bible} disabled={busy} onChange={(field, value) => setPreview(p => p ? { ...p, bible: { ...p.bible, [field]: value } } : p)} />
         <Text>{preview.bible.books.length} books · {preview.bible.books.reduce((n, b) => n + b.chapters.length, 0)} chapters</Text>
         {preview.warnings.slice(0, 10).map((w, i) => <Text key={i}>{w}</Text>)}
@@ -123,6 +125,9 @@ export function LibraryScreen({ navigation }: NativeStackScreenProps<RootParamLi
         {busy ? <><Text accessibilityLiveRegion="polite">{status}</Text><ProgressBar progress={progress} /></> : null}
         <Button mode="contained" loading={busy} disabled={busy} onPress={importBible}>Install offline</Button>
       </> : null}
+    </SettingsModal>
+    <SettingsModal visible={(operation === 'pick' && !!status) || operation === 'install'} title={operation === 'install' ? 'Installing Bible' : 'Preparing Bible'} onDismiss={() => {}} dismissable={false} zIndex={1500}>
+      <View style={{ gap: 16, paddingVertical: 20 }}><ActivityIndicator size="large" color={theme.colors.primary} /><Text accessibilityLiveRegion="polite">{status}</Text>{fileInfo ? <Text>{fileInfo.name} · {(fileInfo.size / 1048576).toFixed(2)} MB</Text> : null}<ProgressBar indeterminate={operation !== 'install'} progress={progress} color={theme.colors.primary} />{operation === 'install' ? <Text>{Math.round(progress * 100)}%</Text> : null}</View>
     </SettingsModal>
     <SettingsModal keyboardAware visible={!!editing} title="Translation Details" dismissable={!busy} onDismiss={() => setEditing(null)}>
       {editing ? <>

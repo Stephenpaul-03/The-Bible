@@ -1,8 +1,9 @@
 import React from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { Icon, IconButton, Text, useTheme } from 'react-native-paper';
+import { Icon, Text, useTheme } from 'react-native-paper';
 import { EqualColumnGrid } from '@/components/EqualColumnGrid';
 import { AnimatedPaperModal } from '@/components/modal/modal';
+import { ModalCloseButton } from '@/components/modal/ModalCloseButton';
 import { SettingsSheetHandle } from '@/components/modal/SheetHandle';
 import { bookPresentation } from './bookPresentation';
 import type { BookSummary, Reference } from './model';
@@ -15,9 +16,9 @@ export function ChapterPicker({ book, lastRead, onDismiss, onSelect, onHidden }:
   return <AnimatedPaperModal visible={!!book} presentation="sheet" onDismiss={onDismiss} onHidden={onHidden} contentContainerStyle={{ backgroundColor: theme.colors.background, maxHeight: '85%', overflow: 'hidden' }}>
     <SettingsSheetHandle />
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 20 }}>
+      <ModalCloseButton label="Close chapters" onPress={onDismiss} />
       <Icon source={presentation.icon} size={32} color={theme.colors.primary} />
       <View style={{ flex: 1, gap: 4 }}><Text variant="headlineSmall" accessibilityRole="header">{shown?.name}</Text><Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>{presentation.subtitle}</Text></View>
-      <IconButton icon="close" accessibilityLabel="Close chapters" onPress={onDismiss} style={{ margin: 0 }} />
     </View>
     <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}>
       <EqualColumnGrid items={shown?.chapters ?? []} columns={5} gap={8} keyExtractor={String} renderItem={number => {

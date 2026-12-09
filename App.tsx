@@ -1,8 +1,9 @@
 import React from "react";
 import { dismissAllMenus, dismissMenusOutside } from "@/components/menuDismissal";
+import { StartupGate } from "@/src/home/StartupGate";
 import { StudyProvider } from "@/src/study/StudyProvider";
 import { BibleProvider } from "@/src/bible/BibleProvider";
-import { ActivityIndicator, Platform, View } from "react-native";
+import { Platform } from "react-native";
 import { NavigationContainer } from "@react-navigation/native";
 import * as NavigationBar from "expo-navigation-bar";
 import * as SplashScreen from "expo-splash-screen";
@@ -31,15 +32,14 @@ function AppContent() {
     return getPaperTheme({ mode, themeId, trueBlack });
   }, [mode, themeId, trueBlack]);
   const ready = (fontsLoaded || Boolean(fontError)) && modeReady && themeReady && interfaceReady;
-  React.useEffect(() => { if (ready) void SplashScreen.hideAsync(); }, [ready]);
   React.useEffect(() => {
     if (Platform.OS === "android") void NavigationBar.setButtonStyleAsync(theme.dark ? "light" : "dark").catch(() => {});
   }, [theme.dark]);
   return <GestureHandlerRootView onStartShouldSetResponderCapture={event => { dismissMenusOutside({ x: event.nativeEvent.pageX, y: event.nativeEvent.pageY }); return false; }} style={{ flex: 1, backgroundColor: theme.colors.background }}>
     <SafeAreaProvider><KeyboardProvider><BibleProvider><StudyProvider><TabBarProvider><PaperProvider theme={theme}>
-      {ready ? <NavigationContainer onStateChange={dismissAllMenus} theme={getNavigationTheme(theme)}>
+      <StartupGate interfaceReady={ready}><NavigationContainer onStateChange={dismissAllMenus} theme={getNavigationTheme(theme)}>
         <ToastProvider><AppNavigator /></ToastProvider>
-      </NavigationContainer> : <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><ActivityIndicator color={theme.colors.primary} /></View>}
+      </NavigationContainer></StartupGate>
       <StatusBar style={theme.dark ? "light" : "dark"} />
     </PaperProvider></TabBarProvider></StudyProvider></BibleProvider></KeyboardProvider></SafeAreaProvider>
   </GestureHandlerRootView>;

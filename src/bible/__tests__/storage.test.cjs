@@ -56,3 +56,31 @@ test('full WEB import retrieves indexed chapters and scripture search after reop
   assert.ok((await repo.search(source.id, 'Jesus wept')).some(r=>r.bookId==='JHN'&&r.chapter===11));
   assert.deepEqual(await repo.export(source.id), source);
 });
+
+const importFixtures = {
+  JSON: JSON.stringify(sample()),
+  USFM: '\\id GEN\n\\h Genesis\n\\c 1\n\\v 1 In the beginning God created.',
+  USX: '<usx version="3.0"><book code="GEN" style="id">Genesis</book><chapter number="1" style="c"/><para style="p"><verse number="1" style="v"/>In the beginning God created.</para></usx>',
+  Zefania: '<XMLBIBLE biblename="Test"><BIBLEBOOK bnumber="1" bname="Genesis"><CHAPTER cnumber="1"><VERS vnumber="1">In the beginning God created.</VERS></CHAPTER></BIBLEBOOK></XMLBIBLE>',
+};
+for (const platform of ['native', 'web']) {
+  for (const [format, source] of Object.entries(importFixtures)) {
+    test(`${platform}: ${format} file parses, installs with progress and reads back after restart`, async () => {
+      const harness = platform === 'native' ? nativeHarness() : null;
+      if (!harness) global.indexedDB = new IDBFactory();
+      const adapters = harness ? { 'expo-sqlite': harness.sqlite } : {};
+      const path = `src/bible/data/store${platform === 'web' ? '.web' : ''}.ts`;
+      const load = loader(adapters), { parseBible } = load('src/bible/parsers/index.ts');
+      const { bible } = parseBible(source);
+      const progress = [];
+      try {
+        await load(path).repository.install(bible, `format-${format}`, (done, total) => progress.push([done, total]));
+        const reopened = loader(adapters)(path).repository;
+        assert.equal((await reopened.chapter(bible.id, 'GEN', 1)).verses[0].text, 'In the beginning God created.');
+        assert.deepEqual(await reopened.export(bible.id), bible);
+        assert.ok(progress.length);
+        assert.equal(progress.at(-1)[0], progress.at(-1)[1]);
+      } finally { harness?.raw.close(); }
+    });
+  }
+}

@@ -5,7 +5,7 @@ import { useStudy } from '@/src/study/StudyProvider';
 import { StudyItemEditor } from '@/src/study/StudyItemEditor';
 import { highlightColors, sameVerse, type StudyDraft, type StudyKind } from '@/src/study/model';
 import { OverflowMenu } from '@/components/OverflowMenu';
-import { ScrollView, View, useWindowDimensions, useColorScheme, Platform, Share, type GestureResponderEvent } from 'react-native';
+import { ScrollView, View, useWindowDimensions, useColorScheme, Share, type GestureResponderEvent } from 'react-native';
 import { Button, Chip, IconButton, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useIsFocused } from '@react-navigation/native';
@@ -24,6 +24,7 @@ import { ReaderAppearance } from '../bible/ReaderAppearance';
 import { useReaderDevice } from '../bible/readerDevice';
 import { adjacent, mapReference, type BookSummary, type Chapter, type Reference } from '../bible/model';
 import { paragraphs } from '../bible/reading';
+import { readerFontFamily } from '../bible/readerFonts';
 import type { ReaderPreferences } from '../bible/personal';
 export function ReaderScreen({ route, navigation }: NativeStackScreenProps<RootParamList, 'Reader'>) {
   const insets = useSafeAreaInsets(), focused = useIsFocused();
@@ -124,12 +125,14 @@ function Scripture({ chapter, preferences: p, color, reference, bookName, bookOr
   const chapterItems = data.items.filter(i => i.reference.translationId === reference.translationId && i.reference.bookId === reference.bookId && i.reference.chapter === reference.chapter);
   const [selected, setSelected] = React.useState<string | null>(null);
   const [anchor, setAnchor] = React.useState<{ x: number; y: number } | null>(null);
-  const [systemSelection, setSystemSelection] = React.useState(false);
+  const pressedAt = React.useRef(0);
   const open = (number: string, event: GestureResponderEvent) => {
+    // Leave a held press to the native text selector, including its release.
+    if (pressedAt.current && Date.now() - pressedAt.current >= 350) return;
     setSelected(number);
     setAnchor({ x: event.nativeEvent.pageX, y: event.nativeEvent.pageY });
   };
-  const closeSelection = () => { setAnchor(null); setSelected(null); setSystemSelection(false); };
+  const closeSelection = () => { setAnchor(null); setSelected(null); };
   const draftFor = (kind: StudyKind, verse = selected): StudyDraft | null => {
     if (!verse) return null;
     const target = { translationId: reference.translationId, bookId: reference.bookId, chapter: reference.chapter, verse };
@@ -145,22 +148,20 @@ function Scripture({ chapter, preferences: p, color, reference, bookName, bookOr
   const verseText = selected ? `${chapter.verses.find(v => v.number === selected)?.text ?? ''}\n— ${bookName} ${reference.chapter}:${selected} (${translation})` : '';
   const existing = (kind: StudyKind) => chapterItems.some(i => i.kind === kind && i.reference.verse === selected);
   return <View style={{ gap: p.paragraphSpacing }}>
-    {systemSelection ? <View style={{ gap: 4 }}><Text style={{ color }}>Hold the scripture text to open your device’s selection menu.</Text><Button textColor={color} onPress={closeSelection}>Done Selecting</Button></View> : null}
     {paragraphs(chapter.verses, p.layout === 'verse').map((group, i) => <StaggerItem key={i} index={i} onLayout={event => { if (reference.verse && group.some(v => v.number === reference.verse)) onTargetLayout(event.nativeEvent.layout.y); }}><View style={{ gap: 10 }}>
       {group[0].heading ? <Text accessibilityRole="header" style={{ color, fontSize: p.size + 2, fontFamily: 'Figtree-600', marginTop: 12 }}>{group[0].heading}</Text> : null}
-      <Text selectable={systemSelection} style={{ color, fontFamily: p.font === 'serif' ? 'Lora' : 'Figtree-400', fontSize: p.size, lineHeight: p.size * p.lineSpacing }}>
-        {group.map((v, j) => <Text key={v.number} accessibilityLabel={`Verse ${v.number}: ${v.text}`} accessibilityHint={systemSelection ? 'Hold to select text' : 'Open verse actions'} onPress={systemSelection ? undefined : event => open(v.number, event)} onLongPress={systemSelection ? undefined : event => open(v.number, event)} style={{ color, backgroundColor: selected === v.number || reference.verse === v.number ? '#C9B77D66' : chapterItems.find(item => item.kind === 'highlight' && item.reference.verse === v.number)?.color ? `${chapterItems.find(item => item.kind === 'highlight' && item.reference.verse === v.number)!.color}55` : undefined, fontFamily: p.font === 'serif' ? 'Lora' : 'Figtree-400' }}>{j ? ' ' : ''}{p.verseNumbers ? <Text style={{ color, fontSize: p.size * 0.65 }}>{v.number} </Text> : null}{v.text}</Text>)}
+      <Text selectable style={{ color, fontFamily: readerFontFamily(p.font), fontSize: p.size, lineHeight: p.size * p.lineSpacing }}>
+        {group.map((v, j) => <Text key={v.number} accessibilityLabel={`Verse ${v.number}: ${v.text}`} selectable accessibilityHint="Tap for verse actions. Hold to select text." onPressIn={() => { pressedAt.current = Date.now(); }} onPress={event => open(v.number, event)} style={{ color, backgroundColor: selected === v.number || reference.verse === v.number ? '#C9B77D66' : chapterItems.find(item => item.kind === 'highlight' && item.reference.verse === v.number)?.color ? `${chapterItems.find(item => item.kind === 'highlight' && item.reference.verse === v.number)!.color}55` : undefined, fontFamily: readerFontFamily(p.font) }}>{j ? ' ' : ''}{p.verseNumbers ? <Text style={{ color, fontSize: p.size * 0.65 }}>{v.number} </Text> : null}{v.text}</Text>)}
       </Text>
       {chapterItems.some(item => item.kind !== 'highlight' && group.some(v => v.number === item.reference.verse)) ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{chapterItems.filter(item => item.kind !== 'highlight' && group.some(v => v.number === item.reference.verse)).map(item => <Chip key={item.id} icon={item.kind === 'note' ? 'note-text-outline' : 'bookmark-outline'} onPress={() => setEditing(item)}>{item.kind === 'note' ? 'Note' : 'Bookmark'} · {item.reference.verse}</Chip>)}</View> : null}
-      {group.flatMap(v => v.annotations?.map((a, j) => <Text selectable={systemSelection} key={`${v.number}:${j}`} style={{ color, opacity: 0.8, fontSize: p.size * 0.75, lineHeight: p.size * 1.2 }}>{v.number} · {a.kind === 'footnote' ? 'Note' : 'Cross-reference'}: {a.text}</Text>) ?? [])}
+      {group.flatMap(v => v.annotations?.map((a, j) => <Text selectable key={`${v.number}:${j}`} style={{ color, opacity: 0.8, fontSize: p.size * 0.75, lineHeight: p.size * 1.2 }}>{v.number} · {a.kind === 'footnote' ? 'Note' : 'Cross-reference'}: {a.text}</Text>) ?? [])}
     </View></StaggerItem>)}
-    <OverflowMenu align="left" externalAnchor={anchor} onDismiss={closeSelection} actions={[
+    <OverflowMenu itemBorderWidth={2} align="left" externalAnchor={anchor} onDismiss={closeSelection} actions={[
       { key: 'copy', label: 'Copy', icon: 'content-copy', onPress: () => { void Clipboard.setStringAsync(verseText).then(() => toast.success('Verse copied.'), () => toast.error('Could not copy this verse.')); } },
       { key: 'highlight', label: existing('highlight') ? 'Edit Highlight' : 'Highlight', icon: 'marker', disabled: !ready, onPress: () => edit('highlight') },
       { key: 'bookmark', label: existing('bookmark') ? 'Edit Bookmark' : 'Bookmark', icon: 'bookmark-outline', disabled: !ready, onPress: () => void bookmark() },
       { key: 'note', label: existing('note') ? 'Edit Note' : 'Add Note', icon: 'note-text-outline', disabled: !ready, onPress: () => edit('note') },
       { key: 'share', label: 'Share', icon: 'share-variant', onPress: () => { void Share.share({ message: verseText }).catch(() => toast.error('Sharing is unavailable on this device. You can copy the verse instead.')); } },
-      { key: 'system', label: Platform.OS === 'web' ? 'Browser Text Selection' : 'System Text Selection', icon: 'select-all', onPress: () => setSystemSelection(true) },
     ]} />
     <StudyItemEditor draft={editing} onDismiss={() => setEditing(null)} />
   </View>;

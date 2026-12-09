@@ -30,7 +30,7 @@ export function BibleSectionToggle({ sections, selected, onSelect, pagePosition,
   if (!sections.length) return <Animated.View style={[{ opacity: 0 }, visibility]}><Text variant="titleLarge">Bible</Text></Animated.View>;
   return <GestureDetector gesture={pan}><Animated.View accessibilityRole="tablist" accessibilityLabel="Bible testament" onLayout={e => setWidth(e.nativeEvent.layout.width - 8)} style={[{ flexDirection: 'row', alignItems: 'center', padding: 4, borderRadius: 26, height: 48, backgroundColor: theme.colors.surface, overflow: 'hidden', opacity: 0 }, visibility]}>
     {width > 0 ? <>
-      <Animated.View pointerEvents="none" style={[{ position: 'absolute', marginLeft: 4, top: 4, bottom: 4, borderRadius: 22, backgroundColor: theme.colors.primaryContainer }, indicator]} />
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', marginLeft: 4, top: 4, bottom: 4, borderRadius: 22, backgroundColor: theme.colors.primary }, indicator]} />
       {sections.map((section, i) => <SectionTab key={section} section={section} index={i} count={sections.length} width={width} progress={progress} pagePosition={pagePosition} selected={index === i} onPress={() => onSelect(section)} />)}
     </> : null}
   </Animated.View></GestureDetector>;
@@ -45,7 +45,7 @@ function SectionTab({ section, index, count, width, progress, pagePosition, sele
   const text = useAnimatedStyle(() => ({ opacity: expandingTabWeight(progress.value, index) }));
   const labelWidth = Math.max(0, expandingTabGeometry(width, count, index, index, 4, 42).width - 44);
   return <Animated.View style={[{ height: 40, marginLeft: index ? 4 : 0, overflow: 'hidden' }, style, swipe]}><Pressable accessibilityRole="tab" accessibilityLabel={section} accessibilityState={{ selected }} onPress={onPress} style={{ flex: 1, paddingLeft: 10, justifyContent: 'center' }}>
-    <Icon source={/^(new testament|nt)$/i.test(section) ? 'book-open-variant' : 'book-outline'} size={22} color={selected ? theme.colors.onPrimaryContainer : theme.colors.onSurfaceVariant} />
-    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 38, width: labelWidth, overflow: 'hidden' }, text]}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.55} style={{ fontWeight: '700', color: theme.colors.onPrimaryContainer }}>{label(section)}</Text></Animated.View>
+    <Icon source={/^(new testament|nt)$/i.test(section) ? 'book-open-variant' : 'book-outline'} size={22} color={selected ? theme.colors.onPrimary : theme.colors.onSurfaceVariant} />
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 38, width: labelWidth, overflow: 'hidden' }, text]}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.55} style={{ fontWeight: '700', color: theme.colors.onPrimary }}>{label(section)}</Text></Animated.View>
   </Pressable></Animated.View>;
 }

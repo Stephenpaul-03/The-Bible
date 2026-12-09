@@ -45,7 +45,7 @@ export function SettingsScreen() {
           <ActionRow label="Appearance" description="Theme, accents and animations" icon="palette-outline" iconColor="#A18ADC" theme={theme} onPress={() => setPanel('appearance')} />
         </SheetCard>
         <SheetCard sectionLabel="Library" theme={theme} style={groupedCard}>
-          <ActionRow label="Collections & Tags" description="Organise saved verses, highlights and notes" icon="folder-tag-outline" iconColor="#DB9868" theme={theme} onPress={() => navigation.navigate('StudyLabels')} />
+          <ActionRow label="Collections & Tags" description="Organise saved verses, highlights and notes" icon="folder-multiple-outline" iconColor="#DB9868" theme={theme} onPress={() => navigation.navigate('StudyLabels')} />
           <ActionRow label="Manage Bibles" description="Installed translations and imports" icon="bookshelf" iconColor="#42B5AE" theme={theme} onPress={() => navigation.navigate('Library')} />
         </SheetCard>
         <SheetCard sectionLabel="Support" theme={theme} style={groupedCard}>
@@ -56,7 +56,7 @@ export function SettingsScreen() {
         </SheetCard>
       </SettingsCardEntranceProvider>
     </ScrollView>
-    <SettingsModal visible={panel === 'appearance'} title="Appearance" onDismiss={() => setPanel(null)}>
+    <SettingsModal maxHeight="98%" visible={panel === 'appearance'} title="Appearance" onDismiss={() => setPanel(null)}>
       <AppearanceSettings />
     </SettingsModal>
     <ReaderAppearance visible={readerOpen} onDismiss={() => setReaderOpen(false)} />
@@ -86,17 +86,17 @@ function AppearanceSettings() {
           })}
         </View>
       </SheetCard>
-      <SheetCard sectionLabel="Dark Surfaces" theme={theme} style={{ ...groupedCard, padding: 12 }}>
+      <SheetCard sectionLabel="Dark Surfaces" theme={theme} style={groupedCard}>
         <ToggleRow title="AMOLED Dark Mode" icon="theme-light-dark" iconColor="#89939F" description="Use true black surfaces in dark mode" value={trueBlack} onChange={setTrueBlack} />
       </SheetCard>
-      <SheetCard sectionLabel="Motion" theme={theme} style={{ ...groupedCard, padding: 12 }}>
+      <SheetCard sectionLabel="Motion" theme={theme} style={groupedCard}>
         <ToggleRow title="Animations" icon="animation-play-outline" iconColor="#6FA9CB" description="Gentle transitions throughout the app" value={preferences.animationsEnabled} onChange={animationsEnabled => update({ animationsEnabled })} />
       </SheetCard>
       <SheetCard sectionLabel="Accent colors" theme={theme} style={{ ...groupedCard, padding: 10 }}>
         <EqualColumnGrid items={Object.entries(THEME_PRESETS) as [ThemeId, (typeof THEME_PRESETS)[ThemeId]][]} columns={3} gap={8} keyExtractor={([id]) => id} renderItem={([id, preset]) => (
             <Pressable key={id} accessibilityRole="radio" accessibilityLabel={preset.label} accessibilityState={{ checked: themeId === id }}
               aria-checked={themeId === id} onPress={() => setThemeId(id)}
-              style={{ width: "100%", padding: 12, alignItems: "center", gap: 8, borderRadius: 18, borderWidth: 1,
+              style={{ width: "100%", paddingVertical: 8, paddingHorizontal: 4, alignItems: "center", gap: 4, borderRadius: 18, borderWidth: 1,
                 borderColor: themeId === id ? theme.colors.primary : theme.colors.outlineVariant,
                 backgroundColor: themeId === id ? theme.colors.primaryContainer : theme.colors.background }}>
               <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: preset.primarySeed, alignItems: "center", justifyContent: "center" }}>
@@ -114,5 +114,5 @@ function AppearanceSettings() {
 }
 function ToggleRow({ title, description, icon, iconColor, value, onChange }: { title: string; description: string; icon?: React.ComponentProps<typeof Icon>["name"]; iconColor?: string; value: boolean; onChange: (value: boolean) => void }) {
   const theme = useTheme();
-  return <View style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 8 }}>{icon ? <Icon name={icon} size={18} color={iconColor ?? theme.colors.onSurfaceVariant} /> : null}<View style={{ flex: 1, gap: 4 }}><Text variant="titleMedium">{title}</Text><Text style={{ fontSize: 12, color: theme.colors.onSurfaceVariant }}>{description}</Text></View><Switch accessibilityLabel={title} value={value} onValueChange={onChange} /></View>;
+  return <ActionRow label={title} description={description} icon={icon ?? 'cog-outline'} iconColor={iconColor} theme={theme} showChevron={false} rightElement={<Switch accessibilityLabel={title} value={value} onValueChange={onChange} />} />;
 }

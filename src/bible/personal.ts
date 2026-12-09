@@ -1,7 +1,8 @@
 import { restoreBibleIcons, type BibleIcon } from './bibleIcons';
+import type { ReaderFont } from './readerFonts';
 import type { Reference } from './model';
 export type ReaderPreferences = {
-  theme: 'system' | 'light' | 'dark' | 'sepia'; font: 'serif' | 'sans'; size: number;
+  theme: 'system' | 'light' | 'dark' | 'sepia'; font: ReaderFont; size: number;
   lineSpacing: number; paragraphSpacing: number; verseNumbers: boolean; layout: 'paragraph' | 'verse';
   keepAwake: boolean; brightness: number | null;
 };
@@ -22,7 +23,7 @@ export function restorePersonal(source: string | null): PersonalData {
   return {
     version: 1, translationIcons: restoreBibleIcons(parsed.translationIcons), defaultTranslation: typeof parsed.defaultTranslation === 'string' ? parsed.defaultTranslation : null,
     preferences: {
-      theme: ['system', 'light', 'dark', 'sepia'].includes(p.theme) ? p.theme : 'system', font: p.font === 'sans' ? 'sans' : 'serif',
+      theme: ['system', 'light', 'dark', 'sepia'].includes(p.theme) ? p.theme : 'system', font: ['serif', 'sans', 'system', 'classic', 'mono'].includes(p.font) ? p.font : 'serif',
       size: Number.isFinite(p.size) ? Math.max(14, Math.min(36, p.size)) : 20,
       lineSpacing: Number.isFinite(p.lineSpacing) ? Math.max(1.2, Math.min(2.2, p.lineSpacing)) : 1.65,
       paragraphSpacing: Number.isFinite(p.paragraphSpacing) ? Math.max(0, Math.min(40, p.paragraphSpacing)) : 18,

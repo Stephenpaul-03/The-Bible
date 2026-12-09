@@ -375,6 +375,28 @@ function AlertModalContent({
           },
         ]}
       >
+        <TouchableRipple
+          accessibilityRole="button"
+          accessibilityLabel="Close"
+          onPress={requestClose}
+          borderless
+          style={[
+            styles.closeBtn,
+            { backgroundColor: theme.dark ? "#343434" : "#E8E8E8" },
+            expressive && {
+              width: 44,
+              height: 44,
+              borderRadius: 22,
+              backgroundColor: theme.dark ? "#343434" : "#E8E8E8",
+            },
+          ]}
+        >
+          <MaterialCommunityIcons
+            name="close"
+            size={expressive ? 22 : 18}
+            color={theme.colors.onSurface}
+          />
+        </TouchableRipple>
         <View style={styles.headerLeft}>
           <View
             style={[
@@ -409,28 +431,6 @@ function AlertModalContent({
             {title}
           </DesignText>
         </View>
-
-        <TouchableRipple
-          accessibilityRole="button"
-          accessibilityLabel="Close"
-          onPress={requestClose}
-          borderless
-          style={[
-            styles.closeBtn,
-            expressive && {
-              width: 44,
-              height: 44,
-              borderRadius: 22,
-              backgroundColor: tonalButtonSurface(theme),
-            },
-          ]}
-        >
-          <MaterialCommunityIcons
-            name="close"
-            size={expressive ? 22 : 18}
-            color={theme.colors.onSurface}
-          />
-        </TouchableRipple>
       </View>
 
       {/* ScrollView lets content scroll up when the keyboard is open,
