@@ -24,7 +24,7 @@ function ReaderControls() {
     <SheetCard animate={false} sectionLabel="Appearance" theme={theme} style={card}>
       <Text>Reader Theme</Text>
       <SegmentedButtons theme={theme} value={p.theme} onValueChange={theme => update({ theme: theme as typeof p.theme })} buttons={[
-        { value: 'light', label: 'Light', icon: 'weather-sunny' }, { value: 'sepia', label: 'Sepia', icon: 'book-open-page-variant' }, { value: 'dark', label: 'Dark', icon: 'weather-night' },
+        { value: 'light', label: 'Light', icon: 'weather-sunny' }, { value: 'dark', label: 'Dark', icon: 'weather-night' }, { value: 'amoled', label: 'AMOLED', icon: 'circle' },
       ]} />
     </SheetCard>
     <SheetCard animate={false} sectionLabel="Typography" theme={theme} style={card}>

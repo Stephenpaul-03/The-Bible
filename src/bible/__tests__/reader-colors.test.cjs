@@ -9,9 +9,12 @@ test('explicit and system light reader pages and menus share the interface paper
     assert.deepEqual(readerColors(preference,system),{ dark:false,...warmPaper });
   }
 });
-test('warm paper does not alter explicit dark, system dark or sepia reading palettes', () => {
+test('AMOLED uses black independently of the system and keeps regular Dark separate', () => {
   assert.deepEqual(readerColors('dark','light'),readerColors('system','dark'));
   assert.equal(readerColors('dark','light').background,'#171717');
-  assert.equal(readerColors('sepia','dark').background,'#F3EBDD');
-  assert.equal(readerColors('sepia','dark').dark,false);
+  for (const system of ['light','dark',null]) {
+    assert.equal(readerColors('amoled',system).background,'#000000');
+    assert.equal(readerColors('amoled',system).surface,'#000000');
+    assert.equal(readerColors('amoled',system).dark,true);
+  }
 });

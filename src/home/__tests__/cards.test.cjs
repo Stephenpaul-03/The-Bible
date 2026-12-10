@@ -53,6 +53,8 @@ test('loaded recent cards use book icons, horizontal single-line content, and st
     'react-native-safe-area-context': { useSafeAreaInsets: () => ({ left: 0, right: 0 }) },
     '@react-navigation/native': { useNavigation: () => ({}) },
     '@/components/EqualColumnGrid': { EqualColumnGrid: Grid },
+    '@/src/home/startup': { useStartup: () => ({ revealed:true, markReady() {} }) },
+    '@/components/animations/MainEntrance': { MainEntrance: Motion },
     '@/components/animations/Motion': { MotionEntranceScope: marker, MotionItem: Motion },
     '@/src/bible/BibleProvider': { useBible: () => ({ personal, translations: [{ id: 'web', abbreviation: 'WEB', language: 'en' }], ready: true }) },
     '@/src/bible/readerData': { readerData: {} },
@@ -65,7 +67,7 @@ test('loaded recent cards use book icons, horizontal single-line content, and st
   assert.equal(find(render(), node => node.type === Motion), null);
   ready = true; let tree = render();
   const grid = find(tree, node => node.type === Grid); assert.equal(grid.props.columns, 3);
-  const entrance = grid.props.renderItem(ref, 1); assert.equal(entrance.props.index, 2); assert.equal(entrance.props.initiallyVisible, undefined);
+  const entrance = grid.props.renderItem(ref, 1); assert.equal(entrance.props.delay, 600); assert.equal(entrance.props.initiallyVisible, undefined);
   const card = entrance.props.children; tree = card.type(card.props);
   assert.ok(find(tree, node => node.props?.source === 'leaf'));
   assert.equal(find(tree, node => node.props?.children === 'WEB'), null);

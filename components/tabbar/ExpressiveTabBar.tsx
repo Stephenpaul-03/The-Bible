@@ -1,5 +1,6 @@
 import { MainEntrance } from "@/components/animations/MainEntrance";
 import React from "react";
+import { useStartup } from "@/src/home/startup";
 import { Pressable, View } from "react-native";
 import { useTheme } from "react-native-paper";
 import { MaterialCommunityIcons as Icon } from "@expo/vector-icons";
@@ -11,6 +12,7 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withTiming,
+  withDelay,
   type SharedValue,
 } from "react-native-reanimated";
 import { DesignText as Text } from "@/components/DesignText";
@@ -47,13 +49,19 @@ export function ExpressiveTabBar({
 }) {
   const { colors: c } = useTheme();
   const [width, setWidth] = React.useState(0);
+  const { revealed, markReady } = useStartup();
+  const [captions, setCaptions] = React.useState<Record<number, boolean>>({});
+  const captionReady = React.useCallback((index: number) => setCaptions(current => current[index] ? current : { ...current, [index]: true }), []);
+  React.useEffect(() => { if (width > 0 && routes.every((_, index) => captions[index])) markReady('tabs'); }, [width, routes, captions, markReady]);
+  const pillProgress = useSharedValue(0);
+  React.useEffect(() => { if (revealed) pillProgress.value = reduceMotion ? 1 : withDelay(620, withTiming(1, { duration: 180 })); }, [revealed, reduceMotion, pillProgress]);
   const start = useSharedValue(0);
   const dragging = useSharedValue(false);
   const indicator = useAnimatedStyle(() => {
     const geometry = tabBarGeometry(width, position.value);
     return {
       width: geometry.pillWidth,
-      opacity: width > 0 ? 1 : 0,
+      opacity: width > 0 ? pillProgress.value : 0,
       transform: [{ translateX: geometry.pillLeft }],
     };
   });
@@ -135,6 +143,8 @@ export function ExpressiveTabBar({
             label={destination.title}
             index={index}
             position={position}
+            pillProgress={pillProgress}
+            onCaptionReady={captionReady}
             selected={activeTab === destination.key}
             onPress={() => onSelect(destination.key)}
           />
@@ -149,6 +159,8 @@ function TabItem({
   index,
   position,
   selected,
+  pillProgress,
+  onCaptionReady,
   onPress,
 }: {
   icon: React.ComponentProps<typeof Icon>["name"];
@@ -156,22 +168,24 @@ function TabItem({
   index: number;
   position: SharedValue<number>;
   selected: boolean;
+  pillProgress: SharedValue<number>;
+  onCaptionReady: (index: number) => void;
   onPress: () => void;
 }) {
   const { colors: c } = useTheme();
   const captionWidth = useSharedValue(0);
   const iconStyle = useAnimatedStyle(() => {
     const labelSpace = captionWidth.value > 0 ? captionWidth.value + tabLabelGap : 0;
-    return { transform: [{ translateX: -(labelSpace / 2) * tabWeight(position.value, index) }] };
+    return { transform: [{ translateX: -(labelSpace / 2) * tabWeight(position.value, index) * pillProgress.value }] };
   });
   const activeIcon = useAnimatedStyle(() => ({
-    opacity: tabWeight(position.value, index),
+    opacity: tabWeight(position.value, index) * pillProgress.value,
   }));
   const inactiveIcon = useAnimatedStyle(() => ({
-    opacity: 1 - tabWeight(position.value, index),
+    opacity: 1 - tabWeight(position.value, index) * pillProgress.value,
   }));
   const caption = useAnimatedStyle(() => ({
-    opacity: captionWidth.value > 0 ? tabWeight(position.value, index) : 0,
+    opacity: captionWidth.value > 0 ? tabWeight(position.value, index) * pillProgress.value : 0,
     transform: [{ translateX: (1 - tabWeight(position.value, index)) * 6 }],
   }));
   return (
@@ -190,7 +204,7 @@ function TabItem({
         borderRadius: 28,
       }}
     >
-      <MainEntrance delay={380 + index * 60} duration={180} distance={6}
+      <MainEntrance delay={260 + index * 60} duration={180} distance={6}
         style={{ width: "100%", height: 48, alignItems: "center", justifyContent: "center" }}>
         <Animated.View style={iconStyle}>
           <Animated.View style={inactiveIcon}>
@@ -214,7 +228,7 @@ function TabItem({
           ]}
         >
           <Text
-            onLayout={event => { captionWidth.value = event.nativeEvent.layout.width; }}
+            onLayout={event => { captionWidth.value = event.nativeEvent.layout.width; if (captionWidth.value > 0) onCaptionReady(index); }}
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={0.8}

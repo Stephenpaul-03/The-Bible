@@ -1,3 +1,5 @@
+import { MainEntrance } from '@/components/animations/MainEntrance';
+import { useStartup } from '@/src/home/startup';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { RaisedActionButton } from '@/components/tabbar/BottomTabBar';
 import { useBible } from '@/src/bible/BibleProvider';
@@ -49,6 +51,8 @@ export function MainScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootParamList>>();
   const { preferences } = useInterfacePreferences();
   const sidebar = useTabletLandscape();
+  const { markReady } = useStartup();
+  React.useEffect(() => { if (sidebar) markReady('tabs'); }, [sidebar, markReady]);
   const insets = useSafeAreaInsets();
   const motion = useMotionEnabled();
   const [activeIndex, setActiveIndex] = React.useState(initialPageIndex);
@@ -126,7 +130,7 @@ export function MainScreen() {
           </View></Animated.View>
         </View>} title={appPages[activeIndex].title} onSettingsPress={openSettings} />
       </View>
-      <GestureDetector gesture={drag}><View style={{ flex: 1, overflow: "hidden" }} onLayout={event => setWidth(event.nativeEvent.layout.width)}>
+      <GestureDetector gesture={drag}><View style={{ flex: 1, overflow: "hidden" }} onLayout={event => { const measured = event.nativeEvent.layout.width; setWidth(measured); if (measured > 0) markReady('main'); }}>
         {width > 0 ? <Animated.View style={[{ flex: 1, width: width * appPages.length, flexDirection: "row", left: -initialPageIndex * width }, pagerStyle]}>
           {appPages.map((page, index) => (
             <View key={page.key} accessibilityElementsHidden={index !== activeIndex} aria-hidden={index !== activeIndex}
@@ -138,9 +142,9 @@ export function MainScreen() {
         </Animated.View> : null}
       </View></GestureDetector>
       {!sidebar ? <View style={{ position: "absolute", bottom: insets.bottom + 10, left: 20 + insets.left, right: 20 + insets.right, alignItems: "center" }}>
-        <View style={{ width: "100%", maxWidth: 560, backgroundColor: theme.colors.surface, padding: 6, borderRadius: 36 }}>
+        <MainEntrance delay={0} duration={260} distance={80} style={{ width: "100%", maxWidth: 560, backgroundColor: theme.colors.surface, padding: 6, borderRadius: 36 }}>
           <ExpressiveTabBar routes={appPages} position={position} driving={driving} navigationTarget={target} activeTab={activeTab} onSelect={select} onSettle={settle} reduceMotion={!motion} />
-        </View>
+        </MainEntrance>
       </View> : null}
       {resume ? <View pointerEvents="box-none" style={{ position: 'absolute', bottom: sidebar ? insets.bottom + 20 : insets.bottom + 10, left: 20 + insets.left, right: 20 + insets.right, alignItems: 'center' }}>
         <View pointerEvents="box-none" style={{ width: '100%', maxWidth: sidebar ? undefined : 560, height: sidebar ? 40 : 76 }}>

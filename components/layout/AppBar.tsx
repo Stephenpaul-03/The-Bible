@@ -1,4 +1,5 @@
 import React from 'react';
+import { useStartup } from '@/src/home/startup';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { Text, useTheme } from 'react-native-paper';
@@ -6,9 +7,11 @@ import { useMotionEnabled } from '@/components/animations/Motion';
 
 export function TypingTitle({ title }: { title: string }) {
   const motion = useMotionEnabled();
+  const { revealed } = useStartup();
   const [display, setDisplay] = React.useState('');
   const current = React.useRef('');
   React.useEffect(() => {
+    if (!revealed) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let deleting = current.current.length > 0 && current.current !== title;
     const tick = () => {
@@ -22,7 +25,7 @@ export function TypingTitle({ title }: { title: string }) {
     };
     tick();
     return () => clearTimeout(timer);
-  }, [title, motion]);
+  }, [title, motion, revealed]);
   const { colors } = useTheme();
   return <View accessible accessibilityRole="header" accessibilityLabel={title} style={styles.titleSlot}>
     <Text accessible={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.title, { color: colors.primary }]}>{display || '\u200B'}</Text>

@@ -24,6 +24,8 @@ test('the first laid-out pager shows Home before animated styles reach the nativ
     '@/components/layout/AppBar': { AppBar: marker },
     '@/components/tabbar/ExpressiveTabBar': { ExpressiveTabBar: marker },
     '@/components/tabbar/TabletNavigationRail': { TabletNavigationRail: marker },
+    '@/src/home/startup': { useStartup: () => ({ revealed:true, markReady() {} }) },
+    '@/components/animations/MainEntrance': { MainEntrance: marker },
     '@/components/animations/Motion': { useMotionEnabled: () => true },
     '@/hooks/use-tablet-landscape': { useTabletLandscape: () => false },
     '@/hooks/use-interface-preferences': { useInterfacePreferences: () => ({ preferences: { tabletNavigationSide: 'left' } }) },

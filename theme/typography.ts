@@ -1,3 +1,4 @@
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useFonts } from "expo-font";
 import type { TextStyle } from "react-native";
 import { configureFonts } from "react-native-paper";
@@ -11,6 +12,7 @@ export const fontFamilies = {
 } as const;
 
 export const appFontAssets = {
+  ...MaterialCommunityIcons.font,
   Lora: require("../assets/fonts/Lora.ttf"),
   "Figtree-400": require("../assets/fonts/Figtree-400.ttf"),
   "Figtree-600": require("../assets/fonts/Figtree-600.ttf"),

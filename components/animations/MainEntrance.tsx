@@ -1,4 +1,5 @@
 import React from "react";
+import { useStartup } from "@/src/home/startup";
 import type { StyleProp, ViewStyle } from "react-native";
 import Animated, {
   cancelAnimation,
@@ -30,6 +31,7 @@ export function MainEntrance({
   replayKey?: string;
   style?: StyleProp<ViewStyle>;
 }) {
+  const { revealed } = useStartup();
   const timeScale = React.useContext(MainEntranceTimeScale);
   const focused = useMotionFocus();
   const enabled = useMotionEnabled();
@@ -44,6 +46,7 @@ export function MainEntrance({
       lastKey.current = replayKey;
       return;
     }
+    if (!revealed) return;
     if (!focused) {
       // Changes made in Settings should already be visible when returning.
       if (entered.current) {
@@ -62,7 +65,7 @@ export function MainEntrance({
       (delay ?? Math.min(index, 6) * 45) * timeScale,
       withTiming(1, { duration: duration * timeScale, easing: Easing.out(Easing.cubic) }),
     );
-  }, [focused, enabled, index, duration, delay, replayKey, progress, timeScale]);
+  }, [revealed, focused, enabled, index, duration, delay, replayKey, progress, timeScale]);
   const entrance = useAnimatedStyle(() => ({
     opacity: progress.value,
     transform: [{ translateY: (1 - progress.value) * distance }],
