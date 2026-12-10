@@ -12,6 +12,8 @@ function label(section: string) { return /^(old testament|ot)$/i.test(section) ?
 export function BibleSectionToggle({ sections, selected, onSelect, pagePosition, sectionProgress }: { pagePosition: SharedValue<number>; sectionProgress: SharedValue<number>; sections: string[]; selected: string | null; onSelect: (section: string) => void }) {
   const theme = useTheme(), motion = useMotionEnabled();
   const [width, setWidth] = React.useState(0);
+  const [labelWidths, setLabelWidths] = React.useState<Record<string, number>>({});
+  const fittedWidth = Math.max(80, ...sections.map(section => labelWidths[section] ?? 100)) + 44 + Math.max(0, sections.length - 1) * 46 + 8;
   const index = Math.max(0, sections.indexOf(selected ?? ''));
   const progress = sectionProgress;
   const start = useSharedValue(index), dragging = useSharedValue(false);
@@ -30,7 +32,8 @@ export function BibleSectionToggle({ sections, selected, onSelect, pagePosition,
   });
   const visibility = useAnimatedStyle(() => ({ opacity: studyHeaderWeight(pagePosition.value, 2, 1) }));
   if (!sections.length) return <Animated.View style={[{ opacity: 0 }, visibility]}><Text variant="titleLarge">Bible</Text></Animated.View>;
-  return <GestureDetector gesture={pan}><Animated.View accessibilityRole="tablist" accessibilityLabel="Bible testament" onLayout={e => setWidth(e.nativeEvent.layout.width - 8)} style={[{ alignSelf: 'flex-start', width: '100%', maxWidth: sections.length > 2 ? 280 : 208, flexDirection: 'row', alignItems: 'center', padding: 4, borderRadius: 26, height: 48, backgroundColor: theme.colors.surface, overflow: 'hidden', opacity: 0 }, visibility]}>
+  return <GestureDetector gesture={pan}><Animated.View accessibilityRole="tablist" accessibilityLabel="Bible testament" onLayout={e => setWidth(e.nativeEvent.layout.width - 8)} style={[{ alignSelf: 'flex-start', width: '100%', maxWidth: fittedWidth, flexDirection: 'row', alignItems: 'center', padding: 4, borderRadius: 26, height: 48, backgroundColor: theme.colors.surface, overflow: 'hidden', opacity: 0 }, visibility]}>
+    {sections.map(section => <Text key={`measure:${section}`} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none" numberOfLines={1} onLayout={event => { const measured = event.nativeEvent.layout.width; setLabelWidths(current => current[section] === measured ? current : { ...current, [section]: measured }); }} style={{ position: 'absolute', alignSelf: 'flex-start', opacity: 0, fontFamily: 'Figtree-700' }}>{label(section)}</Text>)}
     {width > 0 ? <>
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', marginLeft: 4, top: 4, bottom: 4, borderRadius: 22, backgroundColor: theme.colors.primary }, indicator]} />
       {sections.map((section, i) => <SectionTab key={section} section={section} index={i} count={sections.length} width={width} progress={progress} pagePosition={pagePosition} selected={index === i} onPress={() => onSelect(section)} />)}
@@ -49,6 +52,6 @@ function SectionTab({ section, index, count, width, progress, pagePosition, sele
   const labelWidth = Math.max(0, expandingTabGeometry(width, count, index, index, 4, 42).width - 44);
   return <Animated.View style={[{ height: 40, marginLeft: index ? 4 : 0, overflow: 'hidden' }, style, swipe]}><Pressable accessibilityRole="tab" accessibilityLabel={section} accessibilityState={{ selected }} onPress={onPress} style={{ flex: 1, paddingLeft: 10, justifyContent: 'center' }}>
     <AnimatedIcon style={iconColor} name={/^(new testament|nt)$/i.test(section) ? 'book-open-variant' : 'book-outline'} size={22} />
-    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 38, width: labelWidth, overflow: 'hidden' }, text]}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.55} style={{ fontWeight: '700', color: theme.colors.onPrimary }}>{label(section)}</Text></Animated.View>
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 38, width: labelWidth, overflow: 'hidden' }, text]}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.55} style={{ fontFamily: 'Figtree-700', color: theme.colors.onPrimary }}>{label(section)}</Text></Animated.View>
   </Pressable></Animated.View>;
 }

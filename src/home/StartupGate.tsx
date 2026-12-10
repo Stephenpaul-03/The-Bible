@@ -3,7 +3,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useBible } from '../bible/BibleProvider';
 import { useStudy } from '../study/StudyProvider';
 import { readerData } from '../bible/readerData';
-import { recentChapters } from './model';
+import { homeReading, recentChapters } from './model';
 
 export function StartupGate({ interfaceReady, children }: { interfaceReady: boolean; children: React.ReactNode }) {
   const bible = useBible(), study = useStudy();
@@ -13,7 +13,7 @@ export function StartupGate({ interfaceReady, children }: { interfaceReady: bool
     if (!interfaceReady || !bible.ready || (!study.ready && !study.error) || started.current) return;
     started.current = true;
     const references = recentChapters(bible.personal.history, bible.translations, 3, bible.personal.defaultTranslation);
-    const resume = bible.personal.lastRead;
+    const resume = homeReading(bible.personal, bible.translations);
     if (resume && bible.translations.some(item => item.id === resume.translationId)) references.unshift(resume);
     // Failed previews retain their normal retry UI; they must not trap the splash.
     void Promise.allSettled([

@@ -8,7 +8,7 @@ import { EqualColumnGrid } from '@/components/EqualColumnGrid';
 import { EmptyState } from '@/components/EmptyStates';
 import { useBible } from '../bible/BibleProvider';
 import { readerData } from '../bible/readerData';
-import { MotionItem } from '@/components/animations/Motion';
+import { MotionEntranceScope, MotionItem } from '@/components/animations/Motion';
 import { ChapterPicker } from '../bible/ChapterPicker';
 import { FlowDisclosure } from '@/components/animations/FlowDisclosure';
 import { bookPresentation } from '../bible/bookPresentation';
@@ -23,6 +23,8 @@ export function BooksScreen({ searchOpen, active, section, onSectionsChange, has
   const [books, setBooks] = React.useState<BookSummary[]>([]);
   const [selected, setSelected] = React.useState<BookSummary | null>(null);
   const scroll = React.useRef<ScrollView>(null);
+  const [visited, setVisited] = React.useState(active);
+  React.useEffect(() => { if (active) setVisited(true); }, [active]);
   React.useEffect(() => { scroll.current?.scrollTo({ y: 0, animated: false }); }, [section]);
   const pending = React.useRef<RootParamList["Reader"] | null>(null);
   const [query, setQuery] = React.useState('');
@@ -43,10 +45,10 @@ export function BooksScreen({ searchOpen, active, section, onSectionsChange, has
     <FlowDisclosure open={searchOpen}><View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8, width: '100%', maxWidth: 760, alignSelf: 'center' }}><Searchbar accessibilityLabel="Search books" placeholder="Search Books" value={query} onChangeText={setQuery} /></View></FlowDisclosure>
     <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: filtered.length ? 'flex-start' : 'center', paddingHorizontal: 20, paddingTop: 0, paddingBottom: filtered.length ? (hasResume ? 88 : 20) : 0, gap: 12, width: '100%', maxWidth: 760, alignSelf: 'center' }}>
       {failure ? <Text accessibilityRole="alert">{failure}</Text> : null}
-      {!filtered.length ? <EmptyState icon="book-search-outline" title="No Matching Books" subtitle="Try a book name or abbreviation. Search covers every testament in this Bible." /> : <EqualColumnGrid items={filtered} columns={3} keyExtractor={book => book.id} renderItem={(book, index) => <MotionItem index={index + 1} active={active} animateLayout={false} style={{ flex: 1 }}><Pressable accessibilityRole="button" accessibilityLabel={`${book.name}, ${book.chapters.length} chapters`} onPress={() => setSelected(book)} style={{ width: '100%', minHeight: 132, padding: 10, gap: 10, borderRadius: 24, backgroundColor: theme.colors.surface, justifyContent: 'center', alignItems: 'center' }}>
+      {!filtered.length ? <EmptyState icon="book-search-outline" title="No Matching Books" subtitle="Try a book name or abbreviation. Search covers every testament in this Bible." /> : <MotionEntranceScope key={`${id}:${section}`}><EqualColumnGrid items={filtered} columns={3} keyExtractor={book => book.id} renderItem={(book, index) => <MotionItem index={index + 1} active={visited || active} animateLayout={false} style={{ flex: 1 }}><Pressable accessibilityRole="button" accessibilityLabel={`${book.name}, ${book.chapters.length} chapters`} onPress={() => setSelected(book)} style={{ width: '100%', minHeight: 132, padding: 10, gap: 10, borderRadius: 24, backgroundColor: theme.colors.surface, justifyContent: 'center', alignItems: 'center' }}>
         <Icon source={bookPresentation(book.id).icon} size={30} color={theme.colors.primary} />
         <Text variant="titleSmall" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.55} style={{ textAlign: 'center', width: '100%' }}>{book.name}</Text><Text variant="bodySmall" numberOfLines={1} adjustsFontSizeToFit style={{ color: theme.colors.onSurfaceVariant }}>{book.chapters.length} chapters</Text>
-      </Pressable></MotionItem>} />}
+      </Pressable></MotionItem>} /></MotionEntranceScope>}
     </ScrollView>
     <ChapterPicker onHidden={() => { const target = pending.current; pending.current = null; if (target) navigation.navigate("Reader", target); }} book={selected} lastRead={lastRead} onDismiss={() => setSelected(null)} onSelect={chapter => { if (!selected || !id) return; const reference = { translationId: id, bookId: selected.id, chapter }; readerData.prefetch(reference); pending.current = reference; setSelected(null); }} />
   </View>;

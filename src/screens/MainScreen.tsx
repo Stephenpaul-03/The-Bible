@@ -112,7 +112,7 @@ export function MainScreen() {
       sectionProgress.value = withTiming(sectionStart.value, { duration: motion ? 180 : 0 });
       position.value = withTiming(origin.value, { duration: motion ? 180 : 0 }, finished => { if (finished) { driving.value = false; runOnJS(settle)(origin.value); } });
     });
-  const pagerStyle = useAnimatedStyle(() => ({ transform: [{ translateX: -position.value * width }] }));
+  const pagerStyle = useAnimatedStyle(() => ({ transform: [{ translateX: (initialPageIndex - position.value) * width }] }));
   const openSettings = () => navigation.navigate("Settings");
   return <View style={{ flex: 1, flexDirection: sidebar && preferences.tabletNavigationSide === "right" ? "row-reverse" : "row", backgroundColor: theme.colors.background }}>
     {sidebar ? <TabletNavigationRail routes={appPages} activeKey={activeTab} onSelect={select} onSettings={openSettings} side={preferences.tabletNavigationSide} /> : null}
@@ -127,7 +127,7 @@ export function MainScreen() {
         </View>} title={appPages[activeIndex].title} onSettingsPress={openSettings} />
       </View>
       <GestureDetector gesture={drag}><View style={{ flex: 1, overflow: "hidden" }} onLayout={event => setWidth(event.nativeEvent.layout.width)}>
-        {width > 0 ? <Animated.View style={[{ flex: 1, width: width * appPages.length, flexDirection: "row", transform: [{ translateX: -initialPageIndex * width }] }, pagerStyle]}>
+        {width > 0 ? <Animated.View style={[{ flex: 1, width: width * appPages.length, flexDirection: "row", left: -initialPageIndex * width }, pagerStyle]}>
           {appPages.map((page, index) => (
             <View key={page.key} accessibilityElementsHidden={index !== activeIndex} aria-hidden={index !== activeIndex}
               importantForAccessibility={index === activeIndex ? "auto" : "no-hide-descendants"}

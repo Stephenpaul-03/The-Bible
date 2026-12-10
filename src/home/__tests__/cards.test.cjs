@@ -40,7 +40,7 @@ test('slow stale previews cannot replace a newer translation and failures settle
   result.retry(); assert.equal(render().data, null); h.effects();
   pending.kjv.resolve({ number: 1, verses: [] }); await flush(); assert.ok(render().get(refs[0]).content);
 });
-test('loaded recent cards use book icons, centered content, and stagger only after the dashboard is ready', () => {
+test('loaded recent cards use book icons, horizontal single-line content, and stagger only after the dashboard is ready', () => {
   const h = hookHarness(), Grid = () => null, Motion = () => null, marker = () => null;
   let ready = false;
   const ref = reference(); const preview = { name: 'Genesis', content: { number: 1, verses: [] } };
@@ -56,6 +56,7 @@ test('loaded recent cards use book icons, centered content, and stagger only aft
     '@/src/bible/readerData': { readerData: {} },
     '@/src/home/useHomePreviews': { useHomePreviews: () => ({ data: ready ? {} : null, get: () => preview, retry() {} }) },
     '@/src/study/StudyProvider': { useStudy: () => ({ ready: true, data: { items: [] } }) },
+    '@/src/study/StudyItemCard': { StudyItemCard: marker },
     '@/src/study/StudyItemEditor': { StudyItemEditor: marker },
   })('src/screens/HomeScreen.tsx');
   const render = () => h.render(() => HomeScreen({ onBrowseBible() {} }));
@@ -66,5 +67,7 @@ test('loaded recent cards use book icons, centered content, and stagger only aft
   const card = entrance.props.children; tree = card.type(card.props);
   assert.ok(find(tree, node => node.props?.source === 'leaf'));
   assert.equal(find(tree, node => node.props?.children === 'WEB'), null);
-  assert.equal(find(tree, node => node.props?.accessibilityRole === 'button').props.style.alignItems, 'center');
+  assert.equal(find(tree, node => node.props?.accessibilityRole === 'button').props.style.flexDirection, 'row');
+  assert.equal(tree.props.style.minHeight, 60);
+  assert.ok(find(tree, node => node.props?.numberOfLines === 1 && node.props.children.join('') === 'Genesis 1'));
 });

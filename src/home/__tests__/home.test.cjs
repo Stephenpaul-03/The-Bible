@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { loader } = require('../../../scripts/test-support/load-ts.cjs');
-const { recentChapters, recentStudy } = loader()('src/home/model.ts');
+const { homeReading, recentChapters, recentStudy } = loader()('src/home/model.ts');
 const entry = (bookId, at, patch = {}) => ({ translationId: 'web', bookId, chapter: 1, at, ...patch });
 test('Home shows three distinct installed chapters by actual visit date and keeps the latest offset', () => {
   const history = [entry('GEN', '2026-12-06T12:00:00Z', { offset: 10 }), entry('GEN', '2026-12-07T12:00:00Z', { offset: 250, verse: '3' }), entry('EXO', '2026-12-07T14:00:00+02:00'), entry('MAT', '2026-12-07T13:00:00Z'), entry('REV', '2026-12-08T00:00:00Z', { translationId: 'removed' }), entry('RUT', '2026-12-05T00:00:00Z')];
@@ -29,4 +29,23 @@ test('recent Study uses update time, keeps retained notes from removed Bibles an
 test('recent chapters use the selected Bible and collapse translation duplicates without reusing another version’s offset', () => {
   const result = recentChapters([entry('GEN', '2026-12-10', { translationId: 'removed', offset: 900 }), entry('GEN', '2026-12-09'), entry('JHN', '2026-12-08', { chapter: 3 })], [{ id: 'web' }, { id: 'kjv' }], 3, 'kjv');
   assert.deepEqual(result, [{ translationId: 'kjv', bookId: 'GEN', chapter: 1 }, { translationId: 'kjv', bookId: 'JHN', chapter: 3 }]);
+});
+
+test('clearing Bible Resume keeps the Home location and offset, including after a restart', () => {
+  const { clearReadingResume, restorePersonal, defaultPersonal } = loader()('src/bible/personal.ts');
+  const reference = { translationId: 'web', bookId: 'JHN', chapter: 3, offset: 246 };
+  const original = { ...defaultPersonal, lastRead: reference, history: [{ ...reference, at: '2026-12-10' }, entry('GEN', '2026-12-09')] };
+  const cleared = restorePersonal(JSON.stringify(clearReadingResume(original)));
+  assert.equal(cleared.lastRead, null);
+  assert.deepEqual(homeReading(cleared, [{ id: 'web' }]), reference);
+  assert.equal(homeReading(cleared, []), null);
+  assert.equal(homeReading(defaultPersonal, [{ id: 'web' }]), null);
+});
+test('the empty reading card has a stable daily verse from the bundled public domain Bible', () => {
+  const { encouragementForDate, encouragementVerses } = loader()('src/home/encouragement.ts');
+  const bible = require('../../../assets/bibles/web.json');
+  for (const verse of encouragementVerses) assert.ok(bible.books.some(book => book.chapters.some(chapter => chapter.verses.some(v => `${book.name} ${chapter.number}:${v.number}` === verse.reference && v.text === verse.text))));
+  const morning = encouragementForDate(new Date(2026, 11, 10, 1)), evening = encouragementForDate(new Date(2026, 11, 10, 22));
+  assert.equal(morning, evening);
+  assert.notEqual(morning, encouragementForDate(new Date(2026, 11, 11)));
 });

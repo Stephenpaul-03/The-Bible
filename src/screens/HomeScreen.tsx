@@ -12,18 +12,20 @@ import { readerData } from '@/src/bible/readerData';
 import type { Reference, Translation } from '@/src/bible/model';
 import { useStudy } from '@/src/study/StudyProvider';
 import { StudyItemEditor } from '@/src/study/StudyItemEditor';
-import { studyReference, type StudyItem } from '@/src/study/model';
+import { type StudyItem } from '@/src/study/model';
 import { useHomePreviews } from '@/src/home/useHomePreviews';
 import type { HomePreview } from '@/src/home/previews';
 import { bookPresentation } from '@/src/bible/bookPresentation';
-import { recentChapters, recentStudy } from '@/src/home/model';
+import { homeReading, recentChapters, recentStudy } from '@/src/home/model';
+import { encouragementForDate } from '@/src/home/encouragement';
+import { StudyItemCard } from '@/src/study/StudyItemCard';
 export function HomeScreen({ onBrowseBible }: { onBrowseBible: () => void }) {
   const { personal, translations, ready, error, refresh } = useBible(), study = useStudy(), theme = useTheme();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<NativeStackNavigationProp<RootParamList>>();
   const [editing, setEditing] = React.useState<StudyItem | null>(null), [failure, setFailure] = React.useState('');
   const pending = React.useRef<StudyItem | null>(null);
-  const resume = personal.lastRead && translations.some(item => item.id === personal.lastRead?.translationId) ? personal.lastRead : null;
+  const resume = homeReading(personal, translations), encouragement = encouragementForDate();
   const chapters = recentChapters(personal.history, translations, 3, personal.defaultTranslation), saved = recentStudy(study.data.items);
   const previews = useHomePreviews([...(resume ? [resume] : []), ...chapters], ready && (study.ready || !!study.error));
   const open = async (reference: Reference) => {
@@ -40,23 +42,22 @@ export function HomeScreen({ onBrowseBible }: { onBrowseBible: () => void }) {
   return <MotionEntranceScope><View style={{ flex: 1 }}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingLeft: 20 + insets.left, paddingRight: 20 + insets.right, paddingBottom: 24, gap: 22, width: '100%', maxWidth: 840, alignSelf: 'center' }}>
     {failure ? <Text accessibilityRole="alert" style={{ color: theme.colors.error }}>{failure}</Text> : null}
     {error ? <View style={{ gap: 8 }}><Text accessibilityRole="alert" style={{ color: theme.colors.error }}>{error}</Text><Button onPress={() => void refresh()}>Retry Library</Button></View> : null}
-    {!ready ? <View style={{ padding: 24, flexDirection: 'row', gap: 12, alignItems: 'center' }}><ActivityIndicator size="small" /><Text>Preparing Your Bible…</Text></View> : resume ? <MotionItem index={0} active animateLayout={false}><ReadingCard preview={previews.get(resume)!} onRetry={previews.retry} reference={resume} translation={translations.find(item => item.id === resume.translationId)!} primary onOpen={open} onBrowse={browse} /></MotionItem> : <MotionItem index={0} active animateLayout={false}><View style={{ padding: 24, gap: 16, borderRadius: 28, backgroundColor: theme.colors.surface }}><Icon source="book-open-page-variant" size={38} color={theme.colors.primary} /><Text variant="headlineMedium" style={{ fontFamily: 'Figtree-800' }}>Start Reading</Text><Text style={{ color: theme.colors.onSurfaceVariant }}>{personal.lastRead ? 'Your previous translation is no longer installed. Choose a Bible to continue reading.' : 'Open a book and begin. Your place will be saved for the next visit.'}</Text><Button mode="contained" icon="book-open-variant" contentStyle={{ minHeight: 48 }} onPress={browse}>{translations.length ? 'Browse Bible' : 'Manage Bibles'}</Button><Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>Tap a verse while reading to bookmark it, add a highlight or write a note.</Text></View></MotionItem>}
+    {!ready ? <View style={{ padding: 24, flexDirection: 'row', gap: 12, alignItems: 'center' }}><ActivityIndicator size="small" /><Text>Preparing Your Bible…</Text></View> : resume ? <MotionItem index={0} active animateLayout={false}><ReadingCard preview={previews.get(resume)!} onRetry={previews.retry} reference={resume} translation={translations.find(item => item.id === resume.translationId)!} primary onOpen={open} onBrowse={browse} /></MotionItem> : <MotionItem index={0} active animateLayout={false}><View style={{ padding: 24, gap: 16, borderRadius: 28, backgroundColor: theme.colors.surface }}><Icon source="format-quote-open" size={32} color={theme.colors.primary} /><Text variant="labelLarge" style={{ color: theme.colors.primary }}>A MOMENT IN THE WORD</Text><Text style={{ fontFamily: 'Lora', fontSize: 20, lineHeight: 30 }}>{encouragement.text}</Text><Text variant="labelMedium" style={{ color: theme.colors.onSurfaceVariant }}>{encouragement.reference} · WEB</Text><Button mode="contained" icon="book-open-variant" contentStyle={{ minHeight: 48 }} onPress={browse}>{translations.length ? 'Start Reading' : 'Add a Bible'}</Button></View></MotionItem>}
     {chapters.length ? <View style={{ gap: 12 }}><Text variant="titleLarge" accessibilityRole="header">Recent Chapters</Text><EqualColumnGrid items={chapters} columns={3} gap={10} keyExtractor={reference => JSON.stringify([reference.bookId, reference.chapter])} renderItem={(reference, index) => <MotionItem index={index + 1} animateLayout={false} style={{ flex: 1 }}><ReadingCard preview={previews.get(reference)!} onRetry={previews.retry} reference={reference} translation={translations.find(item => item.id === reference.translationId)!} onOpen={open} onBrowse={browse} /></MotionItem>} /></View> : null}
     {!study.ready && study.error ? <View><Text accessibilityRole="alert" style={{ color: theme.colors.error }}>{study.error}</Text><Button onPress={() => void study.reload()}>Retry Study</Button></View> : null}
     {saved.length ? <View style={{ gap: 12 }}><Text variant="titleLarge" accessibilityRole="header">Recent Study</Text>{saved.map((item, index) => {
       const available = translations.some(translation => translation.id === item.reference.translationId);
-      return <MotionItem key={item.id} index={chapters.length + index + 1} animateLayout={false}><Pressable accessibilityRole="button" accessibilityLabel={`${item.kind === 'note' ? 'Edit note' : 'Open saved verse'}, ${studyReference(item)}`} disabled={!available && item.kind !== 'note'} onPress={() => { if (item.kind === 'note') setEditing(item); else void open({ ...item.reference, offset: 0 }); }} style={{ padding: 20, gap: 10, borderRadius: 24, borderWidth: 1, borderColor: theme.colors.outlineVariant, backgroundColor: theme.colors.surface }}><View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><Icon source={item.kind === 'note' ? 'note-text-outline' : item.kind === 'highlight' ? 'marker' : 'bookmark-outline'} size={22} color={item.kind === 'highlight' ? item.color : theme.colors.primary} /><Text variant="titleMedium" style={{ flex: 1 }}>{studyReference(item)}</Text></View>{!available ? <Text variant="labelSmall" style={{ color: theme.colors.onSurfaceVariant }}>Passage unavailable</Text> : null}<Text numberOfLines={3}>{item.kind === 'note' ? item.note : item.text}</Text></Pressable></MotionItem>;
+      return <MotionItem key={item.id} index={chapters.length + index + 1} animateLayout={false}><StudyItemCard item={item} available={available} showTranslation={false} onEdit={setEditing} onOpen={item => void open({ ...item.reference, offset: 0 })} /></MotionItem>;
     })}</View> : null}
   </ScrollView><StudyItemEditor draft={editing} onDismiss={() => setEditing(null)} onOpenVerse={editing && translations.some(item => item.id === editing.reference.translationId) ? () => { pending.current = editing; setEditing(null); } : undefined} onHidden={() => { const item = pending.current; pending.current = null; if (item) void open({ ...item.reference, offset: 0 }); }} /></View></MotionEntranceScope>;
 }
 function ReadingCard({ reference, translation, preview: data, onRetry, primary = false, onOpen, onBrowse }: { reference: Reference; translation: Translation; preview: HomePreview; onRetry: () => void; primary?: boolean; onOpen: (reference: Reference) => Promise<void>; onBrowse: () => void }) {
   const theme = useTheme(), { chapter, bookId } = reference;
   const valid = !!data.content;
-  if (!primary) return <View style={{ flex: 1, minHeight: 140, padding: 12, gap: 8, borderRadius: 22, backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.outlineVariant }}>
-    <Pressable accessibilityRole="button" accessibilityLabel={`Read ${data.name} ${chapter}`} disabled={!valid} onPress={() => void onOpen(reference)} style={{ flex: 1, gap: 7, alignItems: 'center', justifyContent: 'center' }}>
-      <Icon source={bookPresentation(bookId).icon} size={22} color={theme.colors.primary} />
-      <Text style={{ textAlign: 'center', width: '100%' }} variant="titleSmall" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65}>{data.name}</Text>
-      <Text style={{ textAlign: 'center' }} variant="headlineSmall">{chapter}</Text>
+  if (!primary) return <View style={{ flex: 1, minHeight: 60, padding: 8, gap: 8, borderRadius: 16, backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.outlineVariant }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`Read ${data.name} ${chapter}`} disabled={!valid} onPress={() => void onOpen(reference)} style={{ flex: 1, flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+      <Icon source={bookPresentation(bookId).icon} size={18} color={theme.colors.primary} />
+      <Text style={{ flex: 1 }} variant="titleSmall" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{data.name} {chapter}</Text>
     </Pressable>
     {!valid ? <><Text variant="bodySmall" accessibilityRole="alert">{data.error ?? 'Chapter unavailable.'}</Text><Button compact onPress={onRetry}>Retry</Button></> : null}
   </View>;

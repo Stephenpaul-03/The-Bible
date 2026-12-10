@@ -43,6 +43,7 @@ function studyHarness(kind = 'bookmark') {
     '../bible/BibleProvider': { useBible: () => ({ translations: [{ id: 'web' }] }) },
     '../bible/readerData': { readerData: {} },
     '../study/StudyProvider': { useStudy: () => ({ data, ready: true }) },
+    '../study/StudyItemCard': { StudyItemCard: marker },
     '../study/StudyItemEditor': { StudyItemEditor: marker },
     '../study/StudyHeader': { studySections: [{ kind, title: 'Study', icon: 'bookmark-outline' }] },
   })('src/screens/StudyScreen.tsx');

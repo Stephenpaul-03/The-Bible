@@ -1,11 +1,9 @@
 import React from 'react';
-import { FlatList, Pressable, ScrollView, View } from 'react-native';
+import { FlatList, ScrollView, View } from 'react-native';
 import { Button, Chip, Icon, IconButton, Text, useTheme } from 'react-native-paper';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootParamList } from '@/navigation/types';
-import { OverflowMenu } from '@/components/OverflowMenu';
-import { AlertModal } from '@/components/alert/AlertModal';
 import { EmptyState } from '@/components/EmptyStates';
 import { StudyToolbar } from '../study/StudyToolbar';
 import { StaggerItem } from '@/components/animations/StaggerItem';
@@ -13,19 +11,20 @@ import { SettingsModal } from '../settings/SettingsModal';
 import { useBible } from '../bible/BibleProvider';
 import { readerData } from '../bible/readerData';
 import { useStudy } from '../study/StudyProvider';
+import { StudyItemCard } from '../study/StudyItemCard';
 import { StudyItemEditor } from '../study/StudyItemEditor';
-import { labelIcon, labelColor } from '../study/labelAppearance';
+import { labelIcon } from '../study/labelAppearance';
 import { studySections } from '../study/StudyHeader';
-import { highlightColors, selectStudy, studyReference, type StudyItem, type StudyKind, type StudySort } from '../study/model';
+import { highlightColors, selectStudy, type StudyItem, type StudyKind, type StudySort } from '../study/model';
 export function StudyScreen({ kind }: { kind: StudyKind }) {
-  const { data, ready, error: storageError, reload, remove } = useStudy(), { translations } = useBible(), theme = useTheme();
+  const { data, ready, error: storageError, reload } = useStudy(), { translations } = useBible(), theme = useTheme();
   const navigation = useNavigation<NativeStackNavigationProp<RootParamList>>();
   const [query, setQuery] = React.useState(''), [sort, setSort] = React.useState<StudySort>('newest');
   const [filters, setFilters] = React.useState(false), [collection, setCollection] = React.useState<string | null>(null), [tag, setTag] = React.useState<string | null>(null), [translation, setTranslation] = React.useState<string | null>(null), [book, setBook] = React.useState<string | null>(null);
   const [highlightColor, setHighlightColor] = React.useState<string | null>(null);
   const activeColor = kind === 'highlight' ? highlightColor : null;
-  const [editing, setEditing] = React.useState<StudyItem | null>(null), [deleting, setDeleting] = React.useState<StudyItem | null>(null);
-  const [busy, setBusy] = React.useState(false), [error, setError] = React.useState('');
+  const [editing, setEditing] = React.useState<StudyItem | null>(null);
+  const [error, setError] = React.useState('');
   const pendingVerse = React.useRef<StudyItem | null>(null);
   const selectedCollection = data.collections.some(l => l.id === collection) ? collection : null;
   const selectedTag = data.tags.some(l => l.id === tag) ? tag : null;
@@ -62,19 +61,7 @@ export function StudyScreen({ kind }: { kind: StudyKind }) {
       ListEmptyComponent={ready ? <EmptyState icon={section.icon} title={query || selectedCollection || selectedTag || translation || book || activeColor ? 'No Matching Items' : `No ${section.title} Yet`} subtitle={query || selectedCollection || selectedTag || translation || book || activeColor ? 'Try another search or clear your filters.' : `Tap a verse in the reader to ${kind === 'bookmark' ? 'bookmark it' : kind === 'highlight' ? 'highlight it' : 'add a note'}.`} /> : null}
       renderItem={({ item, index }) => {
         const available = translations.some(t => t.id === item.reference.translationId);
-        return <StaggerItem key={item.id} index={index}><View style={{ borderRadius: 22, borderWidth: 1, borderColor: theme.colors.outlineVariant, backgroundColor: theme.colors.background, overflow: 'hidden' }}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`${studyReference(item)}${item.kind === 'note' ? ', edit note' : ', open verse'}`} disabled={!available && item.kind !== 'note'} onPress={() => { if (item.kind === 'note') setEditing(item); else void open(item); }} style={{ padding: 18, gap: 10 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Icon source={section.icon} size={20} color={item.kind === 'highlight' ? item.color : theme.colors.primary} /><Text variant="titleMedium" style={{ flex: 1 }}>{studyReference(item)}</Text></View>
-            <Text numberOfLines={3} style={{ fontFamily: 'Lora', lineHeight: 24 }}>{item.text}</Text>
-            {item.kind === 'note' ? <Text numberOfLines={4}>{item.note}</Text> : null}
-            {item.collectionIds.length || item.tagIds.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{data.collections.filter(l => item.collectionIds.includes(l.id)).map(l => <View key={l.id} style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}><Icon source={labelIcon(l, 'collections')} size={14} color={labelColor(l)} /><Text variant="labelSmall">{l.name}</Text></View>)}{data.tags.filter(l => item.tagIds.includes(l.id)).map(l => <Chip key={l.id} compact icon={props => <Icon source={labelIcon(l, 'tags')} {...props} color={labelColor(l)} />} style={{ backgroundColor: `${labelColor(l)}22` }}>{l.name}</Chip>)}</View> : null}
-          </Pressable>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 18, paddingRight: 4 }}><Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>{new Date(item.createdAt).toLocaleDateString()} · {item.translation}{!available ? ' · Unavailable' : ''}</Text><OverflowMenu exitDirection="right" label={`Actions for ${studyReference(item)}`} actions={[
-            { key: 'edit', label: item.kind === 'note' ? 'Edit Note' : 'Edit Details', icon: 'pencil-outline', onPress: () => setEditing(item) },
-            { key: 'open', label: 'Open Verse', icon: 'book-open-variant', disabled: !available, onPress: () => void open(item) },
-            { key: 'delete', label: 'Delete', icon: 'delete-outline', onPress: () => { setError(''); setDeleting(item); } },
-          ]} /></View>
-        </View></StaggerItem>;
+        return <StaggerItem key={item.id} index={index}><StudyItemCard item={item} available={available} onEdit={setEditing} onOpen={item => void open(item)} /></StaggerItem>;
       }}
     />
     <SettingsModal visible={filters} title="Filter Study" onDismiss={() => setFilters(false)} headerRight={<IconButton icon="refresh" accessibilityLabel="Clear filters" onPress={() => { setCollection(null); setTag(null); setTranslation(null); setBook(null); setHighlightColor(null); }} />}>
@@ -85,10 +72,7 @@ export function StudyScreen({ kind }: { kind: StudyKind }) {
       <Text variant="titleMedium">Translation</Text><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}><FilterPill selected={!translation} onPress={() => setTranslation(null)}>All</FilterPill>{[...new Set(data.items.map(i => i.reference.translationId))].map(id => <FilterPill key={id} selected={translation === id} onPress={() => setTranslation(id)}>{data.items.find(i => i.reference.translationId === id)?.translation}</FilterPill>)}</View>
     </SettingsModal>
     <StudyItemEditor draft={editing} onDismiss={() => setEditing(null)} onOpenVerse={editing && translations.some(t => t.id === editing.reference.translationId) ? () => { pendingVerse.current = editing; setEditing(null); } : undefined} onHidden={() => { const item = pendingVerse.current; pendingVerse.current = null; if (item) void open(item); }} />
-    <AlertModal isOpen={!!deleting} title="Delete Saved Item?" message="Remove this item from Study? Scripture and your other saved items will be kept." destructive confirmMode="slide" confirmLabel="Slide to Delete" confirmDisabled={busy} onCancel={() => { if (!busy) setDeleting(null); }} onConfirm={async () => {
-      if (!deleting || busy) return false; setBusy(true); setError('');
-      try { await remove(deleting.id); setDeleting(null); return true; } catch (e) { setError(e instanceof Error ? e.message : String(e)); return false; } finally { setBusy(false); }
-    }}>{error ? <Text accessibilityRole="alert" style={{ color: theme.colors.error }}>{error}</Text> : null}</AlertModal>
+
   </View>;
 }
 
