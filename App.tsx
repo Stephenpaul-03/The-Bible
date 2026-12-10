@@ -6,7 +6,6 @@ import { BibleProvider } from "@/src/bible/BibleProvider";
 import { Platform } from "react-native";
 import { NavigationContainer } from "@react-navigation/native";
 import * as NavigationBar from "expo-navigation-bar";
-import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
@@ -22,7 +21,6 @@ import { AppNavigator } from "@/navigation/AppNavigator";
 import { getPaperTheme, getNavigationTheme } from "@/theme";
 import { useAppFonts } from "@/theme/typography";
 
-void SplashScreen.preventAutoHideAsync().catch(() => {});
 function AppContent() {
   const [fontsLoaded, fontError] = useAppFonts();
   const { mode, isHydrated: modeReady } = useThemeMode();

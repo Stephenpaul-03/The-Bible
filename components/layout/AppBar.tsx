@@ -28,7 +28,7 @@ export function TypingTitle({ title }: { title: string }) {
   }, [title, motion, revealed]);
   const { colors } = useTheme();
   return <View accessible accessibilityRole="header" accessibilityLabel={title} style={styles.titleSlot}>
-    <Text accessible={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.title, { color: colors.primary }]}>{display || '\u200B'}</Text>
+    <Text accessible={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.title, { color: colors.primary }]}>{!revealed ? title : display || '\u200B'}</Text>
   </View>;
 }
 

@@ -35,7 +35,7 @@ export function MainEntrance({
   const timeScale = React.useContext(MainEntranceTimeScale);
   const focused = useMotionFocus();
   const enabled = useMotionEnabled();
-  const progress = useSharedValue(enabled ? 0 : 1);
+  const progress = useSharedValue(enabled && revealed ? 0 : 1);
   const entered = React.useRef(false);
   const lastKey = React.useRef(replayKey);
   React.useLayoutEffect(() => {
@@ -46,7 +46,7 @@ export function MainEntrance({
       lastKey.current = replayKey;
       return;
     }
-    if (!revealed) return;
+    if (!revealed) { progress.value = 1; return; }
     if (!focused) {
       // Changes made in Settings should already be visible when returning.
       if (entered.current) {
