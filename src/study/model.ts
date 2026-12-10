@@ -68,9 +68,9 @@ export function applyStudy(data: StudyData, action: StudyAction): StudyData {
   return { ...data, items: [...data.items.filter(i => i.id !== item.id), item] };
 }
 export type StudySort = 'newest' | 'oldest' | 'biblical';
-export function selectStudy(data: StudyData, kind: StudyKind, query: string, sort: StudySort, collection?: string | null, tag?: string | null, translation?: string | null, book?: string | null) {
+export function selectStudy(data: StudyData, kind: StudyKind, query: string, sort: StudySort, collection?: string | null, tag?: string | null, translation?: string | null, book?: string | null, color?: string | null) {
   const terms = query.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
-  return data.items.filter(i => i.kind === kind && (!collection || i.collectionIds.includes(collection)) && (!tag || i.tagIds.includes(tag)) && (!translation || i.reference.translationId === translation) && (!book || i.reference.bookId === book)).filter(i => {
+  return data.items.filter(i => i.kind === kind && (!collection || i.collectionIds.includes(collection)) && (!tag || i.tagIds.includes(tag)) && (!translation || i.reference.translationId === translation) && (!book || i.reference.bookId === book) && (!color || kind !== 'highlight' || i.color === color)).filter(i => {
     const labels = [...data.collections.filter(l => i.collectionIds.includes(l.id)), ...data.tags.filter(l => i.tagIds.includes(l.id))].map(l => l.name);
     const haystack = `${i.bookName} ${i.reference.chapter}:${i.reference.verse} ${i.translation} ${i.text} ${i.note} ${labels.join(' ')}`.toLocaleLowerCase();
     return terms.every(t => haystack.includes(t));

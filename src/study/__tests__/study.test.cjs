@@ -154,3 +154,13 @@ test('Tally palette choices persist for both collections and tags, with legacy i
     assert.equal(restoreStudy(JSON.stringify({ ...emptyStudy, [group]: [{ id: 'old', name: 'Legacy', icon: 'cross', color: '#78A7CF' }] }))[group][0].icon, 'cross');
   }
 });
+
+test('highlight colour filtering combines with labels and leaves other study types unaffected', () => {
+  let data = applyStudy(emptyStudy, { type: 'label', group: 'tags', id: 'tag', name: 'Hope' });
+  data = save(data, draft({ kind: 'highlight', color: highlightColors[0], tagIds: ['tag'] }), 'gold');
+  data = save(data, draft({ kind: 'highlight', color: highlightColors[1], reference: { translationId: 'web', bookId: 'GEN', chapter: 1, verse: '2' } }), 'green');
+  assert.deepEqual(selectStudy(data, 'highlight', '', 'newest', null, 'tag', null, null, highlightColors[0]).map(item => item.id), ['gold']);
+  assert.equal(selectStudy(data, 'highlight', '', 'newest', null, 'tag', null, null, highlightColors[1]).length, 0);
+  data = save(data, draft(), 'bookmark');
+  assert.equal(selectStudy(data, 'bookmark', '', 'newest', null, null, null, null, highlightColors[1]).length, 1);
+});

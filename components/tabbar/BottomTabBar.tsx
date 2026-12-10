@@ -46,6 +46,8 @@ export type TabActionButton = {
   label: string;
   icon: (props: { color: string; size: number }) => React.ReactNode;
   onPress: () => void;
+  onLongPress?: () => void;
+  accessibilityHint?: string;
 };
 
 export type TabActionPair = {
@@ -76,12 +78,16 @@ export function RaisedActionButton({
   primaryColor,
   side,
   detached = false,
+  pagePosition,
+  pageIndex = 2,
 }: {
   action: TabActionButton;
   visible: boolean;
   primaryColor: string;
   side: "left" | "right";
   detached?: boolean;
+  pagePosition?: SharedValue<number>;
+  pageIndex?: number;
 }) {
   const actionMotion = useMotionEnabled();
   const { animStyle, slideIn, slideOut } = useFadeSlide({
@@ -93,6 +99,7 @@ export function RaisedActionButton({
 
   const isFirstRender = useRef(true);
   useEffect(() => {
+    if (pagePosition) return;
     // Skip the very first render so we don't fire slideOut on mount
     if (isFirstRender.current) {
       isFirstRender.current = false;
@@ -104,7 +111,7 @@ export function RaisedActionButton({
     } else {
       slideOut();
     }
-  }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [visible, pagePosition]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pressScale = useRef(new Animated.Value(1)).current;
 
@@ -127,19 +134,26 @@ export function RaisedActionButton({
   };
   const theme = useTheme();
   const iconOnly = !action.label;
+  const followPage = useAnimatedStyle(() => {
+    if (!pagePosition) return {};
+    const weight = tabWeight(pagePosition.value, pageIndex);
+    return { opacity: weight, transform: [{ translateX: (side === 'right' ? 80 : -80) * (1 - weight) }] };
+  });
 
   return (
-    <Animated.View
+    <Reanimated.View
       pointerEvents={visible ? "box-none" : "none"}
       style={[
         styles.actionWrapper,
         detached ? styles.actionWrapperDetached : null,
         side === "left" ? styles.actionWrapperLeft : styles.actionWrapperRight,
-        animStyle,
+        followPage,
       ]}
     >
-      <Pressable
+      <Animated.View style={pagePosition ? undefined : animStyle}><Pressable
         onPress={action.onPress}
+        onLongPress={action.onLongPress}
+        accessibilityHint={action.accessibilityHint}
         onPressIn={handlePressIn}
         onPressOut={handlePressOut}
         accessibilityRole="button"
@@ -168,8 +182,8 @@ export function RaisedActionButton({
             </Text>
           ) : null}
         </Animated.View>
-      </Pressable>
-    </Animated.View>
+      </Pressable></Animated.View>
+    </Reanimated.View>
   );
 }
 

@@ -30,7 +30,7 @@ export function BibleSectionToggle({ sections, selected, onSelect, pagePosition,
   });
   const visibility = useAnimatedStyle(() => ({ opacity: studyHeaderWeight(pagePosition.value, 2, 1) }));
   if (!sections.length) return <Animated.View style={[{ opacity: 0 }, visibility]}><Text variant="titleLarge">Bible</Text></Animated.View>;
-  return <GestureDetector gesture={pan}><Animated.View accessibilityRole="tablist" accessibilityLabel="Bible testament" onLayout={e => setWidth(e.nativeEvent.layout.width - 8)} style={[{ flexDirection: 'row', alignItems: 'center', padding: 4, borderRadius: 26, height: 48, backgroundColor: theme.colors.surface, overflow: 'hidden', opacity: 0 }, visibility]}>
+  return <GestureDetector gesture={pan}><Animated.View accessibilityRole="tablist" accessibilityLabel="Bible testament" onLayout={e => setWidth(e.nativeEvent.layout.width - 8)} style={[{ alignSelf: 'flex-start', width: '100%', maxWidth: sections.length > 2 ? 280 : 208, flexDirection: 'row', alignItems: 'center', padding: 4, borderRadius: 26, height: 48, backgroundColor: theme.colors.surface, overflow: 'hidden', opacity: 0 }, visibility]}>
     {width > 0 ? <>
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', marginLeft: 4, top: 4, bottom: 4, borderRadius: 22, backgroundColor: theme.colors.primary }, indicator]} />
       {sections.map((section, i) => <SectionTab key={section} section={section} index={i} count={sections.length} width={width} progress={progress} pagePosition={pagePosition} selected={index === i} onPress={() => onSelect(section)} />)}

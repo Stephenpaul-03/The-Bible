@@ -16,18 +16,20 @@ import { useStudy } from '../study/StudyProvider';
 import { StudyItemEditor } from '../study/StudyItemEditor';
 import { labelIcon, labelColor } from '../study/labelAppearance';
 import { studySections } from '../study/StudyHeader';
-import { selectStudy, studyReference, type StudyItem, type StudyKind, type StudySort } from '../study/model';
+import { highlightColors, selectStudy, studyReference, type StudyItem, type StudyKind, type StudySort } from '../study/model';
 export function StudyScreen({ kind }: { kind: StudyKind }) {
   const { data, ready, error: storageError, reload, remove } = useStudy(), { translations } = useBible(), theme = useTheme();
   const navigation = useNavigation<NativeStackNavigationProp<RootParamList>>();
   const [query, setQuery] = React.useState(''), [sort, setSort] = React.useState<StudySort>('newest');
   const [filters, setFilters] = React.useState(false), [collection, setCollection] = React.useState<string | null>(null), [tag, setTag] = React.useState<string | null>(null), [translation, setTranslation] = React.useState<string | null>(null), [book, setBook] = React.useState<string | null>(null);
+  const [highlightColor, setHighlightColor] = React.useState<string | null>(null);
+  const activeColor = kind === 'highlight' ? highlightColor : null;
   const [editing, setEditing] = React.useState<StudyItem | null>(null), [deleting, setDeleting] = React.useState<StudyItem | null>(null);
   const [busy, setBusy] = React.useState(false), [error, setError] = React.useState('');
   const pendingVerse = React.useRef<StudyItem | null>(null);
   const selectedCollection = data.collections.some(l => l.id === collection) ? collection : null;
   const selectedTag = data.tags.some(l => l.id === tag) ? tag : null;
-  const items = selectStudy(data, kind, query, sort, selectedCollection, selectedTag, translation, book);
+  const items = selectStudy(data, kind, query, sort, selectedCollection, selectedTag, translation, book, activeColor);
   const section = studySections.find(s => s.kind === kind)!;
   const open = async (item: StudyItem) => {
     setError('');
@@ -42,11 +44,13 @@ export function StudyScreen({ kind }: { kind: StudyKind }) {
     <StudyToolbar query={query} onQueryChange={setQuery} onFilter={() => setFilters(true)} sortActions={[
       { key: 'newest', label: 'Newest First', onPress: () => setSort('newest') }, { key: 'oldest', label: 'Oldest First', onPress: () => setSort('oldest') }, { key: 'biblical', label: 'Biblical Order', onPress: () => setSort('biblical') },
     ]} />
-    {selectedCollection || selectedTag || translation || book ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 8, flexDirection: 'row', gap: 8 }}>
-      {selectedCollection ? <Chip onClose={() => setCollection(null)}>{data.collections.find(l => l.id === selectedCollection)?.name}</Chip> : null}
-      {selectedTag ? <Chip onClose={() => setTag(null)}>{data.tags.find(l => l.id === selectedTag)?.name}</Chip> : null}
-      {book ? <Chip onClose={() => setBook(null)}>{data.items.find(i => i.reference.bookId === book)?.bookName ?? book}</Chip> : null}
-      {translation ? <Chip onClose={() => setTranslation(null)}>{data.items.find(i => i.reference.translationId === translation)?.translation ?? translation}</Chip> : null}
+    {selectedCollection || selectedTag || translation || book || activeColor || sort !== 'newest' ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 8, flexDirection: 'row', gap: 8 }}>
+      {selectedCollection ? <SelectionPill onClose={() => setCollection(null)}>{data.collections.find(l => l.id === selectedCollection)?.name}</SelectionPill> : null}
+      {selectedTag ? <SelectionPill onClose={() => setTag(null)}>{data.tags.find(l => l.id === selectedTag)?.name}</SelectionPill> : null}
+      {book ? <SelectionPill onClose={() => setBook(null)}>{data.items.find(i => i.reference.bookId === book)?.bookName ?? book}</SelectionPill> : null}
+      {translation ? <SelectionPill onClose={() => setTranslation(null)}>{data.items.find(i => i.reference.translationId === translation)?.translation ?? translation}</SelectionPill> : null}
+      {activeColor ? <SelectionPill icon={props => <Icon source="circle" {...props} color={activeColor} />} onClose={() => setHighlightColor(null)}>{highlightNames[highlightColors.indexOf(activeColor as typeof highlightColors[number])]} Highlights</SelectionPill> : null}
+      {sort !== 'newest' ? <SelectionPill icon="sort" onClose={() => setSort('newest')}>{sort === 'oldest' ? 'Oldest First' : 'Biblical Order'}</SelectionPill> : null}
     </ScrollView> : null}
     <FlatList key={kind} data={items} keyExtractor={item => item.id} keyboardShouldPersistTaps="handled" initialNumToRender={8} windowSize={7}
       contentContainerStyle={{ flexGrow: 1, justifyContent: items.length ? 'flex-start' : 'center', padding: 16, paddingTop: items.length ? 8 : 16, paddingBottom: items.length ? 24 : 16, width: '100%', maxWidth: 840, alignSelf: 'center' }}
@@ -55,7 +59,7 @@ export function StudyScreen({ kind }: { kind: StudyKind }) {
       {error || storageError ? <Text accessibilityRole="alert" style={{ color: theme.colors.error }}>{error || storageError}</Text> : null}
       {!ready ? <View><Text>{storageError ? 'Your Study data has not been changed.' : 'Opening your study…'}</Text>{storageError ? <Button onPress={() => void reload()}>Retry</Button> : null}</View> : null}
       </View>}
-      ListEmptyComponent={ready ? <EmptyState icon={section.icon} title={query || selectedCollection || selectedTag || translation || book ? 'No Matching Items' : `No ${section.title} Yet`} subtitle={query || selectedCollection || selectedTag || translation || book ? 'Try another search or clear your filters.' : `Tap a verse in the reader to ${kind === 'bookmark' ? 'bookmark it' : kind === 'highlight' ? 'highlight it' : 'add a note'}.`} /> : null}
+      ListEmptyComponent={ready ? <EmptyState icon={section.icon} title={query || selectedCollection || selectedTag || translation || book || activeColor ? 'No Matching Items' : `No ${section.title} Yet`} subtitle={query || selectedCollection || selectedTag || translation || book || activeColor ? 'Try another search or clear your filters.' : `Tap a verse in the reader to ${kind === 'bookmark' ? 'bookmark it' : kind === 'highlight' ? 'highlight it' : 'add a note'}.`} /> : null}
       renderItem={({ item, index }) => {
         const available = translations.some(t => t.id === item.reference.translationId);
         return <StaggerItem key={item.id} index={index}><View style={{ borderRadius: 22, borderWidth: 1, borderColor: theme.colors.outlineVariant, backgroundColor: theme.colors.background, overflow: 'hidden' }}>
@@ -73,7 +77,8 @@ export function StudyScreen({ kind }: { kind: StudyKind }) {
         </View></StaggerItem>;
       }}
     />
-    <SettingsModal visible={filters} title="Filter Study" onDismiss={() => setFilters(false)} headerRight={<IconButton icon="refresh" accessibilityLabel="Clear filters" onPress={() => { setCollection(null); setTag(null); setTranslation(null); setBook(null); }} />}>
+    <SettingsModal visible={filters} title="Filter Study" onDismiss={() => setFilters(false)} headerRight={<IconButton icon="refresh" accessibilityLabel="Clear filters" onPress={() => { setCollection(null); setTag(null); setTranslation(null); setBook(null); setHighlightColor(null); }} />}>
+      {kind === 'highlight' ? <><Text variant="titleMedium">Highlight Colour</Text><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}><FilterPill selected={!activeColor} onPress={() => setHighlightColor(null)}>All</FilterPill>{highlightColors.map((color, index) => <FilterPill key={color} swatch={color} selected={activeColor === color} onPress={() => setHighlightColor(color)}>{highlightNames[index]}</FilterPill>)}</View></> : null}
       <Text variant="titleMedium">Collections</Text><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}><FilterPill selected={!selectedCollection} onPress={() => setCollection(null)}>All</FilterPill>{data.collections.map(l => <FilterPill key={l.id} icon={labelIcon(l, 'collections')} selected={selectedCollection === l.id} onPress={() => setCollection(l.id)}>{l.name}</FilterPill>)}</View>
       <Text variant="titleMedium">Tags</Text><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}><FilterPill selected={!selectedTag} onPress={() => setTag(null)}>All</FilterPill>{data.tags.map(l => <FilterPill key={l.id} icon={labelIcon(l, 'tags')} selected={selectedTag === l.id} onPress={() => setTag(l.id)}>{l.name}</FilterPill>)}</View>
       <Text variant="titleMedium">Book</Text><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}><FilterPill selected={!book} onPress={() => setBook(null)}>All</FilterPill>{[...new Set(data.items.map(i => i.reference.bookId))].map(id => <FilterPill key={id} selected={book === id} onPress={() => setBook(id)}>{data.items.find(i => i.reference.bookId === id)?.bookName}</FilterPill>)}</View>
@@ -87,8 +92,14 @@ export function StudyScreen({ kind }: { kind: StudyKind }) {
   </View>;
 }
 
-function FilterPill({ selected = false, children, icon, onPress }: { selected?: boolean; children: React.ReactNode; icon?: string; onPress: () => void }) {
+const highlightNames = ['Gold', 'Green', 'Blue', 'Purple', 'Rose'];
+function FilterPill({ selected = false, children, icon, swatch, onPress }: { selected?: boolean; children: React.ReactNode; icon?: string; swatch?: string; onPress: () => void }) {
   const { colors } = useTheme();
   const foreground = selected ? colors.onPrimary : colors.onSurface;
-  return <Chip selected={selected} showSelectedCheck={false} onPress={onPress} icon={icon ? props => <Icon source={icon} {...props} color={foreground} /> : undefined} style={{ backgroundColor: selected ? colors.primary : colors.surface }} textStyle={{ color: foreground }}>{children}</Chip>;
+  return <Chip selected={selected} showSelectedCheck={false} onPress={onPress} icon={swatch ? props => <Icon source="circle" {...props} color={swatch} /> : icon ? props => <Icon source={icon} {...props} color={foreground} /> : undefined} style={{ backgroundColor: selected ? colors.primary : colors.surface }} textStyle={{ color: foreground }}>{children}</Chip>;
+}
+
+function SelectionPill({ children, onClose, icon }: { children: React.ReactNode; onClose: () => void; icon?: React.ComponentProps<typeof Chip>['icon'] }) {
+  const { colors } = useTheme();
+  return <Chip icon={icon} onClose={onClose} closeIcon={props => <Icon source="close" {...props} color={colors.onPrimary} />} style={{ backgroundColor: colors.primary }} textStyle={{ color: colors.onPrimary }} theme={{ colors: { onSurfaceVariant: colors.onPrimary } }}>{children}</Chip>;
 }

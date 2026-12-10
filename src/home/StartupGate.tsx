@@ -12,7 +12,7 @@ export function StartupGate({ interfaceReady, children }: { interfaceReady: bool
   React.useEffect(() => {
     if (!interfaceReady || !bible.ready || (!study.ready && !study.error) || started.current) return;
     started.current = true;
-    const references = recentChapters(bible.personal.history, bible.translations);
+    const references = recentChapters(bible.personal.history, bible.translations, 3, bible.personal.defaultTranslation);
     const resume = bible.personal.lastRead;
     if (resume && bible.translations.some(item => item.id === resume.translationId)) references.unshift(resume);
     // Failed previews retain their normal retry UI; they must not trap the splash.

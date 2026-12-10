@@ -1,9 +1,10 @@
 import React from 'react';
 import { Keyboard, Pressable, View } from 'react-native';
-import { Button, Icon, Text, TextInput, useTheme } from 'react-native-paper';
+import { Button, Icon, IconButton, Text, TextInput, useTheme } from 'react-native-paper';
 import { SettingsModal } from '@/src/settings/SettingsModal';
 import { useStudy } from './StudyProvider';
 import { highlightColors, studyReference, type LabelKind, type StudyDraft } from './model';
+import { AlertModal } from '@/components/alert/AlertModal';
 import { LabelPicker } from './LabelPicker';
 export function StudyItemEditor({ draft, onDismiss, onOpenVerse, onHidden }: { draft: StudyDraft | null; onDismiss: () => void; onOpenVerse?: () => void; onHidden?: () => void }) {
   const [keepContent, setKeepContent] = React.useState(false);
@@ -13,17 +14,17 @@ export function StudyItemEditor({ draft, onDismiss, onOpenVerse, onHidden }: { d
   return shown && (draft || keepContent) ? <EditorForm key={`${shown.kind}:${shown.reference.translationId}:${shown.reference.bookId}:${shown.reference.chapter}:${shown.reference.verse}:${shown.id ?? 'new'}`} draft={shown} visible={!!draft} onHidden={() => { setKeepContent(false); onHidden?.(); }} onDismiss={onDismiss} onOpenVerse={onOpenVerse} /> : null;
 }
 function EditorForm({ draft, visible, onHidden, onDismiss, onOpenVerse }: { draft: StudyDraft; visible: boolean; onHidden: () => void; onDismiss: () => void; onOpenVerse?: () => void }) {
-  const { save, ready } = useStudy(), { colors } = useTheme();
+  const { save, remove, ready } = useStudy(), { colors } = useTheme();
   const [picker, setPicker] = React.useState<LabelKind | null>(null), [pickerOpen, setPickerOpen] = React.useState(false);
   const retainedGroup = React.useRef<LabelKind>('collections'); if (picker) retainedGroup.current = picker;
   const group = picker ?? retainedGroup.current;
-  const [value, setValue] = React.useState(draft), [busy, setBusy] = React.useState(false), [error, setError] = React.useState('');
+  const [value, setValue] = React.useState(draft), [busy, setBusy] = React.useState(false), [error, setError] = React.useState(''), [confirmDelete, setConfirmDelete] = React.useState(false);
   const pick = (group: LabelKind) => { Keyboard.dismiss(); setPickerOpen(true); setPicker(group); };
   const submit = async () => {
     if (busy) return; setBusy(true); setError('');
     try { await save(value); onDismiss(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
   };
-  return <><SettingsModal keyboardAware={!pickerOpen} visible={visible} title={value.kind === 'note' ? 'Verse Note' : value.kind === 'highlight' ? 'Highlight' : 'Bookmark'} dismissable={!busy && !pickerOpen} onDismiss={onDismiss} onHidden={onHidden} headerActions={<View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+  return <><SettingsModal keyboardAware keyboardScrollEnabled={!pickerOpen} freezeLayout={pickerOpen} visible={visible} title={value.kind === 'note' ? 'Verse Note' : value.kind === 'highlight' ? 'Highlight' : 'Bookmark'} dismissable={!busy && !pickerOpen && !confirmDelete} onDismiss={onDismiss} onHidden={onHidden} headerRight={value.id ? <IconButton icon="delete-outline" iconColor={colors.error} accessibilityLabel={`Delete ${value.kind}`} disabled={busy || pickerOpen} onPress={() => { Keyboard.dismiss(); setError(''); setConfirmDelete(true); }} /> : null} headerActions={<View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
     <Button compact mode="outlined" icon="folder-outline" disabled={busy} accessibilityLabel={`Choose collections, ${value.collectionIds.length} selected`} onPress={() => pick('collections')}>Collections{value.collectionIds.length ? ` · ${value.collectionIds.length}` : ''}</Button>
     <Button compact mode="outlined" icon="tag-outline" disabled={busy} accessibilityLabel={`Choose tags, ${value.tagIds.length} selected`} onPress={() => pick('tags')}>Tags{value.tagIds.length ? ` · ${value.tagIds.length}` : ''}</Button>
   </View>}><View style={{ gap: 18 }}>
@@ -35,5 +36,12 @@ function EditorForm({ draft, visible, onHidden, onDismiss, onOpenVerse }: { draf
     {onOpenVerse ? <Button disabled={busy} icon="book-open-variant" onPress={onOpenVerse}>Open Verse</Button> : null}
   </View></SettingsModal>
   <LabelPicker group={group} visible={!!picker} selected={group === 'collections' ? value.collectionIds : value.tagIds} onChange={ids => setValue(v => group === 'collections' ? { ...v, collectionIds: ids } : { ...v, tagIds: ids })} onDismiss={() => { Keyboard.dismiss(); setPicker(null); }} onHidden={() => setPickerOpen(false)} />
+  <AlertModal zIndex={1800} isOpen={confirmDelete} title={`Delete ${value.kind === 'note' ? 'Note' : value.kind === 'highlight' ? 'Highlight' : 'Bookmark'}?`} message="Remove this saved item? Scripture and your other study items will be kept." destructive confirmMode="slide" confirmLabel="Slide to Delete" confirmDisabled={busy} onCancel={() => { if (!busy) setConfirmDelete(false); }} onConfirm={async () => {
+    if (!value.id || busy) return false;
+    setBusy(true); setError('');
+    try { await remove(value.id); setConfirmDelete(false); onDismiss(); return true; }
+    catch (e) { setError(e instanceof Error ? e.message : String(e)); return false; }
+    finally { setBusy(false); }
+  }}>{error ? <Text accessibilityRole="alert" style={{ color: colors.error }}>{error}</Text> : null}</AlertModal>
   </>;
 }

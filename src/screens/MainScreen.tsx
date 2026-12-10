@@ -31,7 +31,7 @@ import type { ExtendedMD3Theme } from "@/theme/buildPaperTheme";
 
 export function MainScreen() {
   const theme = useTheme<ExtendedMD3Theme>();
-  const { personal, translations } = useBible();
+  const { personal, translations, clearResume } = useBible();
   const [bibleSections, setBibleSections] = React.useState<string[]>([]);
   const [bibleSection, setBibleSection] = React.useState<string | null>(null);
   const selectedBibleSection = bibleSections.includes(bibleSection ?? '') ? bibleSection : bibleSections[0] ?? null;
@@ -144,7 +144,7 @@ export function MainScreen() {
       </View> : null}
       {resume ? <View pointerEvents="box-none" style={{ position: 'absolute', bottom: sidebar ? insets.bottom + 20 : insets.bottom + 10, left: 20 + insets.left, right: 20 + insets.right, alignItems: 'center' }}>
         <View pointerEvents="box-none" style={{ width: '100%', maxWidth: sidebar ? undefined : 560, height: sidebar ? 40 : 76 }}>
-          <RaisedActionButton action={{ label: `Resume · ${resumeBookName || resume.bookId} ${resume.chapter}`, icon: props => <MaterialCommunityIcons name="book-open-page-variant" {...props} />, onPress: () => { readerData.prefetch(resume); navigation.navigate('Reader', resume); } }} visible={activeTab === 'bible'} primaryColor={theme.colors.primary} side="right" detached={sidebar} />
+          <RaisedActionButton pagePosition={position} action={{ onLongPress: clearResume, accessibilityHint: 'Hold to clear Resume', label: `Resume · ${resumeBookName || resume.bookId} ${resume.chapter}`, icon: props => <MaterialCommunityIcons name="book-open-page-variant" {...props} />, onPress: () => { readerData.prefetch(resume); navigation.navigate('Reader', resume); } }} visible={activeTab === 'bible'} primaryColor={theme.colors.primary} side="right" detached={sidebar} />
         </View>
       </View> : null}
     </View>

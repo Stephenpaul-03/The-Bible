@@ -40,3 +40,6 @@ export function recordReading(data: PersonalData, reference: Reference): Persona
   const current = data.history.find(same);
   return { ...data, lastRead: reference, history: [{ ...reference, at: data.lastRead && same(data.lastRead) && current ? current.at : new Date().toISOString() }, ...data.history.filter(h => !same(h))].slice(0, 200) };
 }
+
+/** Clearing Resume leaves recent chapter history and reading preferences intact. */
+export function clearReadingResume(data: PersonalData): PersonalData { return { ...data, lastRead: null }; }

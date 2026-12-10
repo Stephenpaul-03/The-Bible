@@ -7,7 +7,7 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { ModalCloseButton } from "@/components/modal/ModalCloseButton";
 import { SettingsSheetHandle } from "@/components/modal/SheetHandle";
 
-export function SettingsModal({ visible, onDismiss, title, children, dismissable = true, zIndex, keyboardAware = false, onHidden, keyboardScroll, headerActions, headerRight, forceSheet, maxHeight = "92%" }: {
+export function SettingsModal({ visible, onDismiss, title, children, dismissable = true, zIndex, keyboardAware = false, onHidden, keyboardScroll, keyboardScrollEnabled = true, freezeLayout = false, headerActions, headerRight, forceSheet, maxHeight = "92%" }: {
   maxHeight?: ViewStyle["maxHeight"];
   visible: boolean;
   onDismiss: () => void;
@@ -17,6 +17,8 @@ export function SettingsModal({ visible, onDismiss, title, children, dismissable
   zIndex?: number;
   keyboardAware?: boolean;
   keyboardScroll?: boolean;
+  keyboardScrollEnabled?: boolean;
+  freezeLayout?: boolean;
   headerActions?: React.ReactNode;
   headerRight?: React.ReactNode;
   forceSheet?: boolean;
@@ -28,7 +30,7 @@ export function SettingsModal({ visible, onDismiss, title, children, dismissable
   const ContentScroll = scrollWithKeyboard && Platform.OS !== "web" ? KeyboardAwareScrollView : ScrollView;
   return (
     <AnimatedPaperModal visible={visible} onDismiss={onDismiss} onHidden={onHidden} presentation="sheet" forceSheet={forceSheet} dismissable={dismissable}
-      escapeEnabled={dismissable} zIndex={zIndex} keyboardAware={keyboardAware}
+      freezeLayout={freezeLayout} escapeEnabled={dismissable} zIndex={zIndex} keyboardAware={keyboardAware}
       contentContainerStyle={[styles.panel, { backgroundColor: colors.background, maxHeight }]}>
       <SettingsSheetHandle />
       <View style={styles.header}>
@@ -37,7 +39,7 @@ export function SettingsModal({ visible, onDismiss, title, children, dismissable
         {headerRight}
       </View>
       {headerActions ? <View style={{ paddingHorizontal: 20, paddingBottom: 12 }}>{headerActions}</View> : null}
-      {children ? <ContentScroll {...(scrollWithKeyboard && Platform.OS !== "web" ? { enabled: keyboardAware } : {})} style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
+      {children ? <ContentScroll {...(scrollWithKeyboard && Platform.OS !== "web" ? { enabled: keyboardAware && keyboardScrollEnabled } : {})} style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
         {children}
       </ContentScroll> : null}
     </AnimatedPaperModal>

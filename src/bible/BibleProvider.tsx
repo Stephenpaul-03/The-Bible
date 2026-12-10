@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState } from 'react-native';
 import { readerData } from './readerData';
 import { repository } from './data/store';
-import { defaultPersonal, recordReading, restorePersonal, type PersonalData, type ReaderPreferences } from './personal';
+import { defaultPersonal, clearReadingResume, recordReading, restorePersonal, type PersonalData, type ReaderPreferences } from './personal';
 import type { Reference, Translation } from './model';
 import { isBibleIcon, type BibleIcon } from './bibleIcons';
 import { createStarterInitializer } from './starter';
@@ -25,6 +25,7 @@ type Context = {
   translations: Translation[]; personal: PersonalData; ready: boolean; error: string | null;
   refresh: () => Promise<void>; select: (id: string) => void; preferences: (patch: Partial<ReaderPreferences>) => void;
   setTranslationIcon: (id: string, icon: BibleIcon) => void;
+  clearResume: () => void;
   record: (reference: Reference) => void; remove: (id: string) => Promise<void>; clearError: () => void;
 };
 const BibleContext = React.createContext<Context | null>(null);
@@ -79,6 +80,7 @@ export function BibleProvider({ children }: { children: React.ReactNode }) {
     select: id => { if (translations.some(t => t.id === id)) update({ ...current.current, defaultTranslation: id }); },
     setTranslationIcon: (id, icon) => { if (translations.some(t => t.id === id) && isBibleIcon(icon)) update({ ...current.current, translationIcons: { ...current.current.translationIcons, [id]: icon } }); },
     preferences: patch => update({ ...current.current, preferences: { ...current.current.preferences, ...patch } }),
+    clearResume: () => update(clearReadingResume(current.current)),
     record: reference => update(recordReading(current.current, reference), false),
     remove: async id => { await repository.remove(id); await refresh(); },
   };

@@ -48,6 +48,8 @@ type Props = {
   escapeEnabled?: boolean;
   dismissable?: boolean;
   keyboardAware?: boolean;
+  /** Keep a covered editor at its last measured height while a child picker owns input. */
+  freezeLayout?: boolean;
   includeBottomInset?: boolean;
   animationDuration?: number;
   dismissDuration?: number;
@@ -109,6 +111,7 @@ function AnimatedPaperModalPresentation({
   escapeEnabled = true,
   dismissable = true,
   keyboardAware = false,
+  freezeLayout = false,
   includeBottomInset = true,
   animationDuration = 280,
   dismissDuration = 220,
@@ -134,6 +137,8 @@ function AnimatedPaperModalPresentation({
   const processedVisibility = useRef<boolean | null>(null);
   const openingPending = useRef(visible);
   const measured = useRef(0);
+  const [lockedHeight, setLockedHeight] = useState<number | undefined>(undefined);
+  useEffect(() => { setLockedHeight(freezeLayout && measured.current > 0 ? measured.current : undefined); }, [freezeLayout]);
   const lastChildren = useRef(children);
   renderedRef.current = rendered;
   visibleRef.current = visible;
@@ -445,6 +450,7 @@ function AnimatedPaperModalPresentation({
                         : 0,
                 },
                 contentContainerStyle,
+                lockedHeight ? { height: lockedHeight } : undefined,
                 panelMotion,
               ]}
             >

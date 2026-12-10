@@ -42,3 +42,11 @@ test('Bible icons survive restart without losing reading data and older saves re
   assert.deepEqual(restorePersonal(JSON.stringify(legacy)).translationIcons, {});
   assert.deepEqual(restorePersonal(JSON.stringify({ ...data, translationIcons: { test: 'unknown-icon', other: 'anchor' } })).translationIcons, { other: 'anchor' });
 });
+
+test('clearing Resume survives restart without deleting recent chapters or preferences', () => {
+  const { clearReadingResume, recordReading, defaultPersonal, restorePersonal } = load('src/bible/personal.ts');
+  const before = recordReading(defaultPersonal, { translationId: 'web', bookId: 'GEN', chapter: 1, offset: 42 });
+  const cleared = clearReadingResume(before), restored = restorePersonal(JSON.stringify(cleared));
+  assert.equal(restored.lastRead, null); assert.deepEqual(restored.history, before.history); assert.deepEqual(restored.preferences, before.preferences);
+  assert.notEqual(before.lastRead, null);
+});

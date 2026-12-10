@@ -26,13 +26,13 @@ for (const group of ['collections', 'tags']) test(`${group}: the Tally editor sa
   assert.deepEqual(saved, [[group, 'Hope', undefined, { icon: 'hands-pray', color: '#3B82F6' }]]);
   assert.equal(dismissed, 1);
 });
-test('Study filters apply immediately, stay open, and reset together from the header', () => {
+function studyHarness(kind = 'bookmark') {
   const h = hookHarness(), Toolbar = () => null, Modal = () => null, List = () => null;
-  const data = { version: 1, collections: [{ id: 'peace', name: 'Peace' }], tags: [], items: [1, 2].map((n) => ({ id: String(n), kind: 'bookmark', reference: { translationId: 'web', bookId: 'JHN', chapter: 1, verse: String(n) }, collectionIds: n === 1 ? ['peace'] : [], tagIds: [], text: 'Faith', note: '', translation: 'WEB', bookName: 'John', bookOrder: 42, createdAt: '2026-12-10T00:00:00Z', updatedAt: '2026-12-10T00:00:00Z' })) };
+  const data = { version: 1, collections: [{ id: 'peace', name: 'Peace' }], tags: [], items: [1, 2].map((n) => ({ id: String(n), kind, color: n === 1 ? '#E9BD58' : '#84BFA1', reference: { translationId: 'web', bookId: 'JHN', chapter: 1, verse: String(n) }, collectionIds: n === 1 ? ['peace'] : [], tagIds: [], text: 'Faith', note: '', translation: 'WEB', bookName: 'John', bookOrder: 42, createdAt: '2026-12-10T00:00:00Z', updatedAt: '2026-12-10T00:00:00Z' })) };
   const { StudyScreen } = loader({
     react: h.hooks,
     'react-native': { View: marker, Pressable: marker, ScrollView: marker, FlatList: List },
-    'react-native-paper': { Text: marker, Icon: marker, IconButton: marker, Chip: marker, Button: marker, useTheme: () => ({ colors: {} }) },
+    'react-native-paper': { Text: marker, Icon: marker, IconButton: marker, Chip: marker, Button: marker, useTheme: () => ({ colors: { primary: '#006B5B', onPrimary: '#FFFFFF' } }) },
     '@react-navigation/native': { useNavigation: () => ({}) },
     '@/components/OverflowMenu': { OverflowMenu: marker },
     '@/components/alert/AlertModal': { AlertModal: marker },
@@ -44,9 +44,12 @@ test('Study filters apply immediately, stay open, and reset together from the he
     '../bible/readerData': { readerData: {} },
     '../study/StudyProvider': { useStudy: () => ({ data, ready: true }) },
     '../study/StudyItemEditor': { StudyItemEditor: marker },
-    '../study/StudyHeader': { studySections: [{ kind: 'bookmark', title: 'Bookmarks', icon: 'bookmark-outline' }] },
+    '../study/StudyHeader': { studySections: [{ kind, title: 'Study', icon: 'bookmark-outline' }] },
   })('src/screens/StudyScreen.tsx');
-  const render = () => h.render(() => StudyScreen({ kind: 'bookmark' }));
+  return { render: () => h.render(() => StudyScreen({ kind })), Toolbar, Modal, List };
+}
+test('Study filters apply immediately, stay open, and reset together from the header', () => {
+  const { render, Toolbar, Modal, List } = studyHarness();
   find(render(), node => node.type === Toolbar).props.onFilter();
   let tree = render(), modal = find(tree, node => node.type === Modal);
   find(modal, node => node.type?.name === 'FilterPill' && node.props.children === 'Peace').props.onPress();
@@ -57,4 +60,21 @@ test('Study filters apply immediately, stay open, and reset together from the he
   tree = render();
   assert.equal(find(tree, node => node.type === Modal).props.visible, true);
   assert.equal(find(tree, node => node.type === List).props.data.length, 2);
+});
+
+test('highlight colour and non-default sort pills share the horizontal primary-coloured row and reset independently', () => {
+  const { render, Toolbar, Modal, List } = studyHarness('highlight');
+  find(render(), node => node.type === Toolbar).props.sortActions.find(action => action.key === 'oldest').onPress();
+  find(render(), node => node.type === Toolbar).props.onFilter();
+  let tree = render();
+  find(find(tree, node => node.type === Modal), node => node.type?.name === 'FilterPill' && node.props.children === 'Gold').props.onPress();
+  tree = render(); assert.equal(find(tree, node => node.type === List).props.data.length, 1);
+  const row = find(tree, node => node.props?.horizontal === true);
+  const sort = find(row, node => node.type?.name === 'SelectionPill' && node.props.children === 'Oldest First');
+  const colour = find(row, node => node.type?.name === 'SelectionPill' && Array.isArray(node.props.children) && node.props.children.includes(' Highlights'));
+  assert.ok(sort); assert.ok(colour);
+  assert.equal(sort.type(sort.props).props.style.backgroundColor, '#006B5B');
+  colour.props.onClose(); tree = render(); assert.equal(find(tree, node => node.type === List).props.data.length, 2);
+  assert.ok(find(tree, node => node.props?.children === 'Oldest First'));
+  sort.props.onClose(); assert.equal(find(render(), node => node.props?.children === 'Oldest First'), null);
 });
