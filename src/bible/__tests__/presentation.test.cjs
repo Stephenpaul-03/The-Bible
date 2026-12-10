@@ -20,8 +20,9 @@ test('Bible icon choices use glyphs actually shipped with the application', () =
   for (const { icon } of bibleIconChoices) assert.ok(Object.hasOwn(glyphs, icon), icon);
 });
 test('all reader font choices survive restart and unknown values fall back safely', () => {
-  for (const font of ['serif', 'sans', 'system', 'classic', 'mono']) {
+  for (const font of ['serif', 'system', 'classic', 'mono']) {
     assert.equal(restorePersonal(JSON.stringify({ ...defaultPersonal, preferences: { ...defaultPersonal.preferences, font } })).preferences.font, font);
   }
+  assert.equal(restorePersonal(JSON.stringify({ ...defaultPersonal, preferences: { font: 'sans' } })).preferences.font, 'system');
   assert.equal(restorePersonal(JSON.stringify({ ...defaultPersonal, preferences: { font: 'missing' } })).preferences.font, 'serif');
 });

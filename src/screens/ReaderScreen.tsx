@@ -6,7 +6,7 @@ import { StudyItemEditor } from '@/src/study/StudyItemEditor';
 import { highlightColors, sameVerse, type StudyDraft, type StudyKind } from '@/src/study/model';
 import { OverflowMenu } from '@/components/OverflowMenu';
 import { ScrollView, View, useWindowDimensions, useColorScheme, Share, type GestureResponderEvent } from 'react-native';
-import { Button, Chip, IconButton, Text } from 'react-native-paper';
+import { Button, Chip, IconButton, Text, useTheme, type MD3Theme } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useIsFocused } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -29,6 +29,7 @@ import type { ReaderPreferences } from '../bible/personal';
 export function ReaderScreen({ route, navigation }: NativeStackScreenProps<RootParamList, 'Reader'>) {
   const insets = useSafeAreaInsets(), focused = useIsFocused();
   const systemScheme = useColorScheme();
+  const baseTheme = useTheme();
   const { width } = useWindowDimensions();
   const { translations, personal, record, select } = useBible();
   const p = personal.preferences;
@@ -57,6 +58,7 @@ export function ReaderScreen({ route, navigation }: NativeStackScreenProps<RootP
   const dark = p.theme === 'system' ? systemScheme === 'dark' : p.theme === 'dark';
   const bg = p.theme === 'sepia' ? '#F3EBDD' : dark ? '#171717' : '#FAFAF8';
   const fg = p.theme === 'sepia' ? '#443A2C' : dark ? '#EAEAEA' : '#222222';
+  const menuTheme: MD3Theme = { ...baseTheme, dark, colors: { ...baseTheme.colors, background: bg, surface: bg, surfaceVariant: p.theme === 'sepia' ? '#E7DCC9' : dark ? '#303030' : '#ECECEA', onSurface: fg, onSurfaceVariant: fg, outlineVariant: dark ? '#626262' : p.theme === 'sepia' ? '#B5A58D' : '#B8B8B5', elevation: { ...baseTheme.colors.elevation, level3: bg } } };
   useReaderDevice(focused && p.keepAwake, focused ? p.brightness : null, setError);
   React.useEffect(() => {
     let alive = true; setError(null);
@@ -107,7 +109,7 @@ export function ReaderScreen({ route, navigation }: NativeStackScreenProps<RootP
       }} contentContainerStyle={{ paddingHorizontal: width < 380 ? 16 : 24, paddingTop: 8, width: '100%', maxWidth: 760, alignSelf: 'center', paddingBottom: 48 }}>
         <Text accessibilityRole="header" style={{ fontFamily: 'Lora', fontSize: 30, color: fg, textAlign: 'center', marginTop: 8, marginBottom: 36 }}>{book?.name} {chapter}</Text>
         <View onLayout={e => { scriptureTop.current = e.nativeEvent.layout.y; restoreOffset(); }}>
-          <Scripture key={`${translationId}:${bookId}:${chapter}`} chapter={content} preferences={p} color={fg} reference={reference} bookName={book?.name ?? bookId} bookOrder={Math.max(0, books.findIndex(b => b.id === bookId))} translation={translation?.abbreviation ?? translationId} onTargetLayout={y => { targetTop.current = y; restoreOffset(); }} />
+          <Scripture menuTheme={menuTheme} key={`${translationId}:${bookId}:${chapter}`} chapter={content} preferences={p} color={fg} reference={reference} bookName={book?.name ?? bookId} bookOrder={Math.max(0, books.findIndex(b => b.id === bookId))} translation={translation?.abbreviation ?? translationId} onTargetLayout={y => { targetTop.current = y; restoreOffset(); }} />
         </View>
       </ScrollView>
     </GestureDetector>}
@@ -119,7 +121,7 @@ export function ReaderScreen({ route, navigation }: NativeStackScreenProps<RootP
     <TranslationPicker visible={switching} selected={translationId} onDismiss={() => setSwitching(false)} onSelect={id => void switchTranslation(id)} />
   </View>;
 }
-function Scripture({ chapter, preferences: p, color, reference, bookName, bookOrder, translation, onTargetLayout }: { chapter: Chapter; preferences: ReaderPreferences; color: string; reference: Reference; bookName: string; bookOrder: number; translation: string; onTargetLayout: (y: number) => void }) {
+function Scripture({ menuTheme, chapter, preferences: p, color, reference, bookName, bookOrder, translation, onTargetLayout }: { menuTheme: MD3Theme; chapter: Chapter; preferences: ReaderPreferences; color: string; reference: Reference; bookName: string; bookOrder: number; translation: string; onTargetLayout: (y: number) => void }) {
   const { data, save, ready } = useStudy();
   const [editing, setEditing] = React.useState<StudyDraft | null>(null);
   const chapterItems = data.items.filter(i => i.reference.translationId === reference.translationId && i.reference.bookId === reference.bookId && i.reference.chapter === reference.chapter);
@@ -156,7 +158,7 @@ function Scripture({ chapter, preferences: p, color, reference, bookName, bookOr
       {chapterItems.some(item => item.kind !== 'highlight' && group.some(v => v.number === item.reference.verse)) ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{chapterItems.filter(item => item.kind !== 'highlight' && group.some(v => v.number === item.reference.verse)).map(item => <Chip key={item.id} icon={item.kind === 'note' ? 'note-text-outline' : 'bookmark-outline'} onPress={() => setEditing(item)}>{item.kind === 'note' ? 'Note' : 'Bookmark'} · {item.reference.verse}</Chip>)}</View> : null}
       {group.flatMap(v => v.annotations?.map((a, j) => <Text selectable key={`${v.number}:${j}`} style={{ color, opacity: 0.8, fontSize: p.size * 0.75, lineHeight: p.size * 1.2 }}>{v.number} · {a.kind === 'footnote' ? 'Note' : 'Cross-reference'}: {a.text}</Text>) ?? [])}
     </View></StaggerItem>)}
-    <OverflowMenu itemBorderWidth={2} align="left" externalAnchor={anchor} onDismiss={closeSelection} actions={[
+    <OverflowMenu blockOutsidePress menuWidth={200} theme={menuTheme} itemBorderWidth={2} align="left" externalAnchor={anchor} onDismiss={closeSelection} actions={[
       { key: 'copy', label: 'Copy', icon: 'content-copy', onPress: () => { void Clipboard.setStringAsync(verseText).then(() => toast.success('Verse copied.'), () => toast.error('Could not copy this verse.')); } },
       { key: 'highlight', label: existing('highlight') ? 'Edit Highlight' : 'Highlight', icon: 'marker', disabled: !ready, onPress: () => edit('highlight') },
       { key: 'bookmark', label: existing('bookmark') ? 'Edit Bookmark' : 'Bookmark', icon: 'bookmark-outline', disabled: !ready, onPress: () => void bookmark() },

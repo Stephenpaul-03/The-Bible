@@ -53,7 +53,6 @@ export function applyStudy(data: StudyData, action: StudyAction): StudyData {
     if (action.appearance?.icon !== undefined && !isLabelIcon(action.appearance.icon)) throw new Error('Choose a valid icon.');
     if (action.appearance?.color !== undefined && !isLabelColor(action.appearance.color)) throw new Error('Choose a valid colour.');
     const label: StudyLabel = { ...previous, id: action.id, name, ...action.appearance };
-    if (action.group === 'collections') delete label.color;
     return { ...data, [action.group]: [...data[action.group].filter(l => l.id !== action.id), label] };
   }
   if (action.type === 'deleteLabel') {

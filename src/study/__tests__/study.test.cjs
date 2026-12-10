@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { loader } = require('../../../scripts/test-support/load-ts.cjs');
 const load = loader();
-const { applyStudy, restoreStudy, selectStudy, highlightColors, sameVerse } = load('src/study/model.ts');
+const { emptyStudy, applyStudy, restoreStudy, selectStudy, highlightColors, sameVerse } = load('src/study/model.ts');
 const { createStudyStorage } = load('src/study/storage.ts');
 const now = '2026-12-04T12:00:00Z';
 function draft(patch = {}) { return { kind: 'bookmark', reference: { translationId: 'web', bookId: 'GEN', chapter: 1, verse: '1' }, bookName: 'Genesis', bookOrder: 0, translation: 'WEB', text: 'In the beginning', note: '', color: highlightColors[0], collectionIds: [], tagIds: [], ...patch }; }
@@ -139,4 +139,18 @@ test('invalid label appearance falls back on restore, and malformed edits never 
   assert.throws(() => applyStudy(data, { type: 'label', group: 'tags', id: 't', name: 'Changed', appearance: { color: 'bad' } }), /colour/);
   assert.throws(() => applyStudy(data, { type: 'label', group: 'tags', id: 't', name: 'Changed', appearance: { icon: 'bad' } }), /icon/);
   assert.equal(JSON.stringify(data), snapshot);
+});
+
+test('Tally palette choices persist for both collections and tags, with legacy icons preserved', () => {
+  const { labelIcons, labelColors } = load('src/study/labelAppearance.ts');
+  const glyphs = require('@expo/vector-icons/build/vendor/react-native-vector-icons/glyphmaps/MaterialCommunityIcons.json');
+  assert.ok(labelIcons.length > 150); assert.equal(labelColors.length, 26);
+  for (const icon of labelIcons) assert.ok(Object.hasOwn(glyphs, icon), icon);
+  for (const group of ['collections', 'tags']) {
+    let data = applyStudy(emptyStudy, { type: 'label', group, id: 'one', name: 'Hope', appearance: { icon: 'hands-pray', color: labelColors[10] } });
+    data = restoreStudy(JSON.stringify(data));
+    assert.equal(data[group][0].icon, 'hands-pray');
+    assert.equal(data[group][0].color, labelColors[10]);
+    assert.equal(restoreStudy(JSON.stringify({ ...emptyStudy, [group]: [{ id: 'old', name: 'Legacy', icon: 'cross', color: '#78A7CF' }] }))[group][0].icon, 'cross');
+  }
 });

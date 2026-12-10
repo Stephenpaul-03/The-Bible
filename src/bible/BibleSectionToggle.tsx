@@ -1,11 +1,13 @@
 import React from 'react';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Pressable } from 'react-native';
-import { Icon, Text, useTheme } from 'react-native-paper';
+import { Text, useTheme } from 'react-native-paper';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { cancelAnimation, runOnJS, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { cancelAnimation, interpolateColor, runOnJS, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useMotionEnabled } from '@/components/animations/Motion';
 import { studyHeaderWeight } from '@/src/study/headerMotion';
 import { expandingTabGeometry, expandingTabWeight } from '@/components/expandingTabGeometry';
+const AnimatedIcon = Animated.createAnimatedComponent(MaterialCommunityIcons);
 function label(section: string) { return /^(old testament|ot)$/i.test(section) ? 'Old Testament' : /^(new testament|nt)$/i.test(section) ? 'New Testament' : section; }
 export function BibleSectionToggle({ sections, selected, onSelect, pagePosition, sectionProgress }: { pagePosition: SharedValue<number>; sectionProgress: SharedValue<number>; sections: string[]; selected: string | null; onSelect: (section: string) => void }) {
   const theme = useTheme(), motion = useMotionEnabled();
@@ -42,10 +44,11 @@ function SectionTab({ section, index, count, width, progress, pagePosition, sele
     const weight = studyHeaderWeight(pagePosition.value, 2, index);
     return { opacity: weight, transform: [{ translateY: motion ? -8 * (1 - weight) : 0 }] };
   });
+  const iconColor = useAnimatedStyle(() => ({ color: interpolateColor(expandingTabWeight(progress.value, index), [0, 1], [theme.colors.onSurfaceVariant, theme.colors.onPrimary]) }));
   const text = useAnimatedStyle(() => ({ opacity: expandingTabWeight(progress.value, index) }));
   const labelWidth = Math.max(0, expandingTabGeometry(width, count, index, index, 4, 42).width - 44);
   return <Animated.View style={[{ height: 40, marginLeft: index ? 4 : 0, overflow: 'hidden' }, style, swipe]}><Pressable accessibilityRole="tab" accessibilityLabel={section} accessibilityState={{ selected }} onPress={onPress} style={{ flex: 1, paddingLeft: 10, justifyContent: 'center' }}>
-    <Icon source={/^(new testament|nt)$/i.test(section) ? 'book-open-variant' : 'book-outline'} size={22} color={selected ? theme.colors.onPrimary : theme.colors.onSurfaceVariant} />
+    <AnimatedIcon style={iconColor} name={/^(new testament|nt)$/i.test(section) ? 'book-open-variant' : 'book-outline'} size={22} />
     <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 38, width: labelWidth, overflow: 'hidden' }, text]}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.55} style={{ fontWeight: '700', color: theme.colors.onPrimary }}>{label(section)}</Text></Animated.View>
   </Pressable></Animated.View>;
 }
