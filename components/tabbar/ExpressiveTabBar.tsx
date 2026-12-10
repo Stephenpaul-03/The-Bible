@@ -53,9 +53,10 @@ export function ExpressiveTabBar({
   const [captions, setCaptions] = React.useState<Record<number, boolean>>({});
   const captionReady = React.useCallback((index: number) => setCaptions(current => current[index] ? current : { ...current, [index]: true }), []);
   React.useEffect(() => { if (width > 0 && routes.every((_, index) => captions[index])) markReady('tabs'); }, [width, routes, captions, markReady]);
-  const pillProgress = useSharedValue(1);
+  const pillProgress = useSharedValue(0);
   React.useEffect(() => {
-    if (!revealed || reduceMotion) { pillProgress.value = 1; return; }
+    if (!revealed) return;
+    if (reduceMotion) { pillProgress.value = 1; return; }
     pillProgress.value = 0;
     pillProgress.value = withDelay(620, withTiming(1, { duration: 180 }));
   }, [revealed, reduceMotion, pillProgress]);

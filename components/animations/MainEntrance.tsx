@@ -22,6 +22,7 @@ export function MainEntrance({
   delay,
   replayKey,
   style,
+  phase = "shell",
 }: {
   children: React.ReactNode;
   index?: number;
@@ -30,12 +31,14 @@ export function MainEntrance({
   delay?: number;
   replayKey?: string;
   style?: StyleProp<ViewStyle>;
+  phase?: "shell" | "home";
 }) {
-  const { revealed } = useStartup();
+  const startup = useStartup();
+  const ready = phase === "home" ? startup.contentReady : startup.revealed;
   const timeScale = React.useContext(MainEntranceTimeScale);
   const focused = useMotionFocus();
   const enabled = useMotionEnabled();
-  const progress = useSharedValue(enabled && revealed ? 0 : 1);
+  const progress = useSharedValue(enabled ? 0 : 1);
   const entered = React.useRef(false);
   const lastKey = React.useRef(replayKey);
   React.useLayoutEffect(() => {
@@ -46,7 +49,7 @@ export function MainEntrance({
       lastKey.current = replayKey;
       return;
     }
-    if (!revealed) { progress.value = 1; return; }
+    if (!ready) return;
     if (!focused) {
       // Changes made in Settings should already be visible when returning.
       if (entered.current) {
@@ -65,7 +68,7 @@ export function MainEntrance({
       (delay ?? Math.min(index, 6) * 45) * timeScale,
       withTiming(1, { duration: duration * timeScale, easing: Easing.out(Easing.cubic) }),
     );
-  }, [revealed, focused, enabled, index, duration, delay, replayKey, progress, timeScale]);
+  }, [ready, focused, enabled, index, duration, delay, replayKey, progress, timeScale]);
   const entrance = useAnimatedStyle(() => ({
     opacity: progress.value,
     transform: [{ translateY: (1 - progress.value) * distance }],

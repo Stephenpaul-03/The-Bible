@@ -52,3 +52,13 @@ test('the empty reading card has a stable daily verse from the bundled public do
   assert.equal(morning, evening);
   assert.notEqual(morning, encouragementForDate(new Date(2026, 11, 11)));
 });
+
+test('Home previews survive restart as bounded two-verse snapshots and clearing Resume keeps them for recents',()=>{
+  const {compactHomePreviews}=loader()('src/home/previews.ts');
+  const {defaultPersonal,restorePersonal,clearReadingResume}=loader()('src/bible/personal.ts');
+  const raw=Object.fromEntries(Array.from({length:12},(_,i)=>[String(i),{name:'John',content:{number:i+1,verses:Array.from({length:40},(_,n)=>({number:String(n+1),text:'Words'}))}}]));
+  const compact=compactHomePreviews(raw);assert.equal(Object.keys(compact).length,8);assert.equal(compact['11'].content.verses.length,2);
+  const restored=restorePersonal(JSON.stringify({...defaultPersonal,homePreviews:compact}));
+  assert.deepEqual(clearReadingResume(restored).homePreviews,compact);
+  assert.deepEqual(compactHomePreviews({broken:{name:'bad',content:{number:1,verses:[null]}}}),{});
+});

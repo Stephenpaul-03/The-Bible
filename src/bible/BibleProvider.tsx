@@ -1,4 +1,5 @@
 import React from 'react';
+import { compactHomePreviews, previewKey, type HomePreview } from '../home/previews';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState } from 'react-native';
 import { readerData } from './readerData';
@@ -26,6 +27,7 @@ type Context = {
   refresh: () => Promise<void>; select: (id: string) => void; preferences: (patch: Partial<ReaderPreferences>) => void;
   setTranslationIcon: (id: string, icon: BibleIcon) => void;
   clearResume: () => void;
+  cacheHomePreviews: (previews: Record<string, HomePreview>) => void;
   record: (reference: Reference) => void; remove: (id: string) => Promise<void>; clearError: () => void;
 };
 const BibleContext = React.createContext<Context | null>(null);
@@ -55,7 +57,11 @@ export function BibleProvider({ children }: { children: React.ReactNode }) {
   const refresh = React.useCallback(async () => {
     readerData.clear();
     const installed = await repository.list(); setTranslations(installed);
-    if (!installed.some(t => t.id === current.current.defaultTranslation)) update({ ...current.current, defaultTranslation: installed[0]?.id ?? null });
+    const defaultTranslation = installed.some(t => t.id === current.current.defaultTranslation) ? current.current.defaultTranslation : installed[0]?.id ?? null;
+    const homePreviews = Object.fromEntries(Object.entries(current.current.homePreviews ?? {}).filter(([key]) => {
+      try { return installed.some(translation => translation.id === JSON.parse(key)[0]); } catch { return false; }
+    }));
+    if (defaultTranslation !== current.current.defaultTranslation || Object.keys(homePreviews).length !== Object.keys(current.current.homePreviews ?? {}).length) update({ ...current.current, defaultTranslation, homePreviews });
   }, [update]);
   React.useEffect(() => {
     let alive = true;
@@ -81,7 +87,13 @@ export function BibleProvider({ children }: { children: React.ReactNode }) {
     setTranslationIcon: (id, icon) => { if (translations.some(t => t.id === id) && isBibleIcon(icon)) update({ ...current.current, translationIcons: { ...current.current.translationIcons, [id]: icon } }); },
     preferences: patch => update({ ...current.current, preferences: { ...current.current.preferences, ...patch } }),
     clearResume: () => update(clearReadingResume(current.current)),
-    record: reference => update(recordReading(current.current, reference), false),
+    cacheHomePreviews: previews => update({ ...current.current, homePreviews: compactHomePreviews({ ...current.current.homePreviews, ...previews }) }),
+    record: reference => {
+      const next = recordReading(current.current, reference), content = readerData.peekChapter(reference);
+      const name = readerData.peekBooks(reference.translationId)?.find(book => book.id === reference.bookId)?.name;
+      if (content && name) next.homePreviews = compactHomePreviews({ ...next.homePreviews, [previewKey(reference)]: { name, content } });
+      update(next, false);
+    },
     remove: async id => { await repository.remove(id); await refresh(); },
   };
   return <BibleContext.Provider value={value}>{children}</BibleContext.Provider>;

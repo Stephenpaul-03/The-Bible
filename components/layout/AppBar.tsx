@@ -1,4 +1,5 @@
 import React from 'react';
+import { MainEntrance } from '@/components/animations/MainEntrance';
 import { useStartup } from '@/src/home/startup';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
@@ -28,7 +29,7 @@ export function TypingTitle({ title }: { title: string }) {
   }, [title, motion, revealed]);
   const { colors } = useTheme();
   return <View accessible accessibilityRole="header" accessibilityLabel={title} style={styles.titleSlot}>
-    <Text accessible={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.title, { color: colors.primary }]}>{!revealed ? title : display || '\u200B'}</Text>
+    <Text accessible={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.title, { color: colors.primary }]}>{display || '\u200B'}</Text>
   </View>;
 }
 
@@ -43,9 +44,9 @@ export function AppBar({ title, onSettingsPress, right, titleContent }: {
     <View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>{titleContent ?? <TypingTitle title={title} />}</View>
     <View style={[styles.actions, { alignSelf: 'center' }]}>
       {right}
-      <Pressable onPress={onSettingsPress} accessibilityRole="button" accessibilityLabel="Open settings" hitSlop={4} style={({ pressed }) => [styles.settings, pressed && { opacity: 0.6 }]}>
+      <MainEntrance delay={200} distance={6} duration={220}><Pressable onPress={onSettingsPress} accessibilityRole="button" accessibilityLabel="Open settings" hitSlop={4} style={({ pressed }) => [styles.settings, pressed && { opacity: 0.6 }]}>
         <Icon name="cog-outline" size={24} color={colors.onSurface} />
-      </Pressable>
+      </Pressable></MainEntrance>
     </View>
   </View>;
 }

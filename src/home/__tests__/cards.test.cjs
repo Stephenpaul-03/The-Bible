@@ -53,21 +53,28 @@ test('loaded recent cards use book icons, horizontal single-line content, and st
     'react-native-safe-area-context': { useSafeAreaInsets: () => ({ left: 0, right: 0 }) },
     '@react-navigation/native': { useNavigation: () => ({}) },
     '@/components/EqualColumnGrid': { EqualColumnGrid: Grid },
-    '@/src/home/startup': { useStartup: () => ({ revealed:true, markReady() {} }) },
+    '@/src/home/startup': { useStartup: () => ({ revealed:true, contentReady:true, markReady() {} }) },
     '@/components/animations/MainEntrance': { MainEntrance: Motion },
     '@/components/animations/Motion': { MotionEntranceScope: marker, MotionItem: Motion },
     '@/src/bible/BibleProvider': { useBible: () => ({ personal, translations: [{ id: 'web', abbreviation: 'WEB', language: 'en' }], ready: true }) },
     '@/src/bible/readerData': { readerData: {} },
     '@/src/home/useHomePreviews': { useHomePreviews: () => ({ data: ready ? {} : null, get: () => preview, retry() {} }) },
-    '@/src/study/StudyProvider': { useStudy: () => ({ ready: true, data: { items: [] } }) },
+    '@/src/study/StudyProvider': { useStudy: () => ({ ready: true, data: { items: Array.from({length:3},(_,i)=>({id:String(i),kind:'bookmark',reference:ref,updatedAt:`2026-12-${10-i}`})) } }) },
     '@/src/study/StudyItemCard': { StudyItemCard: marker },
     '@/src/study/StudyItemEditor': { StudyItemEditor: marker },
   })('src/screens/HomeScreen.tsx');
   const render = () => h.render(() => HomeScreen({ onBrowseBible() {} }));
   assert.equal(find(render(), node => node.type === Motion), null);
+  assert.equal(find(render(), node => node.props?.accessibilityLabel === 'Preparing Home content'), null);
   ready = true; let tree = render();
   const grid = find(tree, node => node.type === Grid); assert.equal(grid.props.columns, 3);
-  const entrance = grid.props.renderItem(ref, 1); assert.equal(entrance.props.delay, 600); assert.equal(entrance.props.initiallyVisible, undefined);
+  const primary=find(tree,node=>node.type===Motion && node.props.children?.props.primary);
+  const chapterHeading=find(tree,node=>node.type===Motion && node.props.children?.props.children==='Recent Chapters');
+  const studyHeading=find(tree,node=>node.type===Motion && node.props.children?.props.children==='Recent Study');
+  const studyCards=[];
+  const visit=node=>{if(!node||typeof node!=='object')return;if(node.type===Motion&&node.props.children?.props.item)studyCards.push(node.props.delay);[node.props?.children].flat(Infinity).forEach(visit);};visit(tree);
+  assert.deepEqual([primary.props.delay,chapterHeading.props.delay,...grid.props.items.map((item,index)=>grid.props.renderItem(item,index).props.delay),studyHeading.props.delay,...studyCards],[0,180,320,460,600,780,920,1060,1200]);
+  const entrance = grid.props.renderItem(ref, 1); assert.equal(entrance.props.delay, 460); assert.equal(entrance.props.initiallyVisible, undefined);
   const card = entrance.props.children; tree = card.type(card.props);
   assert.ok(find(tree, node => node.props?.source === 'leaf'));
   assert.equal(find(tree, node => node.props?.children === 'WEB'), null);
@@ -82,4 +89,12 @@ test('loaded recent cards use book icons, horizontal single-line content, and st
   assert.ok(find(tree, node => node.props?.children === 'Start Reading'));
   assert.equal(find(tree, node => node.type === Grid).props.items.length, 3);
   assert.equal(find(tree, node => node.props?.primary === true), null);
+});
+
+test('a cold Home hook with saved previews returns complete content immediately without querying the Bible',()=>{
+  const h=hookHarness();let reads=0;
+  const {useHomePreviews}=loader({react:h.hooks,'../bible/readerData':{readerData:{books:async()=>{reads++;return [];},chapter:async()=>{reads++;return null;}}}})('src/home/useHomePreviews.ts');
+  const ref=reference(),preview={name:'Genesis',content:{number:1,verses:[{number:'1',text:'In the beginning…'}]}},cached={ [JSON.stringify(['web','GEN',1])]:preview };
+  const result=h.render(()=>useHomePreviews([ref],true,cached));h.effects();
+  assert.equal(result.get(ref),preview);assert.equal(reads,0);
 });

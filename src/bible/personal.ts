@@ -1,3 +1,4 @@
+import { compactHomePreviews, type HomePreview } from '../home/previews';
 import { restoreBibleIcons, type BibleIcon } from './bibleIcons';
 import type { ReaderFont } from './readerFonts';
 import type { Reference } from './model';
@@ -7,7 +8,7 @@ export type ReaderPreferences = {
   keepAwake: boolean; brightness: number | null;
 };
 export type HistoryEntry = Reference & { at: string };
-export type PersonalData = { version: 1; translationIcons: Record<string, BibleIcon>; defaultTranslation: string | null; preferences: ReaderPreferences; lastRead: Reference | null; history: HistoryEntry[] };
+export type PersonalData = { homePreviews?: Record<string, HomePreview>; version: 1; translationIcons: Record<string, BibleIcon>; defaultTranslation: string | null; preferences: ReaderPreferences; lastRead: Reference | null; history: HistoryEntry[] };
 export const defaultPreferences: ReaderPreferences = { theme: 'system', font: 'serif', size: 20, lineSpacing: 1.65, paragraphSpacing: 18, verseNumbers: true, layout: 'paragraph', keepAwake: false, brightness: null };
 export const defaultPersonal: PersonalData = { version: 1, translationIcons: {}, defaultTranslation: null, preferences: defaultPreferences, lastRead: null, history: [] };
 export function isReference(value: unknown): value is Reference {
@@ -31,6 +32,7 @@ export function restorePersonal(source: string | null): PersonalData {
       layout: p.layout === 'verse' ? 'verse' : 'paragraph', keepAwake: p.keepAwake === true,
       brightness: typeof p.brightness === 'number' && Number.isFinite(p.brightness) ? Math.max(0.05, Math.min(1, p.brightness)) : null,
     },
+    homePreviews: parsed.homePreviews && typeof parsed.homePreviews === 'object' ? compactHomePreviews(parsed.homePreviews) : {},
     lastRead: isReference(parsed.lastRead) ? parsed.lastRead : null,
     history: Array.isArray(parsed.history) ? parsed.history.filter(h => isReference(h) && typeof h.at === 'string').slice(0, 200) : [],
   };
