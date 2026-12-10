@@ -48,9 +48,16 @@ test('the twelve accents include complete, readable Terracotta and Citrus themes
   }
 });
 
- test('Mono surfaces are neutral gray in light, dark and AMOLED', () => {
+ test('light surfaces use warm paper while dark and AMOLED remain neutral', () => {
   for (const [primary, dark, amoled] of [['#0A0A0B',false,false],['#FAFAFA',true,false],['#FAFAFA',true,true]]) {
     const colors = expressiveSurfaces(primary, dark, amoled);
+    if (!dark) {
+      assert.equal(colors.background, '#F4EFE5');
+      assert.equal(colors.surface, '#FCFAF5');
+      assert.equal(colors.surfaceVariant, '#EAE3D7');
+      assert.equal(colors.onSurface, '#29251F');
+      continue;
+    }
     for (const value of Object.values(colors)) {
       const channels = [1,3,5].map(index => parseInt(value.slice(index,index+2),16));
       assert.equal(channels[0],channels[1]);
@@ -79,4 +86,21 @@ test('the rounded theme keeps Mono surfaces and elevations identical across ever
     }
   }
   assert.equal(buildPaperTheme({}).colors.primary, buildPaperTheme({themeId:'mono'}).colors.primary);
+});
+
+test('replacement accents retain stored selections and have readable foregrounds in each mode', () => {
+  const loadTheme = loader({ './typography': { paperFonts:{} }, 'react-native': { Appearance:{getColorScheme:()=> 'light'} }, 'react-native-paper':{ MD3LightTheme:{dark:false,colors:{}}, MD3DarkTheme:{dark:true,colors:{}} } });
+  const { THEME_PRESETS, buildPaperTheme } = loadTheme('theme/buildPaperTheme.ts');
+  for (const [themeId, name, hex] of [['inkBlue','Moss','#606846'],['amethyst','Burgundy','#783C4A'],['ocean','Copper','#925632']]) {
+    assert.equal(THEME_PRESETS[themeId].label, name);
+    assert.equal(buildPaperTheme({ themeId, mode:'light' }).colors.primary, hex);
+    for (const mode of ['light','dark']) {
+      const { colors } = buildPaperTheme({ themeId, mode });
+      for (const slot of ['primary','secondary','tertiary']) {
+        const suffix = slot[0].toUpperCase()+slot.slice(1);
+        assert.ok(contrast(colors[slot],colors[`on${suffix}`]) >= 4.5);
+        assert.ok(contrast(colors[`${slot}Container`],colors[`on${suffix}Container`]) >= 4.5);
+      }
+    }
+  }
 });

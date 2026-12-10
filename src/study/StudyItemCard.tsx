@@ -6,11 +6,11 @@ import { AlertModal } from '@/components/alert/AlertModal';
 import { useStudy } from './StudyProvider';
 import { labelIcon, labelColor } from './labelAppearance';
 import { studyReference, type StudyItem } from './model';
-export function StudyItemCard({ item, available, onEdit, onOpen, showTranslation = true }: { item: StudyItem; available: boolean; onEdit: (item: StudyItem) => void; onOpen: (item: StudyItem) => void; showTranslation?: boolean }) {
+export function StudyItemCard({ item, available, onEdit, onOpen, showTranslation = true, cardSurface = false }: { item: StudyItem; available: boolean; onEdit: (item: StudyItem) => void; onOpen: (item: StudyItem) => void; showTranslation?: boolean; cardSurface?: boolean }) {
   const { data, remove } = useStudy(), theme = useTheme();
   const [deleting, setDeleting] = React.useState(false), [busy, setBusy] = React.useState(false), [error, setError] = React.useState('');
   const section = { icon: item.kind === 'note' ? 'note-text-outline' : item.kind === 'highlight' ? 'marker' : 'bookmark-outline' };
-  return <><View style={{ borderRadius: 22, borderWidth: 1, borderColor: theme.colors.outlineVariant, backgroundColor: theme.colors.background, overflow: 'hidden' }}>
+  return <><View style={{ borderRadius: 22, borderWidth: 1, borderColor: theme.colors.outlineVariant, backgroundColor: cardSurface ? theme.colors.surface : theme.colors.background, overflow: 'hidden' }}>
           <Pressable accessibilityRole="button" accessibilityLabel={`${studyReference(item)}${item.kind === 'note' ? ', edit note' : ', open verse'}`} disabled={!available && item.kind !== 'note'} onPress={() => { if (item.kind === 'note') onEdit(item); else onOpen(item); }} style={{ padding: 18, gap: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Icon source={section.icon} size={20} color={item.kind === 'highlight' ? item.color : theme.colors.primary} /><Text variant="titleMedium" style={{ flex: 1 }}>{studyReference(item)}</Text></View>
             <Text numberOfLines={3} style={{ fontFamily: 'Lora', lineHeight: 24 }}>{item.text}</Text>

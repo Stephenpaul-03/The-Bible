@@ -37,10 +37,10 @@ export function expressiveSurfaces(
     onSurface: "#E3E3E3",
     onSurfaceVariant: "#C4C4C4",
   } : {
-    background: "#EFEFEF",
-    surface: "#FCFCFC",
-    surfaceVariant: "#E7E7E7",
-    onSurface: "#1B1B1B",
-    onSurfaceVariant: "#474747",
+    background: "#F4EFE5",
+    surface: "#FCFAF5",
+    surfaceVariant: "#EAE3D7",
+    onSurface: "#29251F",
+    onSurfaceVariant: "#6C6458",
   };
 }

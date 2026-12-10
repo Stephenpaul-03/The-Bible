@@ -69,5 +69,7 @@ test('loaded recent cards use book icons, horizontal single-line content, and st
   assert.equal(find(tree, node => node.props?.children === 'WEB'), null);
   assert.equal(find(tree, node => node.props?.accessibilityRole === 'button').props.style.flexDirection, 'row');
   assert.equal(tree.props.style.minHeight, 60);
+  assert.equal(find(tree, node => node.props?.accessibilityRole === 'button').props.style.justifyContent, 'center');
+  assert.equal(find(tree, node => node.props?.numberOfLines === 1).props.style.flex, undefined);
   assert.ok(find(tree, node => node.props?.numberOfLines === 1 && node.props.children.join('') === 'Genesis 1'));
 });

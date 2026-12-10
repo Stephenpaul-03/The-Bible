@@ -1,12 +1,14 @@
 import React from 'react';
 import { Pressable, View } from 'react-native';
-import { Icon, Text, useTheme } from 'react-native-paper';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import { Text, useTheme } from 'react-native-paper';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useMotionEnabled } from '@/components/animations/Motion';
 import { expandingTabGeometry, expandingTabWeight } from '@/components/expandingTabGeometry';
 import { TypingTitle } from '@/components/layout/AppBar';
 import { studyFallbackWeight, studyHeaderWeight } from './headerMotion';
 import type { StudyKind } from './model';
+const AnimatedIcon = Animated.createAnimatedComponent(MaterialCommunityIcons);
 export const studySections = [
   { kind: 'bookmark', title: 'Bookmarks', icon: 'bookmark-outline' },
   { kind: 'highlight', title: 'Highlights', icon: 'marker' },
@@ -32,6 +34,7 @@ function HeaderTab({ title, icon, active, width, onPress, index, position, study
     const weight = expandingTabWeight(selection.value, index);
     return { width: expandingTabGeometry(width, 3, selection.value, index).width, height: 44 + 14 * weight, marginBottom: 8 - 9 * weight };
   });
+  const iconColor = useAnimatedStyle(() => ({ color: interpolateColor(expandingTabWeight(selection.value, index), [0, 1], [colors.onSurfaceVariant, colors.primary]) }));
   const label = useAnimatedStyle(() => ({ opacity: expandingTabWeight(selection.value, index) }));
   const labelWidth = expandingTabGeometry(width, 3, index, index).labelWidth;
   const swipe = useAnimatedStyle(() => {
@@ -40,7 +43,7 @@ function HeaderTab({ title, icon, active, width, onPress, index, position, study
   });
   return <Animated.View style={[{ overflow: 'visible', opacity: initialVisible ? 1 : 0 }, layout, swipe]}>
     <Pressable accessibilityRole="tab" accessibilityLabel={title} accessibilityState={{ selected: active }} onPress={onPress} style={{ flex: 1, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 8, paddingHorizontal: 12, backgroundColor: active ? colors.surface : colors.background, borderWidth: 1, borderBottomWidth: active ? 0 : 1, borderColor: colors.outlineVariant, borderTopLeftRadius: 22, borderTopRightRadius: 22, borderBottomLeftRadius: active ? 0 : 18, borderBottomRightRadius: active ? 0 : 18 }}>
-      <Icon source={icon} size={22} color={active ? colors.primary : colors.onSurfaceVariant} />
+      <AnimatedIcon name={icon as React.ComponentProps<typeof MaterialCommunityIcons>['name']} size={22} style={iconColor} />
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 42, width: labelWidth, overflow: 'hidden' }, label]}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={{ fontFamily: 'Figtree-800', fontSize: 19, color: colors.onSurface }}>{title}</Text></Animated.View>
       {active ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: -2, height: 3, backgroundColor: colors.surface }} /> : null}
     </Pressable>

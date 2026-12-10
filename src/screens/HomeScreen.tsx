@@ -47,7 +47,7 @@ export function HomeScreen({ onBrowseBible }: { onBrowseBible: () => void }) {
     {!study.ready && study.error ? <View><Text accessibilityRole="alert" style={{ color: theme.colors.error }}>{study.error}</Text><Button onPress={() => void study.reload()}>Retry Study</Button></View> : null}
     {saved.length ? <View style={{ gap: 12 }}><Text variant="titleLarge" accessibilityRole="header">Recent Study</Text>{saved.map((item, index) => {
       const available = translations.some(translation => translation.id === item.reference.translationId);
-      return <MotionItem key={item.id} index={chapters.length + index + 1} animateLayout={false}><StudyItemCard item={item} available={available} showTranslation={false} onEdit={setEditing} onOpen={item => void open({ ...item.reference, offset: 0 })} /></MotionItem>;
+      return <MotionItem key={item.id} index={chapters.length + index + 1} animateLayout={false}><StudyItemCard item={item} available={available} showTranslation={false} cardSurface onEdit={setEditing} onOpen={item => void open({ ...item.reference, offset: 0 })} /></MotionItem>;
     })}</View> : null}
   </ScrollView><StudyItemEditor draft={editing} onDismiss={() => setEditing(null)} onOpenVerse={editing && translations.some(item => item.id === editing.reference.translationId) ? () => { pending.current = editing; setEditing(null); } : undefined} onHidden={() => { const item = pending.current; pending.current = null; if (item) void open({ ...item.reference, offset: 0 }); }} /></View></MotionEntranceScope>;
 }
@@ -55,9 +55,9 @@ function ReadingCard({ reference, translation, preview: data, onRetry, primary =
   const theme = useTheme(), { chapter, bookId } = reference;
   const valid = !!data.content;
   if (!primary) return <View style={{ flex: 1, minHeight: 60, padding: 8, gap: 8, borderRadius: 16, backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.outlineVariant }}>
-    <Pressable accessibilityRole="button" accessibilityLabel={`Read ${data.name} ${chapter}`} disabled={!valid} onPress={() => void onOpen(reference)} style={{ flex: 1, flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`Read ${data.name} ${chapter}`} disabled={!valid} onPress={() => void onOpen(reference)} style={{ flex: 1, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center' }}>
       <Icon source={bookPresentation(bookId).icon} size={18} color={theme.colors.primary} />
-      <Text style={{ flex: 1 }} variant="titleSmall" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{data.name} {chapter}</Text>
+      <Text style={{ flexShrink: 1 }} variant="titleSmall" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{data.name} {chapter}</Text>
     </Pressable>
     {!valid ? <><Text variant="bodySmall" accessibilityRole="alert">{data.error ?? 'Chapter unavailable.'}</Text><Button compact onPress={onRetry}>Retry</Button></> : null}
   </View>;

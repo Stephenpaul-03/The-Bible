@@ -167,12 +167,11 @@ export function SlidingPillToggle<T extends string>({
               ]}
             />
           ) : null}
-          {options.map((option) => {
+          {options.map((option, index) => {
             const selected = option.key === value;
-            const contentColor =
-              colorizeActive && selected
-                ? option.color
-                : theme.colors.onSurfaceVariant;
+            const weight = slideAnim.interpolate({ inputRange: [index - 1, index, index + 1], outputRange: [0, 1, 0], extrapolate: 'clamp' });
+            const inverse = slideAnim.interpolate({ inputRange: [index - 1, index, index + 1], outputRange: [1, 0, 1], extrapolate: 'clamp' });
+            const content = (color: string) => <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 }}><MaterialCommunityIcons name={option.icon} size={theme.expressive ? 20 : 15} color={color} /><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78} style={[slidingStyles.label, { color }, theme.expressive && { fontSize: 14, lineHeight: 20, fontWeight: '700' }]}>{option.label}</Text></View>;
 
             return (
               <Pressable
@@ -188,27 +187,8 @@ export function SlidingPillToggle<T extends string>({
                   theme.expressive && { minHeight: 44 },
                 ]}
               >
-                <MaterialCommunityIcons
-                  name={option.icon}
-                  size={theme.expressive ? 20 : 15}
-                  color={contentColor}
-                />
-                <Text
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.78}
-                  style={[
-                    slidingStyles.label,
-                    { color: contentColor },
-                    theme.expressive && {
-                      fontSize: 14,
-                      lineHeight: 20,
-                      fontWeight: "700",
-                    },
-                  ]}
-                >
-                  {option.label}
-                </Text>
+                <Animated.View pointerEvents="none" style={{ opacity: inverse }}>{content(theme.colors.onSurfaceVariant)}</Animated.View>
+                <Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', left: 8, right: 8, opacity: weight }}>{content(colorizeActive ? option.color : theme.colors.onSurfaceVariant)}</Animated.View>
               </Pressable>
             );
           })}
