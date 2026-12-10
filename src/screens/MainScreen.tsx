@@ -1,5 +1,4 @@
 import { MainEntrance } from '@/components/animations/MainEntrance';
-import { useStartup } from '@/src/home/startup';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { RaisedActionButton } from '@/components/tabbar/BottomTabBar';
 import { useBible } from '@/src/bible/BibleProvider';
@@ -51,8 +50,6 @@ export function MainScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootParamList>>();
   const { preferences } = useInterfacePreferences();
   const sidebar = useTabletLandscape();
-  const { markReady } = useStartup();
-  React.useEffect(() => { if (sidebar) markReady('tabs'); }, [sidebar, markReady]);
   const insets = useSafeAreaInsets();
   const motion = useMotionEnabled();
   const [activeIndex, setActiveIndex] = React.useState(initialPageIndex);
@@ -130,7 +127,7 @@ export function MainScreen() {
           </View></Animated.View>
         </View>} title={appPages[activeIndex].title} onSettingsPress={openSettings} />
       </View>
-      <GestureDetector gesture={drag}><View style={{ flex: 1, overflow: "hidden" }} onLayout={event => { const measured = event.nativeEvent.layout.width; setWidth(measured); if (measured > 0) markReady('main'); }}>
+      <GestureDetector gesture={drag}><View style={{ flex: 1, overflow: "hidden" }} onLayout={event => setWidth(event.nativeEvent.layout.width)}>
         {width > 0 ? <Animated.View style={[{ flex: 1, width: width * appPages.length, flexDirection: "row", left: -initialPageIndex * width }, pagerStyle]}>
           {appPages.map((page, index) => (
             <View key={page.key} accessibilityElementsHidden={index !== activeIndex} aria-hidden={index !== activeIndex}

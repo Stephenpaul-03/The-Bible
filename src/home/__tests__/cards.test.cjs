@@ -64,7 +64,7 @@ test('loaded recent cards use book icons, horizontal single-line content, and st
     '@/src/study/StudyItemEditor': { StudyItemEditor: marker },
   })('src/screens/HomeScreen.tsx');
   const render = () => h.render(() => HomeScreen({ onBrowseBible() {} }));
-  assert.equal(find(render(), node => node.type === Motion), null);
+  assert.ok(find(render(), node => node.props?.children === 'A MOMENT IN THE WORD'));
   assert.equal(find(render(), node => node.props?.accessibilityLabel === 'Preparing Home content'), null);
   ready = true; let tree = render();
   const grid = find(tree, node => node.type === Grid); assert.equal(grid.props.columns, 3);

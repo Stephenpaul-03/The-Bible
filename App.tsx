@@ -16,26 +16,24 @@ import { ToastProvider } from "@/components/toast/ToastProvider";
 import { TabBarProvider } from "@/components/tabbar/TabBarContext";
 import { AppThemeProvider, useAppTheme } from "@/hooks/use-app-theme";
 import { ThemeModeProvider, useThemeMode } from "@/hooks/use-theme-mode";
-import { InterfacePreferencesProvider, useInterfacePreferences } from "@/hooks/use-interface-preferences";
+import { InterfacePreferencesProvider } from "@/hooks/use-interface-preferences";
 import { AppNavigator } from "@/navigation/AppNavigator";
 import { getPaperTheme, getNavigationTheme } from "@/theme";
 import { useAppFonts } from "@/theme/typography";
 
 function AppContent() {
-  const [fontsLoaded, fontError] = useAppFonts();
-  const { mode, isHydrated: modeReady } = useThemeMode();
-  const { themeId, trueBlack, isHydrated: themeReady } = useAppTheme();
-  const { isHydrated: interfaceReady } = useInterfacePreferences();
+  useAppFonts();
+  const { mode } = useThemeMode();
+  const { themeId, trueBlack } = useAppTheme();
   const theme = React.useMemo(() => {
     return getPaperTheme({ mode, themeId, trueBlack });
   }, [mode, themeId, trueBlack]);
-  const ready = (fontsLoaded || Boolean(fontError)) && modeReady && themeReady && interfaceReady;
   React.useEffect(() => {
     if (Platform.OS === "android") void NavigationBar.setButtonStyleAsync(theme.dark ? "light" : "dark").catch(() => {});
   }, [theme.dark]);
   return <GestureHandlerRootView onStartShouldSetResponderCapture={event => { dismissMenusOutside({ x: event.nativeEvent.pageX, y: event.nativeEvent.pageY }); return false; }} style={{ flex: 1, backgroundColor: theme.colors.background }}>
     <SafeAreaProvider><KeyboardProvider><BibleProvider><StudyProvider><TabBarProvider><PaperProvider theme={theme}>
-      <StartupGate interfaceReady={ready}><NavigationContainer onStateChange={dismissAllMenus} theme={getNavigationTheme(theme)}>
+      <StartupGate><NavigationContainer onStateChange={dismissAllMenus} theme={getNavigationTheme(theme)}>
         <ToastProvider><AppNavigator /></ToastProvider>
       </NavigationContainer></StartupGate>
       <StatusBar style={theme.dark ? "light" : "dark"} />

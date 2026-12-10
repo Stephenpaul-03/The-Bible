@@ -49,16 +49,15 @@ export function ExpressiveTabBar({
 }) {
   const { colors: c } = useTheme();
   const [width, setWidth] = React.useState(0);
-  const { revealed, markReady } = useStartup();
-  const [captions, setCaptions] = React.useState<Record<number, boolean>>({});
-  const captionReady = React.useCallback((index: number) => setCaptions(current => current[index] ? current : { ...current, [index]: true }), []);
-  React.useEffect(() => { if (width > 0 && routes.every((_, index) => captions[index])) markReady('tabs'); }, [width, routes, captions, markReady]);
+  const { revealed } = useStartup();
   const pillProgress = useSharedValue(0);
   React.useEffect(() => {
     if (!revealed) return;
     if (reduceMotion) { pillProgress.value = 1; return; }
     pillProgress.value = 0;
     pillProgress.value = withDelay(620, withTiming(1, { duration: 180 }));
+    const timer = setTimeout(() => { cancelAnimation(pillProgress); pillProgress.value = 1; }, 900);
+    return () => clearTimeout(timer);
   }, [revealed, reduceMotion, pillProgress]);
   const start = useSharedValue(0);
   const dragging = useSharedValue(false);
@@ -149,7 +148,6 @@ export function ExpressiveTabBar({
             index={index}
             position={position}
             pillProgress={pillProgress}
-            onCaptionReady={captionReady}
             selected={activeTab === destination.key}
             onPress={() => onSelect(destination.key)}
           />
@@ -165,7 +163,6 @@ function TabItem({
   position,
   selected,
   pillProgress,
-  onCaptionReady,
   onPress,
 }: {
   icon: React.ComponentProps<typeof Icon>["name"];
@@ -174,7 +171,6 @@ function TabItem({
   position: SharedValue<number>;
   selected: boolean;
   pillProgress: SharedValue<number>;
-  onCaptionReady: (index: number) => void;
   onPress: () => void;
 }) {
   const { colors: c } = useTheme();
@@ -233,7 +229,7 @@ function TabItem({
           ]}
         >
           <Text
-            onLayout={event => { captionWidth.value = event.nativeEvent.layout.width; if (captionWidth.value > 0) onCaptionReady(index); }}
+            onLayout={event => { captionWidth.value = event.nativeEvent.layout.width; }}
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={0.8}
