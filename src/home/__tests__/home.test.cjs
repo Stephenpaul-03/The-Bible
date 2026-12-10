@@ -31,13 +31,16 @@ test('recent chapters use the selected Bible and collapse translation duplicates
   assert.deepEqual(result, [{ translationId: 'kjv', bookId: 'GEN', chapter: 1 }, { translationId: 'kjv', bookId: 'JHN', chapter: 3 }]);
 });
 
-test('clearing Bible Resume keeps the Home location and offset, including after a restart', () => {
-  const { clearReadingResume, restorePersonal, defaultPersonal } = loader()('src/bible/personal.ts');
+test('clearing Resume shows the Home verse card after restart without reviving reading history', () => {
+  const { clearReadingResume, restorePersonal, defaultPersonal, recordReading } = loader()('src/bible/personal.ts');
   const reference = { translationId: 'web', bookId: 'JHN', chapter: 3, offset: 246 };
   const original = { ...defaultPersonal, lastRead: reference, history: [{ ...reference, at: '2026-12-10' }, entry('GEN', '2026-12-09')] };
   const cleared = restorePersonal(JSON.stringify(clearReadingResume(original)));
   assert.equal(cleared.lastRead, null);
-  assert.deepEqual(homeReading(cleared, [{ id: 'web' }]), reference);
+  assert.equal(homeReading(cleared, [{ id: 'web' }]), null);
+  assert.deepEqual(cleared.history, original.history);
+  assert.equal(recentChapters(cleared.history, [{ id: 'web' }]).length, 2);
+  assert.deepEqual(homeReading(recordReading(cleared, reference), [{ id: 'web' }]), reference);
   assert.equal(homeReading(cleared, []), null);
   assert.equal(homeReading(defaultPersonal, [{ id: 'web' }]), null);
 });

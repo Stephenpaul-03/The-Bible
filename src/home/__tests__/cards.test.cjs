@@ -43,7 +43,9 @@ test('slow stale previews cannot replace a newer translation and failures settle
 test('loaded recent cards use book icons, horizontal single-line content, and stagger only after the dashboard is ready', () => {
   const h = hookHarness(), Grid = () => null, Motion = () => null, marker = () => null;
   let ready = false;
-  const ref = reference(); const preview = { name: 'Genesis', content: { number: 1, verses: [] } };
+  const ref = reference();
+  const personal = { lastRead: ref, history: [1, 2, 3].map(chapter => ({ ...ref, chapter, at: new Date(chapter * 1000).toISOString() })) };
+  const preview = { name: 'Genesis', content: { number: 1, verses: [] } };
   const { HomeScreen } = loader({
     react: h.hooks,
     'react-native': { Pressable: marker, ScrollView: marker, View: marker },
@@ -52,7 +54,7 @@ test('loaded recent cards use book icons, horizontal single-line content, and st
     '@react-navigation/native': { useNavigation: () => ({}) },
     '@/components/EqualColumnGrid': { EqualColumnGrid: Grid },
     '@/components/animations/Motion': { MotionEntranceScope: marker, MotionItem: Motion },
-    '@/src/bible/BibleProvider': { useBible: () => ({ personal: { lastRead: ref, history: [1, 2, 3].map(chapter => ({ ...ref, chapter, at: new Date(chapter * 1000).toISOString() })) }, translations: [{ id: 'web', abbreviation: 'WEB', language: 'en' }], ready: true }) },
+    '@/src/bible/BibleProvider': { useBible: () => ({ personal, translations: [{ id: 'web', abbreviation: 'WEB', language: 'en' }], ready: true }) },
     '@/src/bible/readerData': { readerData: {} },
     '@/src/home/useHomePreviews': { useHomePreviews: () => ({ data: ready ? {} : null, get: () => preview, retry() {} }) },
     '@/src/study/StudyProvider': { useStudy: () => ({ ready: true, data: { items: [] } }) },
@@ -72,4 +74,10 @@ test('loaded recent cards use book icons, horizontal single-line content, and st
   assert.equal(find(tree, node => node.props?.accessibilityRole === 'button').props.style.justifyContent, 'center');
   assert.equal(find(tree, node => node.props?.numberOfLines === 1).props.style.flex, undefined);
   assert.ok(find(tree, node => node.props?.numberOfLines === 1 && node.props.children.join('') === 'Genesis 1'));
+  personal.lastRead = null;
+  tree = render();
+  assert.ok(find(tree, node => node.props?.children === 'A MOMENT IN THE WORD'));
+  assert.ok(find(tree, node => node.props?.children === 'Start Reading'));
+  assert.equal(find(tree, node => node.type === Grid).props.items.length, 3);
+  assert.equal(find(tree, node => node.props?.primary === true), null);
 });

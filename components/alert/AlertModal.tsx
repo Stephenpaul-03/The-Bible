@@ -382,12 +382,12 @@ function AlertModalContent({
           borderless
           style={[
             styles.closeBtn,
-            { backgroundColor: theme.dark ? "#343434" : "#E8E8E8" },
+            { backgroundColor: theme.dark ? "#343434" : theme.colors.surface },
             expressive && {
               width: 44,
               height: 44,
               borderRadius: 22,
-              backgroundColor: theme.dark ? "#343434" : "#E8E8E8",
+              backgroundColor: theme.dark ? "#343434" : theme.colors.surface,
             },
           ]}
         >

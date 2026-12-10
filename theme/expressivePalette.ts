@@ -1,4 +1,5 @@
 import Color from "color";
+import { warmPaper } from "./warmPaper";
 
 /** Slightly richer category hues without adding a gray/black overlay. */
 export function richerCategoryColor(value: string): string {
@@ -37,10 +38,10 @@ export function expressiveSurfaces(
     onSurface: "#E3E3E3",
     onSurfaceVariant: "#C4C4C4",
   } : {
-    background: "#F4EFE5",
-    surface: "#FCFAF5",
-    surfaceVariant: "#EAE3D7",
-    onSurface: "#29251F",
-    onSurfaceVariant: "#6C6458",
+    background: warmPaper.background,
+    surface: warmPaper.surface,
+    surfaceVariant: warmPaper.surfaceVariant,
+    onSurface: warmPaper.onSurface,
+    onSurfaceVariant: warmPaper.onSurfaceVariant,
   };
 }

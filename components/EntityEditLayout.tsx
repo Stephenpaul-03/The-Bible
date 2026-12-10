@@ -396,7 +396,7 @@ export function EntityEditLayout({
                 borderRadius: 22,
                 alignItems: "center",
                 justifyContent: "center",
-                backgroundColor: theme.dark ? "#343434" : "#E8E8E8",
+                backgroundColor: theme.dark ? "#343434" : theme.colors.surface,
                 opacity: pressed ? 0.7 : 1,
               })}
             >

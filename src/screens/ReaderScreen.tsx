@@ -1,3 +1,4 @@
+import { readerColors } from '../bible/readerColors';
 import React from 'react';
 import { toast } from '@/components/toast/ToastProvider';
 import * as Clipboard from 'expo-clipboard';
@@ -55,10 +56,9 @@ export function ReaderScreen({ route, navigation }: NativeStackScreenProps<RootP
   const currentRecord = React.useRef(record); currentRecord.current = record;
   const book = books.find(b => b.id === bookId);
   const previous = adjacent(books, reference, -1), next = adjacent(books, reference, 1);
-  const dark = p.theme === 'system' ? systemScheme === 'dark' : p.theme === 'dark';
-  const bg = p.theme === 'sepia' ? '#F3EBDD' : dark ? '#171717' : '#FAFAF8';
-  const fg = p.theme === 'sepia' ? '#443A2C' : dark ? '#EAEAEA' : '#222222';
-  const menuTheme: MD3Theme = { ...baseTheme, dark, colors: { ...baseTheme.colors, background: bg, surface: bg, surfaceVariant: p.theme === 'sepia' ? '#E7DCC9' : dark ? '#303030' : '#ECECEA', onSurface: fg, onSurfaceVariant: fg, outlineVariant: dark ? '#626262' : p.theme === 'sepia' ? '#B5A58D' : '#B8B8B5', elevation: { ...baseTheme.colors.elevation, level3: bg } } };
+  const { dark, ...readingColors } = readerColors(p.theme, systemScheme);
+  const bg = readingColors.background, fg = readingColors.onSurface;
+  const menuTheme: MD3Theme = { ...baseTheme, dark, colors: { ...baseTheme.colors, ...readingColors, onBackground: fg, elevation: { ...baseTheme.colors.elevation, level3: readingColors.surface } } };
   useReaderDevice(focused && p.keepAwake, focused ? p.brightness : null, setError);
   React.useEffect(() => {
     let alive = true; setError(null);

@@ -19,6 +19,7 @@
  */
 
 import color from "color";
+import { warmPaper } from "./warmPaper";
 import { Appearance } from "react-native";
 import type { MD3Theme } from "react-native-paper";
 import { MD3DarkTheme, MD3LightTheme } from "react-native-paper";
@@ -105,14 +106,8 @@ type BaseSurfaces = {
  * Separate page, card and control tones keep groups visible without shadows.
  */
 const BASE_LIGHT: BaseSurfaces = {
-  background: "#F4EFE5",
-  onBackground: "#29251F",
-  surface: "#FCFAF5",
-  onSurface: "#29251F",
-  surfaceVariant: "#EAE3D7", // warm paper control fills
-  onSurfaceVariant: "#6C6458",
-  outline: "#A69A88",
-  outlineVariant: "#DCD3C4",
+  ...warmPaper,
+  onBackground: warmPaper.onSurface,
   error: "#C0392B",
   onError: "#FCFAF5",
   errorContainer: "#FDECEA",
