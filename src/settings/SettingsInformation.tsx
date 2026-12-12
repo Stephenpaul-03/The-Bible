@@ -36,7 +36,6 @@ export function AboutModal({ visible, onDismiss, dismissable, onOpen }: {
   const theme = useTheme();
   return (
     <SettingsModal visible={visible} title="About" onDismiss={onDismiss} dismissable={dismissable}>
-      {visible ? <InformationAnimation name="about" /> : null}
       {aboutSections.map(section => (
         <SheetCard key={section.label} sectionLabel={section.label} theme={theme} style={groupedCard}>
           {section.destinations.map(destination => {

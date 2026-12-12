@@ -9,7 +9,7 @@
  *   - Adding a new theme = add one entry to ACCENTS. Nothing else changes.
  *
  * Base surfaces (mode-level, not accent-level):
- *   - Light  → true white, cool-neutral. Reads like a printed page in daylight.
+ *   - Light  → warm paper with lighter, less warm card surfaces.
  *   - Dark   → deep charcoal, not black. Comfortable for long reading sessions.
  *   - Amoled → true black. Opt-in "true black" switch, only available in dark mode.
  *              Battery-friendly on OLED screens, maximum contrast for night reading.
@@ -19,6 +19,7 @@
  */
 
 import color from "color";
+import { warmPaper } from "./warmPaper";
 import { Appearance } from "react-native";
 import type { MD3Theme } from "react-native-paper";
 import { MD3DarkTheme, MD3LightTheme } from "react-native-paper";
@@ -101,27 +102,21 @@ type BaseSurfaces = {
 };
 
 /**
- * Light — white cards on a cool-neutral page.
+ * Light — warm paper pages with lighter, less warm cards.
  * Separate page, card and control tones keep groups visible without shadows.
  */
 const BASE_LIGHT: BaseSurfaces = {
-  background: "#F2F2F5",
-  onBackground: "#0A0A0B",
-  surface: "#FFFFFF",
-  onSurface: "#0A0A0B",
-  surfaceVariant: "#ECECF0", // chips/input fills — cool light gray, not warm
-  onSurfaceVariant: "#4A4A52",
-  outline: "#9A9AA8",
-  outlineVariant: "#DDDDE2",
+  ...warmPaper,
+  onBackground: warmPaper.onSurface,
   error: "#C0392B",
-  onError: "#FFFFFF",
+  onError: "#FCFAF5",
   errorContainer: "#FDECEA",
   onErrorContainer: "#7B1D1D",
   inverseSurface: "#16161A",
   inverseOnSurface: "#F1F3F5",
   shadow: "#000000",
   scrim: "#000000",
-  elevationOverlay: "#6E7191",
+  elevationOverlay: "#8D7C63",
 };
 
 /**
@@ -258,35 +253,36 @@ const ACCENTS: Record<ThemeId, { light: AccentPalette; dark: AccentPalette }> =
       },
     },
 
-    // ── Ink Blue — Technical ──────────────────────
+    // ── Moss — Earthy ──────────────────────
+    // Stored ID retained for existing inkBlue selections.
     inkBlue: {
       light: {
-        primary: "#1855A6",
+        primary: "#606846",
         onPrimary: "#FFFFFF",
-        primaryContainer: "#D8E6FF",
-        onPrimaryContainer: "#092A58",
-        secondary: "#305F9D",
+        primaryContainer: "#E2E7CE",
+        onPrimaryContainer: "#242C14",
+        secondary: "#62664F",
         onSecondary: "#FFFFFF",
-        secondaryContainer: "#DDE8FA",
-        onSecondaryContainer: "#183658",
-        tertiary: "#41658B",
+        secondaryContainer: "#E5E4D5",
+        onSecondaryContainer: "#292C1B",
+        tertiary: "#776349",
         onTertiary: "#FFFFFF",
-        tertiaryContainer: "#E0EAF7",
-        onTertiaryContainer: "#203B58",
+        tertiaryContainer: "#F1E1C5",
+        onTertiaryContainer: "#30220F",
       },
       dark: {
-        primary: "#ABC9FF",
-        onPrimary: "#092A58",
-        primaryContainer: "#1855A6",
-        onPrimaryContainer: "#D8E6FF",
-        secondary: "#B1C9EC",
-        onSecondary: "#183658",
-        secondaryContainer: "#294B78",
-        onSecondaryContainer: "#DDE8FA",
-        tertiary: "#B5CCE8",
-        onTertiary: "#203B58",
-        tertiaryContainer: "#365573",
-        onTertiaryContainer: "#E0EAF7",
+        primary: "#C3CCA5",
+        onPrimary: "#2D351D",
+        primaryContainer: "#454E2E",
+        onPrimaryContainer: "#E2E7CE",
+        secondary: "#C8C9B0",
+        onSecondary: "#303322",
+        secondaryContainer: "#484B37",
+        onSecondaryContainer: "#E5E4D5",
+        tertiary: "#DDC5A3",
+        onTertiary: "#403019",
+        tertiaryContainer: "#59462D",
+        onTertiaryContainer: "#F1E1C5",
       },
     },
 
@@ -477,67 +473,69 @@ const ACCENTS: Record<ThemeId, { light: AccentPalette; dark: AccentPalette }> =
       },
     },
 
-    // ── Ocean — Fresh ─────────────────────────────
+    // ── Copper — Warm ─────────────────────────────
+    // Stored ID retained for existing ocean selections.
     ocean: {
       light: {
-        primary: "#0F5C78",
+        primary: "#925632",
         onPrimary: "#FFFFFF",
-        primaryContainer: "#CCE8F0",
-        onPrimaryContainer: "#002E40",
-        secondary: "#1A6880",
+        primaryContainer: "#F7DFCC",
+        onPrimaryContainer: "#361B09",
+        secondary: "#765B49",
         onSecondary: "#FFFFFF",
-        secondaryContainer: "#CCEAF0",
-        onSecondaryContainer: "#003040",
-        tertiary: "#207088",
+        secondaryContainer: "#EDDFD3",
+        onSecondaryContainer: "#2F2117",
+        tertiary: "#656843",
         onTertiary: "#FFFFFF",
-        tertiaryContainer: "#C8E8EE",
-        onTertiaryContainer: "#003848",
+        tertiaryContainer: "#E6E6CA",
+        onTertiaryContainer: "#24270F",
       },
       dark: {
-        primary: "#68C0D8",
-        onPrimary: "#002E40",
-        primaryContainer: "#083848",
-        onPrimaryContainer: "#CCE8F0",
-        secondary: "#58B0C8",
-        onSecondary: "#003040",
-        secondaryContainer: "#063040",
-        onSecondaryContainer: "#CCEAF0",
-        tertiary: "#60B8D0",
-        onTertiary: "#003848",
-        tertiaryContainer: "#053040",
-        onTertiaryContainer: "#C8E8EE",
+        primary: "#ECC09E",
+        onPrimary: "#4D2A13",
+        primaryContainer: "#703E21",
+        onPrimaryContainer: "#F7DFCC",
+        secondary: "#DBC3AF",
+        onSecondary: "#423023",
+        secondaryContainer: "#5A4635",
+        onSecondaryContainer: "#EDDFD3",
+        tertiary: "#CACCAB",
+        onTertiary: "#303419",
+        tertiaryContainer: "#494D2F",
+        onTertiaryContainer: "#E6E6CA",
       },
     },
 
-    // ── Amethyst — Creative ───────────────────────
+    // ── Burgundy — Rich ───────────────────────
+    // Stored ID retained for existing amethyst selections.
     amethyst: {
       light: {
-        primary: "#6B4E9B",
+        primary: "#783C4A",
         onPrimary: "#FFFFFF",
-        primaryContainer: "#EDE5F8",
-        onPrimaryContainer: "#2E1558",
-        secondary: "#7A5E9A",
+        primaryContainer: "#F4DCE0",
+        onPrimaryContainer: "#37121D",
+        secondary: "#76565C",
         onSecondary: "#FFFFFF",
-        secondaryContainer: "#EAE2F6",
-        onSecondaryContainer: "#341A58",
-        tertiary: "#8C70A8",
+        secondaryContainer: "#EEDDE0",
+        onSecondaryContainer: "#2E1D22",
+        tertiary: "#796044",
         onTertiary: "#FFFFFF",
-        tertiaryContainer: "#F0EAF8",
-        onTertiaryContainer: "#3C2460",
+        tertiaryContainer: "#F0E0C8",
+        onTertiaryContainer: "#30220F",
       },
       dark: {
-        primary: "#B49AD8",
-        onPrimary: "#2E1558",
-        primaryContainer: "#3A2860",
-        onPrimaryContainer: "#EDE5F8",
-        secondary: "#A88EC8",
-        onSecondary: "#341A58",
-        secondaryContainer: "#2E2050",
-        onSecondaryContainer: "#EAE2F6",
-        tertiary: "#BEA8D8",
-        onTertiary: "#3C2460",
-        tertiaryContainer: "#261A44",
-        onTertiaryContainer: "#F0EAF8",
+        primary: "#EAB5C0",
+        onPrimary: "#471D29",
+        primaryContainer: "#5D2A37",
+        onPrimaryContainer: "#F4DCE0",
+        secondary: "#DBBEC4",
+        onSecondary: "#402A30",
+        secondaryContainer: "#594047",
+        onSecondaryContainer: "#EEDDE0",
+        tertiary: "#DEC5A5",
+        onTertiary: "#403019",
+        tertiaryContainer: "#59472E",
+        onTertiaryContainer: "#F0E0C8",
       },
     },
 
@@ -742,23 +740,23 @@ export const THEME_PRESETS: Record<
     secondarySeed: "#556070",
   },
   inkBlue: {
-    label: "Blue",
-    mood: "Technical",
-    description: "A clear blue accent for reading and navigation",
-    primarySeed: "#1855A6",
-    secondarySeed: "#305F9D",
+    label: "Moss",
+    mood: "Earthy",
+    description: "Muted moss green on warm paper",
+    primarySeed: "#606846",
+    secondarySeed: "#62664F",
   },
   amethyst: {
-    label: "Amethyst",
-    mood: "Creative",
-    description: "Muted plum — the only true violet in the set",
-    primarySeed: "#6B4E9B",
-    secondarySeed: "#7A5E9A",
+    label: "Burgundy",
+    mood: "Rich",
+    description: "Deep wine with a warm rose undertone",
+    primarySeed: "#783C4A",
+    secondarySeed: "#76565C",
   },
   sakura: {
     label: "Sakura",
     mood: "Warm",
-    description: "Muted rose accent, surfaces stay white",
+    description: "Muted rose accent on warm paper",
     primarySeed: "#9D5F6A",
     secondarySeed: "#7D5259",
   },
@@ -805,11 +803,11 @@ export const THEME_PRESETS: Record<
     secondarySeed: "#3F6359",
   },
   ocean: {
-    label: "Ocean",
-    mood: "Fresh",
-    description: "Teal-blue — crisp, open, bright",
-    primarySeed: "#0F5C78",
-    secondarySeed: "#1A6880",
+    label: "Copper",
+    mood: "Warm",
+    description: "Burnished copper with an earthy warmth",
+    primarySeed: "#925632",
+    secondarySeed: "#765B49",
   },
 };
 

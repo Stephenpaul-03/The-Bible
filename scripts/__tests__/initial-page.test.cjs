@@ -12,7 +12,7 @@ test('the first laid-out pager shows Home before animated styles reach the nativ
     'react-native-paper': { Button: marker, IconButton: marker, useTheme: () => ({ colors: {} }) },
     'react-native-safe-area-context': { useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) },
     'react-native-gesture-handler': { Gesture: { Pan: () => chain }, GestureDetector: marker },
-    'react-native-reanimated': { __esModule: true, default: { View: Pager }, useSharedValue: value => ({ value }), useAnimatedStyle: () => ({}), Easing: {} },
+    'react-native-reanimated': { __esModule: true, default: { View: Pager }, useSharedValue: value => ({ value }), useAnimatedStyle: callback => callback(), Easing: {} },
     '@/src/bible/BibleProvider': { useBible: () => ({ personal: { lastRead: null, defaultTranslation: null }, translations: [], select() {} }) },
     '@/src/bible/readerData': { readerData: {} },
     '@/src/bible/TranslationPicker': { TranslationPicker: marker },
@@ -24,6 +24,8 @@ test('the first laid-out pager shows Home before animated styles reach the nativ
     '@/components/layout/AppBar': { AppBar: marker },
     '@/components/tabbar/ExpressiveTabBar': { ExpressiveTabBar: marker },
     '@/components/tabbar/TabletNavigationRail': { TabletNavigationRail: marker },
+    '@/src/home/startup': { useStartup: () => ({ revealed:true, markReady() {} }) },
+    '@/components/animations/MainEntrance': { MainEntrance: marker },
     '@/components/animations/Motion': { useMotionEnabled: () => true },
     '@/hooks/use-tablet-landscape': { useTabletLandscape: () => false },
     '@/hooks/use-interface-preferences': { useInterfacePreferences: () => ({ preferences: { tabletNavigationSide: 'left' } }) },
@@ -37,7 +39,8 @@ test('the first laid-out pager shows Home before animated styles reach the nativ
   }
   const pager = findPager(MainScreen());
   assert.ok(pager);
-  assert.deepEqual(pager.props.style[0].transform, [{ translateX: -400 }]);
+  assert.equal(pager.props.style[0].left, -400);
+  assert.deepEqual(pager.props.style[1].transform, [{ translateX: 0 }]);
   assert.equal(pager.props.children[1].props.children.type, Empty);
   assert.equal(typeof pager.props.children[1].props.children.props.onBrowseBible, 'function');
 });

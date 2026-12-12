@@ -34,6 +34,7 @@ jobs:
           test -s pocket-metro-export/metadata.json
           test -s pocket-metro-export/assetmap.json
           test -s pocket-metro-export/app.config.json
+          node scripts/validate-pocket-metro.mjs pocket-metro-export
           (cd pocket-metro-export && zip -q -r ../the-bible-pocket-metro.zip .)
       - name: Upload Pocket Metro ZIP
         uses: actions/upload-artifact@v7

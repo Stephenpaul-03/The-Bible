@@ -360,3 +360,15 @@ test("centered keyboard-aware dialogs reserve only the keyboard overlap and rest
   tree = h.render(true, 600, undefined, { keyboardAware: true });
   assert.equal(frame().marginBottom, 0);
 });
+
+test('a covered editor holds its measured height while the child picker changes keyboard insets', () => {
+  const h = harness();
+  let tree = h.render(true, 844, undefined, { keyboardAware: true }); h.layout(tree, 420); h.flush();
+  h.render(true, 844, undefined, { keyboardAware: true, freezeLayout: true }); h.flush();
+  h.keyboard('keyboardDidShow', { height: 250, screenY: 594 });
+  tree = h.render(true, 844, undefined, { keyboardAware: true, freezeLayout: true });
+  assert.equal(flattenStyle(findNode(tree, node => !!node.props?.onLayout).props.style).height, 420);
+  h.render(true, 844, undefined, { keyboardAware: true, freezeLayout: false }); h.flush();
+  tree = h.render(true, 844, undefined, { keyboardAware: true, freezeLayout: false });
+  assert.equal(flattenStyle(findNode(tree, node => !!node.props?.onLayout).props.style).height, undefined);
+});

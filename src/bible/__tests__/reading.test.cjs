@@ -20,9 +20,9 @@ test('translation switching preserves exact available reference and reports miss
 test('restart restores reading preferences, reference, scroll and bounded history', () => {
   let data = recordReading(defaultPersonal, { ...ref, offset: 431 });
   data = recordReading(data, { ...ref, offset: 500 });
-  data.preferences = { ...data.preferences, theme: 'sepia', size: 25 };
+  data.preferences = { ...data.preferences, theme: 'amoled', size: 25 };
   const restored = restorePersonal(JSON.stringify(data));
-  assert.equal(restored.lastRead.offset, 500); assert.equal(restored.history.length, 1); assert.equal(restored.preferences.theme, 'sepia'); assert.equal(restored.preferences.size, 25);
+  assert.equal(restored.lastRead.offset, 500); assert.equal(restored.history.length, 1); assert.equal(restored.preferences.theme, 'amoled'); assert.equal(restored.preferences.size, 25);
   assert.throws(() => restorePersonal('{'));
   assert.equal(restorePersonal(JSON.stringify({ ...data, preferences: { ...data.preferences, size: 1000 } })).preferences.size, 36);
 });
@@ -41,4 +41,20 @@ test('Bible icons survive restart without losing reading data and older saves re
   const legacy = { ...data }; delete legacy.translationIcons;
   assert.deepEqual(restorePersonal(JSON.stringify(legacy)).translationIcons, {});
   assert.deepEqual(restorePersonal(JSON.stringify({ ...data, translationIcons: { test: 'unknown-icon', other: 'anchor' } })).translationIcons, { other: 'anchor' });
+});
+
+test('clearing Resume survives restart without deleting recent chapters or preferences', () => {
+  const { clearReadingResume, recordReading, defaultPersonal, restorePersonal } = load('src/bible/personal.ts');
+  const before = recordReading(defaultPersonal, { translationId: 'web', bookId: 'GEN', chapter: 1, offset: 42 });
+  const cleared = clearReadingResume(before), restored = restorePersonal(JSON.stringify(cleared));
+  assert.equal(restored.lastRead, null); assert.deepEqual(restored.history, before.history); assert.deepEqual(restored.preferences, before.preferences);
+  assert.notEqual(before.lastRead, null);
+});
+
+test('stored Sepia preferences migrate to Light without changing the saved reading location', () => {
+  const { defaultPersonal, restorePersonal } = loader()('src/bible/personal.ts');
+  const reference = { translationId:'web', bookId:'JHN', chapter:3, offset:125 };
+  const restored = restorePersonal(JSON.stringify({ ...defaultPersonal, lastRead:reference, preferences:{ ...defaultPersonal.preferences, theme:'sepia' } }));
+  assert.equal(restored.preferences.theme,'light');
+  assert.deepEqual(restored.lastRead,reference);
 });

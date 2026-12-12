@@ -1,6 +1,6 @@
 import React from "react";
 import { Animated as NativeAnimated, BackHandler, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
-import { Icon, IconButton, Portal, useTheme } from "react-native-paper";
+import { Icon, IconButton, Portal, useTheme, type MD3Theme } from "react-native-paper";
 import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DesignText as Text } from "@/components/DesignText";
@@ -26,7 +26,7 @@ const screenGutter = 12;
 
 type AnchorLayout = { x: number; y: number; width: number; height: number; availableWidth: number; availableHeight: number };
 
-export function OverflowMenu({ actions, label = "More actions", icon = "dots-vertical", externalAnchor, onDismiss, align = "anchor", itemBorderWidth }: {
+export function OverflowMenu({ actions, label = "More actions", icon = "dots-vertical", externalAnchor, onDismiss, align = "anchor", itemBorderWidth, exitDirection = "left", menuWidth = 224, blockOutsidePress = false, theme: suppliedTheme }: {
   actions: readonly MenuAction[];
   label?: string;
   icon?: IconSource;
@@ -34,8 +34,14 @@ export function OverflowMenu({ actions, label = "More actions", icon = "dots-ver
   onDismiss?: () => void;
   align?: "anchor" | "left";
   itemBorderWidth?: number;
+  exitDirection?: "left" | "right";
+  menuWidth?: number;
+  blockOutsidePress?: boolean;
+  theme?: MD3Theme;
 }) {
-  const { colors } = useTheme();
+  const inheritedTheme = useTheme();
+  const menuTheme = suppliedTheme ?? inheritedTheme;
+  const { colors } = menuTheme;
   const insets = useSafeAreaInsets();
   const { fontScale } = useWindowDimensions();
   const motion = useMotionEnabled();
@@ -126,7 +132,7 @@ export function OverflowMenu({ actions, label = "More actions", icon = "dots-ver
     const height = Math.min(desiredHeight, opensAbove ? above : below);
     if (height <= 0) return null;
 
-    const width = Math.min(224, anchor.availableWidth);
+    const width = Math.min(menuWidth, anchor.availableWidth);
     const left = align === "left" ? 0 : Math.max(0, Math.min(anchor.x + anchor.width - width, anchor.availableWidth - width));
     const top = opensAbove ? anchor.y - anchorGap - height : anchor.y + anchor.height + anchorGap;
     menuBounds.current = { x: frameOrigin.current.x + left, y: frameOrigin.current.y + top, width, height };
@@ -140,7 +146,7 @@ export function OverflowMenu({ actions, label = "More actions", icon = "dots-ver
           {actions.map((action, index) => {
             const window = menuExitWindow(index, nearestIndex, actions.length);
             const phase = exit.interpolate({ inputRange: [window.start, window.end], outputRange: [0, 1], extrapolate: 'clamp' });
-            return <NativeAnimated.View key={action.key} style={{ opacity: NativeAnimated.subtract(1, phase), transform: [{ translateX: NativeAnimated.multiply(phase, -12) }] }}>
+            return <NativeAnimated.View key={action.key} style={{ opacity: NativeAnimated.subtract(1, phase), transform: [{ translateX: NativeAnimated.multiply(phase, exitDirection === "right" ? 12 : -12) }] }}>
             <Animated.View key={action.key}
               entering={motion ? entrance.duration(180).delay(Math.min(Math.abs(index - nearestIndex), 6) * optionStagger) : undefined}>
               <Pressable ref={index === firstEnabled ? firstOption : undefined} disabled={action.disabled}
@@ -154,7 +160,7 @@ export function OverflowMenu({ actions, label = "More actions", icon = "dots-ver
                 }]}
                 onPress={() => close(action.onPress)}>
                 {action.icon ? <Icon source={action.icon} size={20} color={colors.onSurfaceVariant} /> : null}
-                <Text variant="labelLarge" numberOfLines={1} style={styles.label}>{action.label}</Text>
+                <Text theme={menuTheme} variant="labelLarge" numberOfLines={1} style={[styles.label, { color: colors.onSurface }]}>{action.label}</Text>
               </Pressable>
             </Animated.View></NativeAnimated.View>;
           })}
@@ -169,7 +175,8 @@ export function OverflowMenu({ actions, label = "More actions", icon = "dots-ver
         disabled={actions.length === 0} onPress={() => { if (rendered.current) close(); else show(); }} /> : null}
       {open ? (
         <Portal>
-          <View style={StyleSheet.absoluteFill} accessibilityViewIsModal onAccessibilityEscape={dismissMenu} pointerEvents={exiting ? "none" : "box-none"}>
+          <View style={StyleSheet.absoluteFill} accessibilityViewIsModal onAccessibilityEscape={dismissMenu} pointerEvents={exiting && !blockOutsidePress ? "none" : "box-none"}>
+            {blockOutsidePress ? <Pressable accessibilityRole="button" accessibilityLabel="Dismiss verse actions" onPress={dismissMenu} style={StyleSheet.absoluteFill} /> : null}
             <View ref={frame} collapsable={false} onLayout={measureAnchor} pointerEvents="box-none" style={[StyleSheet.absoluteFill, {
               top: insets.top + screenGutter, bottom: insets.bottom + screenGutter,
               left: insets.left + screenGutter, right: insets.right + screenGutter,
