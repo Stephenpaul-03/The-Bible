@@ -6,7 +6,7 @@ import { readerData } from './readerData';
 import { repository } from './data/store';
 import { defaultPersonal, clearReadingResume, recordReading, restorePersonal, type PersonalData, type ReaderPreferences } from './personal';
 import type { Reference, Translation } from './model';
-import { isBibleIcon, type BibleIcon } from './bibleIcons';
+import { assignBibleIcons, isBibleIcon, type BibleIcon } from './bibleIcons';
 import { createStarterInitializer } from './starter';
 import * as Crypto from 'expo-crypto';
 import { validateBible, scriptureIdentity } from './validation';
@@ -14,16 +14,16 @@ const STARTER_KEY = 'the-bible.starter-initialized.v1';
 const initializeStarter = createStarterInitializer({
   wasInitialized: async () => !!await AsyncStorage.getItem(STARTER_KEY),
   hasTranslations: async () => (await repository.list()).length > 0,
-  install: async () => {
+  install: async onProgress => {
     const { bible } = validateBible(require('../../assets/bibles/web.json'));
     const fingerprint = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, scriptureIdentity(bible));
-    await repository.install(bible, fingerprint);
+    await repository.install(bible, fingerprint, onProgress);
   },
   markInitialized: async () => { await AsyncStorage.setItem(STARTER_KEY, '1'); },
 });
 const KEY = 'the-bible.personal.v1';
 type Context = {
-  translations: Translation[]; personal: PersonalData; ready: boolean; error: string | null;
+  translations: Translation[]; personal: PersonalData; ready: boolean; starterProgress: number | null; error: string | null;
   refresh: () => Promise<void>; select: (id: string) => void; preferences: (patch: Partial<ReaderPreferences>) => void;
   setTranslationIcon: (id: string, icon: BibleIcon) => void;
   clearResume: () => void;
@@ -38,6 +38,7 @@ export function BibleProvider({ children }: { children: React.ReactNode }) {
   const writes = React.useRef(Promise.resolve());
   const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const [ready, setReady] = React.useState(false);
+  const [starterProgress, setStarterProgress] = React.useState<number | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const save = React.useCallback(() => {
     if (timer.current) { clearTimeout(timer.current); timer.current = null; }
@@ -61,7 +62,10 @@ export function BibleProvider({ children }: { children: React.ReactNode }) {
     const homePreviews = Object.fromEntries(Object.entries(current.current.homePreviews ?? {}).filter(([key]) => {
       try { return installed.some(translation => translation.id === JSON.parse(key)[0]); } catch { return false; }
     }));
-    if (defaultTranslation !== current.current.defaultTranslation || Object.keys(homePreviews).length !== Object.keys(current.current.homePreviews ?? {}).length) update({ ...current.current, defaultTranslation, homePreviews });
+    const translationIcons = assignBibleIcons(installed.map(translation => translation.id), current.current.translationIcons);
+    if (defaultTranslation !== current.current.defaultTranslation || translationIcons !== current.current.translationIcons || Object.keys(homePreviews).length !== Object.keys(current.current.homePreviews ?? {}).length) {
+      update({ ...current.current, defaultTranslation, homePreviews, translationIcons });
+    }
   }, [update]);
   React.useEffect(() => {
     let alive = true;
@@ -72,7 +76,7 @@ export function BibleProvider({ children }: { children: React.ReactNode }) {
         catch { if (alive) setError('Saved reading preferences could not be restored. Your installed Bibles are kept separately.'); }
         if (!alive) return;
         current.current = stored; setPersonal(stored);
-        try { await initializeStarter(); }
+        try { await initializeStarter((done, total) => { if (alive) setStarterProgress(done / total); }); }
         catch (e) { if (alive) setError(e instanceof Error ? e.message : 'Could not prepare the bundled Bible. You can still manage your library in Settings.'); }
         await refresh();
       } catch (e) { if (alive) setError(e instanceof Error ? e.message : 'Could not open local Bible storage.'); }
@@ -82,7 +86,7 @@ export function BibleProvider({ children }: { children: React.ReactNode }) {
     return () => { alive = false; listener.remove(); if (timer.current) save(); };
   }, [refresh, save]);
   const value: Context = {
-    translations, personal, ready, error, refresh, clearError: () => setError(null),
+    translations, personal, ready, starterProgress, error, refresh, clearError: () => setError(null),
     select: id => { if (translations.some(t => t.id === id)) update({ ...current.current, defaultTranslation: id }); },
     setTranslationIcon: (id, icon) => { if (translations.some(t => t.id === id) && isBibleIcon(icon)) update({ ...current.current, translationIcons: { ...current.current.translationIcons, [id]: icon } }); },
     preferences: patch => update({ ...current.current, preferences: { ...current.current.preferences, ...patch } }),

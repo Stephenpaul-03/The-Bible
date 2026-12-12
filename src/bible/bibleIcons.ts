@@ -19,6 +19,17 @@ export type BibleIcon = typeof bibleIconChoices[number]['icon'];
 export function isBibleIcon(value: unknown): value is BibleIcon {
   return bibleIconChoices.some(choice => choice.icon === value);
 }
+export function assignBibleIcons(ids: readonly string[], saved: Record<string, BibleIcon>): Record<string, BibleIcon> {
+  const used = new Set(ids.filter(id => Object.hasOwn(saved, id)).map(id => saved[id]));
+  const assigned: [string, BibleIcon][] = [];
+  for (const [index, id] of ids.entries()) {
+    if (Object.hasOwn(saved, id)) continue;
+    const icon = bibleIconChoices.find(choice => !used.has(choice.icon))?.icon ?? bibleIconChoices[index % bibleIconChoices.length].icon;
+    assigned.push([id, icon]);
+    used.add(icon);
+  }
+  return assigned.length ? { ...saved, ...Object.fromEntries(assigned) } : saved;
+}
 export function restoreBibleIcons(value: unknown): Record<string, BibleIcon> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
   return Object.fromEntries(Object.entries(value).filter((entry): entry is [string, BibleIcon] => isBibleIcon(entry[1])));

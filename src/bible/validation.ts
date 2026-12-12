@@ -1,17 +1,24 @@
 import type { Bible, ImportPreview } from './model';
+export const completenessNotice = 'Completeness is checked within the supplied structure. No fixed canon or verse counts are assumed.';
 function fail(message: string): never { throw new Error(message); }
 function text(value: unknown, label: string): asserts value is string {
   if (typeof value !== 'string' || !value.trim() || value.length > 2000) fail(`${label} must be nonempty text (up to 2,000 characters).`);
 }
-export function validateBible(input: unknown): { bible: Bible; warnings: string[] } {
-  if (!input || typeof input !== 'object') fail('Expected a Bible object.');
-  const b = input as Bible;
+export function validateBibleMetadata(b: Bible) {
   if (b.format !== 'the-bible' || b.version !== 1) fail('Expected the-bible JSON format, version 1.');
   for (const key of ['id', 'name', 'abbreviation', 'language', 'canon', 'versification'] as const) text(b[key], key);
   if (b.license !== undefined) text(b.license, 'license');
+}
+function* validationSteps(input: unknown): Generator<number, { bible: Bible; warnings: string[] }> {
+  if (!input || typeof input !== 'object') fail('Expected a Bible object.');
+  const b = input as Bible;
+  validateBibleMetadata(b);
   if (!Array.isArray(b.books) || !b.books.length) fail('The Bible contains no books.');
+  const total = b.books.reduce((count, book) => count + (Array.isArray(book?.chapters) ? book.chapters.length : 0), 0);
+  let done = 0;
   const ids = new Set<string>();
   const warnings: string[] = [];
+  yield 0;
   for (const book of b.books) {
     if (!book || typeof book !== 'object') fail('Invalid book.');
     text(book.id, 'Book ID'); text(book.name, 'Book name'); text(book.section, 'Book section');
@@ -48,10 +55,31 @@ export function validateBible(input: unknown): { bible: Bible; warnings: string[
           }
         }
       }
+      done++;
+      if (done % 20 === 0 && done < total) yield done / total;
     }
   }
-  warnings.push('Completeness is checked within the supplied structure. No fixed canon or verse counts are assumed.');
+  warnings.push(completenessNotice);
   return { bible: b, warnings };
+}
+
+export function validateBible(input: unknown) {
+  const steps = validationSteps(input);
+  let step = steps.next();
+  while (!step.done) step = steps.next();
+  return step.value;
+}
+
+export async function validateBibleWithProgress(input: unknown, onProgress: (progress: number) => void) {
+  const steps = validationSteps(input);
+  let step = steps.next();
+  while (!step.done) {
+    onProgress(step.value);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    step = steps.next();
+  }
+  onProgress(1);
+  return step.value;
 }
 // Stable across metadata edits and book ordering. Used with SHA-256 before storage.
 export function scriptureIdentity(b: Bible): string {

@@ -3,12 +3,13 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { RaisedActionButton } from '@/components/tabbar/BottomTabBar';
 import { useBible } from '@/src/bible/BibleProvider';
 import { readerData } from '@/src/bible/readerData';
+import { TranslationPicker } from '@/src/bible/TranslationPicker';
 import React from "react";
 import { dismissAllMenus } from "@/components/menuDismissal";
 import { View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { IconButton, useTheme } from "react-native-paper";
+import { Button, IconButton, useTheme } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { cancelAnimation, Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
@@ -32,12 +33,14 @@ import type { ExtendedMD3Theme } from "@/theme/buildPaperTheme";
 
 export function MainScreen() {
   const theme = useTheme<ExtendedMD3Theme>();
-  const { personal, translations, clearResume } = useBible();
+  const { personal, translations, clearResume, select: selectTranslation } = useBible();
   const [bibleSections, setBibleSections] = React.useState<string[]>([]);
   const [bibleSection, setBibleSection] = React.useState<string | null>(null);
   const selectedBibleSection = bibleSections.includes(bibleSection ?? '') ? bibleSection : bibleSections[0] ?? null;
   const [studyKind, setStudyKind] = React.useState<StudyKind>('bookmark');
   const [searchOpen, setSearchOpen] = React.useState(false);
+  const [translationPickerOpen, setTranslationPickerOpen] = React.useState(false);
+  const translation = translations.find(item => item.id === personal.defaultTranslation);
   const [resumeBookName, setResumeBookName] = React.useState('');
   const resume = personal.lastRead && translations.some(t => t.id === personal.lastRead?.translationId) ? personal.lastRead : null;
   const resumeTranslationId = resume?.translationId, resumeBookId = resume?.bookId;
@@ -121,8 +124,9 @@ export function MainScreen() {
       <View style={{ paddingTop: insets.top, zIndex: activeTab === 'study' ? 2 : 0, paddingLeft: sidebar ? 0 : insets.left, paddingRight: sidebar ? 0 : insets.right }}>
         <AppBar titleContent={<View style={{ flex: 1, minWidth: 0 }}>
           <Animated.View pointerEvents={activeTab === 'bible' ? 'none' : 'auto'} aria-hidden={activeTab === 'bible'} style={[{ flex: 1 }, homeHeaderStyle]}><StudyHeader selected={studyKind} onSelect={setStudyKind} position={position} studyPageIndex={0} enabled={activeTab === 'study'} fallbackTitle={appPages[1].title} /></Animated.View>
-          <View pointerEvents={activeTab === 'bible' ? 'auto' : 'none'} aria-hidden={activeTab !== 'bible'} style={{ position: 'absolute', left: 0, right: 52, top: 0, bottom: 0, justifyContent: 'center' }}><BibleSectionToggle sections={bibleSections} selected={selectedBibleSection} onSelect={setBibleSection} pagePosition={position} sectionProgress={sectionProgress} /></View>
-          <Animated.View pointerEvents={activeTab === 'bible' ? 'auto' : 'none'} aria-hidden={activeTab !== 'bible'} style={[{ position: 'absolute', right: 0, top: 0, bottom: 0, width: 44, justifyContent: 'center', opacity: 0 }, bibleActionsStyle]}><View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
+          <View pointerEvents={activeTab === 'bible' ? 'auto' : 'none'} aria-hidden={activeTab !== 'bible'} style={{ position: 'absolute', left: 0, right: translation ? 104 : 52, top: 0, bottom: 0, justifyContent: 'center' }}><BibleSectionToggle sections={bibleSections} selected={selectedBibleSection} onSelect={setBibleSection} pagePosition={position} sectionProgress={sectionProgress} /></View>
+          <Animated.View pointerEvents={activeTab === 'bible' ? 'auto' : 'none'} aria-hidden={activeTab !== 'bible'} style={[{ position: 'absolute', right: 0, top: 0, bottom: 0, justifyContent: 'center', opacity: 0 }, bibleActionsStyle]}><View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
+          {translation ? <Button compact style={{ width: 44, minWidth: 44 }} contentStyle={{ height: 48 }} labelStyle={{ marginHorizontal: 0 }} accessibilityLabel="Select Bible translation" onPress={() => setTranslationPickerOpen(true)}>{translation.abbreviation}</Button> : null}
           <IconButton style={{ margin: 0, width: 44, height: 48 }} icon={searchOpen ? 'close' : 'magnify'} accessibilityLabel={searchOpen ? 'Close book search' : 'Search books'} onPress={() => setSearchOpen(open => !open)} />
           </View></Animated.View>
         </View>} title={appPages[activeIndex].title} onSettingsPress={openSettings} />
@@ -148,6 +152,7 @@ export function MainScreen() {
           <RaisedActionButton pagePosition={position} action={{ onLongPress: clearResume, accessibilityHint: 'Hold to clear Resume', label: `Resume · ${resumeBookName || resume.bookId} ${resume.chapter}`, icon: props => <MaterialCommunityIcons name="book-open-page-variant" {...props} />, onPress: () => { readerData.prefetch(resume); navigation.navigate('Reader', resume); } }} visible={activeTab === 'bible'} primaryColor={theme.colors.primary} side="right" detached={sidebar} />
         </View>
       </View> : null}
+      <TranslationPicker visible={translationPickerOpen} selected={personal.defaultTranslation} onDismiss={() => setTranslationPickerOpen(false)} onSelect={selectTranslation} />
     </View>
   </View>;
 }

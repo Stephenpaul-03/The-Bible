@@ -1,11 +1,12 @@
 import * as SQLite from 'expo-sqlite';
 import { MIGRATIONS, SCHEMA_VERSION } from './migrations';
-import type { BibleRepository } from './repository';
+import { lastBibleError, type BibleRepository } from './repository';
 import { summarize, type Bible, type BookSummary, type Chapter, type SearchResult, type Translation } from '../model';
 let opening: Promise<SQLite.SQLiteDatabase> | undefined;
 async function open() {
   if (!opening) opening = (async () => {
-    const db = await SQLite.openDatabaseAsync('scripture.db');
+    // FTS5 finalizes its own statements on close. Expo SDK 54 can finalize them twice.
+    const db = await SQLite.openDatabaseAsync('scripture.db', { finalizeUnusedStatementsBeforeClosing: false });
     await db.execAsync('PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL;');
     const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
     const version = row?.user_version ?? 0;
@@ -20,6 +21,12 @@ async function open() {
   })().catch(error => { opening = undefined; throw error; });
   return opening;
 }
+
+async function deletePassages(db: SQLite.SQLiteDatabase, id: string) {
+  await db.runAsync('DELETE FROM chapters WHERE translation_id=?', id);
+  await db.runAsync('DELETE FROM books WHERE translation_id=?', id);
+}
+
 export const repository: BibleRepository = {
   async list() { const db = await open(); return (await db.getAllAsync<{ metadata: string }>('SELECT metadata FROM translations ORDER BY rowid')).map(r => JSON.parse(r.metadata) as Translation); },
   async books(id) {
@@ -31,9 +38,12 @@ export const repository: BibleRepository = {
   async chapter(id, bookId, number) { const row = await (await open()).getFirstAsync<{ content: string }>('SELECT content FROM chapters WHERE translation_id=? AND book_id=? AND number=?', id, bookId, number); return row ? JSON.parse(row.content) as Chapter : null; },
   async install(bible, fingerprint, progress) {
     const db = await open(), metadata = summarize(bible);
+    progress?.(0, metadata.chapterCount);
     await db.withExclusiveTransactionAsync(async tx => {
       const duplicate = await tx.getFirstAsync('SELECT id FROM translations WHERE id=? OR fingerprint=?', bible.id, fingerprint);
       if (duplicate) throw new Error('This Bible, or a Bible with this identifier, is already installed.');
+      // Clear rows left by older deletes on connections without foreign-key enforcement.
+      await deletePassages(tx, bible.id);
       await tx.runAsync('INSERT INTO translations VALUES (?,?,?)', bible.id, JSON.stringify(metadata), fingerprint);
       let done = 0;
       for (let i = 0; i < bible.books.length; i++) {
@@ -47,10 +57,11 @@ export const repository: BibleRepository = {
               ...batch.flatMap(v => [bible.id, book.id, c.number, v.number, v.text]));
           }
           done++;
-          if (done % 10 === 0 || done === metadata.chapterCount) progress?.(done, metadata.chapterCount);
+          if (done % 10 === 0 && done < metadata.chapterCount) progress?.(done, metadata.chapterCount);
         }
       }
     });
+    progress?.(metadata.chapterCount, metadata.chapterCount);
   },
   async export(id) {
     const metadata = (await this.list()).find(t => t.id === id);
@@ -72,7 +83,10 @@ export const repository: BibleRepository = {
   },
   async remove(id) {
     const db = await open(); await db.withExclusiveTransactionAsync(async tx => {
+      const count = await tx.getFirstAsync<{ total: number }>('SELECT COUNT(*) AS total FROM translations');
+      if ((count?.total ?? 0) <= 1) throw new Error(lastBibleError);
       await tx.runAsync('DELETE FROM scripture_search WHERE translation_id=?', id);
+      await deletePassages(tx, id);
       await tx.runAsync('DELETE FROM translations WHERE id=?', id);
     });
   },

@@ -4,10 +4,20 @@ const { DatabaseSync } = require('node:sqlite');
 const { loader } = require('../../../scripts/test-support/load-ts.cjs');
 const { IDBFactory } = require('fake-indexeddb');
 const sample = () => ({ format: 'the-bible', version: 1, id: 'test', name: 'Test', abbreviation: 'TST', language: 'en', canon: 'custom', versification: 'source', books: [{ id: 'GEN', name: 'Genesis', section: 'OT', chapters: [{ number: 1, verses: [{ number: '1', text: 'In the beginning God created.' }] }] }] });
-function nativeHarness() {
+function secondBible() {
+  const bible = { ...sample(), id: 'keeper', name: 'Keeper' };
+  bible.books[0].chapters[0].verses[0].text = 'A different translation.';
+  return bible;
+}
+function nativeHarness({ transactionForeignKeys = true } = {}) {
   const raw = new DatabaseSync(':memory:');
   const tx = { execAsync: async sql => raw.exec(sql), runAsync: async (sql, ...args) => raw.prepare(sql).run(...args), getFirstAsync: async (sql, ...args) => raw.prepare(sql).get(...args), getAllAsync: async (sql, ...args) => raw.prepare(sql).all(...args) };
-  const db = { ...tx, withExclusiveTransactionAsync: async work => { raw.exec('BEGIN IMMEDIATE'); try { await work(tx); raw.exec('COMMIT'); } catch (e) { raw.exec('ROLLBACK'); throw e; } } };
+  const db = { ...tx, withExclusiveTransactionAsync: async work => {
+    raw.exec(`PRAGMA foreign_keys=${transactionForeignKeys ? 'ON' : 'OFF'}; BEGIN IMMEDIATE`);
+    try { await work(tx); raw.exec('COMMIT'); }
+    catch (e) { raw.exec('ROLLBACK'); throw e; }
+    finally { raw.exec('PRAGMA foreign_keys=ON'); }
+  } };
   return { raw, sqlite: { openDatabaseAsync: async () => db } };
 }
 for (const platform of ['native', 'web']) {
@@ -31,10 +41,30 @@ for (const platform of ['native', 'web']) {
     assert.deepEqual(await repo.export('test'), bible);
     await repo.update('test', { name: 'Renamed', abbreviation: 'TST', language: 'en', canon: 'custom', versification: 'source' });
     assert.equal((await repo.export('test')).name, 'Renamed');
-    await repo.remove('test'); assert.deepEqual(await repo.list(), []); assert.equal((await repo.search('test', 'beginning').catch(() => [])).length, 0);
-    if (harness) { assert.equal(harness.raw.prepare('PRAGMA user_version').get().user_version, 1); assert.equal(harness.raw.prepare('SELECT COUNT(*) AS n FROM books').get().n, 0); }
+    await assert.rejects(() => repo.remove('test'), /Keep at least one Bible installed/);
+    assert.equal((await repo.chapter('test', 'GEN', 1)).verses.length, 1);
+    await repo.install(secondBible(), 'second-translation');
+    await repo.remove('test');
+    assert.deepEqual((await repo.list()).map(t => t.id), ['keeper']);
+    assert.equal((await repo.search('test', 'beginning')).length, 0);
+    await assert.rejects(() => repo.remove('keeper'), /Keep at least one Bible installed/);
+    if (harness) { assert.equal(harness.raw.prepare('PRAGMA user_version').get().user_version, 1); assert.equal(harness.raw.prepare("SELECT COUNT(*) AS n FROM books WHERE translation_id='test'").get().n, 0); }
   });
 }
+test('overlapping browser removals leave one installed Bible', async () => {
+  global.indexedDB = new IDBFactory();
+  const path = 'src/bible/data/store.web.ts';
+  const first = loader()(path).repository;
+  const second = loader()(path).repository;
+  await first.install(sample(), 'first-translation');
+  await first.install(secondBible(), 'second-translation');
+
+  const results = await Promise.allSettled([first.remove('test'), second.remove('keeper')]);
+  assert.equal(results.filter(result => result.status === 'fulfilled').length, 1);
+  const rejected = results.find(result => result.status === 'rejected');
+  assert.match(rejected.reason.message, /Keep at least one Bible installed/);
+  assert.equal((await first.list()).length, 1);
+});
 test('native migration and failed import transaction leave no partial rows', async () => {
   const harness = nativeHarness(), repo = loader({ 'expo-sqlite': harness.sqlite })('src/bible/data/store.ts').repository;
   const bible = sample(); bible.books.push(bible.books[0]);
@@ -42,6 +72,24 @@ test('native migration and failed import transaction leave no partial rows', asy
   assert.deepEqual(await repo.list(), []); assert.deepEqual(await repo.books('test'), []);
   assert.equal(harness.raw.prepare('SELECT COUNT(*) AS n FROM scripture_search').get().n, 0);
   await repo.install(sample(), 'okay'); assert.equal((await repo.list()).length, 1);
+});
+test('native delete and reinstall work when the transaction connection lacks foreign-key cascades', async () => {
+  const harness = nativeHarness({ transactionForeignKeys: false });
+  const { repository } = loader({ 'expo-sqlite': harness.sqlite })('src/bible/data/store.ts');
+  const bible = sample();
+  try {
+    await repository.install(bible, 'first');
+    await repository.install(secondBible(), 'keeper-fingerprint');
+    await repository.remove(bible.id);
+    assert.deepEqual(await repository.books(bible.id), []);
+    assert.equal(await repository.chapter(bible.id, 'GEN', 1), null);
+    await repository.install(bible, 'second');
+
+    // Simulate a prior version deleting the translation but leaving its books and chapters.
+    harness.raw.exec("PRAGMA foreign_keys=OFF; DELETE FROM scripture_search WHERE translation_id='test'; DELETE FROM translations WHERE id='test'; PRAGMA foreign_keys=ON;");
+    await repository.install(bible, 'third');
+    assert.deepEqual(await repository.export(bible.id), bible);
+  } finally { harness.raw.close(); }
 });
 test('full WEB import retrieves indexed chapters and scripture search after reopening', async () => {
   const harness = nativeHarness(), adapters = { 'expo-sqlite': harness.sqlite };

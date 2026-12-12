@@ -1,4 +1,7 @@
 import type { Bible, BookSummary, Chapter, SearchResult, Translation } from '../model';
+
+export const lastBibleError = 'Keep at least one Bible installed. Import another Bible before deleting this one.';
+
 export interface BibleRepository {
   list(): Promise<Translation[]>;
   books(id: string): Promise<BookSummary[]>;

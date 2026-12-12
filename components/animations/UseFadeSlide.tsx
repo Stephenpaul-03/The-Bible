@@ -16,6 +16,8 @@ interface UseFadeSlideOptions {
   delay?: number;
   /** Play entrance automatically on mount. Default: true */
   autoPlay?: boolean;
+  /** Opacity before the entrance starts. */
+  initialOpacity?: number;
 }
 
 interface UseFadeSlideReturn {
@@ -37,10 +39,11 @@ export function useFadeSlide({
   duration = 750,
   delay = 0,
   autoPlay = true,
+  initialOpacity = 0,
 }: UseFadeSlideOptions = {}): UseFadeSlideReturn {
   const startOffset = offsetFrom(from, distance);
 
-  const opacity = useRef(new Animated.Value(0)).current;
+  const opacity = useRef(new Animated.Value(initialOpacity)).current;
   const translate = useRef(new Animated.Value(startOffset)).current;
 
   // Keep latest options accessible inside slideIn/slideOut without stale closure
@@ -52,7 +55,7 @@ export function useFadeSlide({
   function slideIn(onDone?: () => void) {
     const { duration, delay } = optsRef.current;
 
-    opacity.setValue(0);
+    opacity.setValue(initialOpacity);
     translate.setValue(startOffset);
 
     Animated.parallel([

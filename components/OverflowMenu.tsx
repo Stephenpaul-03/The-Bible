@@ -26,7 +26,7 @@ const screenGutter = 12;
 
 type AnchorLayout = { x: number; y: number; width: number; height: number; availableWidth: number; availableHeight: number };
 
-export function OverflowMenu({ actions, label = "More actions", icon = "dots-vertical", externalAnchor, onDismiss, align = "anchor", itemBorderWidth, exitDirection = "left", menuWidth = 224, blockOutsidePress = false, theme: suppliedTheme }: {
+export function OverflowMenu({ actions, label = "More actions", icon = "dots-vertical", externalAnchor, onDismiss, align = "anchor", itemBorderWidth, exitDirection = "left", menuWidth = 224, blockOutsidePress = false, dismissLabel = "Dismiss verse actions", theme: suppliedTheme }: {
   actions: readonly MenuAction[];
   label?: string;
   icon?: IconSource;
@@ -37,6 +37,7 @@ export function OverflowMenu({ actions, label = "More actions", icon = "dots-ver
   exitDirection?: "left" | "right";
   menuWidth?: number;
   blockOutsidePress?: boolean;
+  dismissLabel?: string;
   theme?: MD3Theme;
 }) {
   const inheritedTheme = useTheme();
@@ -86,10 +87,10 @@ export function OverflowMenu({ actions, label = "More actions", icon = "dots-ver
     if (!open) return;
     return registerOpenMenu({
       owner: owner.current,
-      contains: point => pointInMenu(point, menuBounds.current) || pointInMenu(point, triggerBounds.current),
-      dismiss: () => { pendingAction.current = undefined; restoreFocus.current = false; close(); },
+      contains: point => blockOutsidePress || pointInMenu(point, menuBounds.current) || pointInMenu(point, triggerBounds.current),
+      dismiss: () => { restoreFocus.current = false; close(); },
     });
-  }, [open, close]);
+  }, [open, close, blockOutsidePress]);
   const dismissMenu = React.useCallback(() => close(), [close]);
   React.useEffect(() => {
     if (externalAnchor === undefined) return;
@@ -176,7 +177,7 @@ export function OverflowMenu({ actions, label = "More actions", icon = "dots-ver
       {open ? (
         <Portal>
           <View style={StyleSheet.absoluteFill} accessibilityViewIsModal onAccessibilityEscape={dismissMenu} pointerEvents={exiting && !blockOutsidePress ? "none" : "box-none"}>
-            {blockOutsidePress ? <Pressable accessibilityRole="button" accessibilityLabel="Dismiss verse actions" onPress={dismissMenu} style={StyleSheet.absoluteFill} /> : null}
+            {blockOutsidePress ? <Pressable accessibilityRole="button" accessibilityLabel={dismissLabel} onPress={dismissMenu} style={StyleSheet.absoluteFill} /> : null}
             <View ref={frame} collapsable={false} onLayout={measureAnchor} pointerEvents="box-none" style={[StyleSheet.absoluteFill, {
               top: insets.top + screenGutter, bottom: insets.bottom + screenGutter,
               left: insets.left + screenGutter, right: insets.right + screenGutter,

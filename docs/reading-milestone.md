@@ -30,8 +30,8 @@ Branch: `feat/offline-reading-foundation`, based on latest `main` at development
 | --- | --- |
 | 1 — foundation | Starter content cleanup, Study/Home/Bible navigation, Home landing, six offered accents on neutral surfaces, app modes, independent reader themes, Lora, shared modals and adaptive layouts |
 | 2 — data | Dedicated models/repository, native SQLite transactions and schema versioning, indexed chapter retrieval, native FTS5 search, indexed IndexedDB adapter, source-defined canons and numbering, notes/references and separate personal storage; preview scripture removed |
-| 3 — BYOB | File picker, documented native JSON, four adapters, detection, validation and gap notices, metadata review, progress/errors, duplicate and atomic-write protection, multiple translations, first-launch offline WEB starter |
-| 4 — library | Kept in Settings; installed metadata and approximate scripture size, import/default/edit/export/confirmed delete; default fallback and preserved history |
+| 3 — BYOB | File picker, native JSON, USFM, USX, Zefania XML, and thiagobodruk Bible JSON and XML. Imports include format detection, validation, gap notices, metadata review, progress, duplicate checks, and atomic writes. First launch installs the offline WEB starter. |
+| 4 — library | Manage installed translations in Settings. Import, select a default, edit details, and confirm removal while another translation is installed. Removing a translation preserves history. |
 | 5 — navigation | Source-driven grouped books and chapter counts, book search, shared scrollable chapter modal, actual available chapter numbers, last-read marker, translation switch and retained book-list scroll |
 | 6 — reader | Stored scripture, previous/next and swipes, header pickers, exact reference mapping, paragraph/separate-verse layouts, headings/notes/references, quiet mode, Lora/sans, size/spacing/verse numbers, native awake/brightness, persisted position/preferences, resume and saved reading history (history/comparison UI removed) |
 

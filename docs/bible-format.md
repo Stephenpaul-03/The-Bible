@@ -39,12 +39,13 @@ Chapter numbers must be positive integers, unique and increasing. Only actual su
 
 ## Other formats
 
-- JSON: native format above; generic third-party JSON schemas are not guessed.
+- JSON: the native format above and the thiagobodruk format below.
+- thiagobodruk Bible: import an individual translation from the repository’s `json` or `xml` folder. JSON uses book arrays with `abbrev`, `name`, and `chapters`. XML uses `<bible>` with `<b>`, `<c>`, and `<v>` elements. The importer preserves book order, localized names, and chapter and verse numbering, and maps known book abbreviations to USFM IDs. Blank entries are skipped while subsequent entries keep their source numbers. Filenames such as `en_kjv.json` prefill the language and edition code. The translation catalog and book-name index are reference files. [Upstream formats and licensing](https://github.com/thiagobodruk/bible#how-the-files-are-structured)
 - USFM: one or more `\\id` books, chapter/verse markers, paragraph and heading markers, inline character formatting, notes and cross-references. Word attributes and alignment milestones are omitted from reading text. Figures are omitted. No ZIP or folder import is implied.
 - USX: `<usx>` XML, book/chapter/verse milestones, paragraph headings, inline text, notes and references. Both start-only verse markers and USX 3 end milestones are supported.
 - Zefania: `<XMLBIBLE>` with `<BIBLEBOOK>`, `<CHAPTER>`, `<VERS>`, inline `<STYLE>`, captions and notes. Standard numeric book IDs 1–66 map to USFM IDs; other identifiers are preserved. If a source uses another numeric convention, convert to native JSON with explicit IDs before comparing translations.
 
-Formats are detected from contents, independent of filename. XML declarations are accepted; DTD/entity declarations are rejected. These adapters preserve supported reading content, not every publisher's layout or every advanced markup extension. Inspect an export before relying on an unfamiliar source's formatting.
+Formats are detected from contents, independent of filename. XML declarations are accepted; DTD/entity declarations are rejected. These adapters preserve supported reading content, not every publisher's layout or every advanced markup extension. Review import notes and check representative chapters when using an unfamiliar source.
 
 USFM/USX files often contain a single book. A single-book import stays a separate translation; combining folders/archives or merging book imports is not implemented. Convert or combine a full translation into one supported file before installation. Missing language/canon metadata is shown as `und`/`custom` for review.
 
@@ -52,6 +53,6 @@ USFM/USX files often contain a single book. A single-book import stays a separat
 
 All parsing and validation happen before storage. A SHA-256 fingerprint of book IDs and chapter/verse scripture content detects duplicate scripture even after metadata changes. A matching translation ID is also rejected. Native writes run in an exclusive SQLite transaction; browser writes run in one IndexedDB transaction across translation, book and chapter stores. Both commit everything or nothing.
 
-Scripture and personal data have independent storage. Deleting a Bible removes its text and search index, preserves history, and selects another installed default if available. Reimporting the same ID reconnects preserved reading references. Back up valuable source files before clearing app/browser data.
+Scripture and personal data have independent storage. Deleting a Bible removes its text and search index, preserves history, and selects another default if needed. At least one installed Bible must remain. Reimporting the same ID reconnects preserved reading references. Back up valuable source files before clearing app/browser data.
 
 Comparison matches book ID and chapter. It does not infer alignments across different versification systems; both chapters retain their own numbering.

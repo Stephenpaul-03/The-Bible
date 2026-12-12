@@ -2,13 +2,55 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { loader } = require('../../../scripts/test-support/load-ts.cjs');
 const load = loader();
-const { parseBible } = load('src/bible/parsers/index.ts');
+const { parseBible, parseBibleWithProgress } = load('src/bible/parsers/index.ts');
 const { scriptureIdentity } = load('src/bible/validation.ts');
 const sample = () => ({ format: 'the-bible', version: 1, id: 'test', name: 'Test Bible', abbreviation: 'TST', language: 'en', canon: 'custom', versification: 'source', books: [{ id: 'GEN', name: 'Genesis', section: 'Torah', chapters: [{ number: 1, verses: [{ number: '1', text: 'In the beginning God created.' }, { number: '2-3', text: 'And there was light.', paragraph: true, annotations: [{ kind: 'footnote', text: 'A note' }] }] }] }] });
 module.exports = { sample };
 test('native JSON round trips unicode, annotations, canon and verse bridges', () => {
   const bible = sample(); bible.books[0].chapters[0].verses[0].text = 'ஆதியிலே தேவன்';
   assert.deepEqual(parseBible(JSON.stringify(bible)).bible, bible);
+});
+test('thiagobodruk JSON maps book abbreviations and retains positional gaps and localized names', async () => {
+  const source = '\uFEFF' + JSON.stringify([
+    { abbrev: 'jo\u0301', name: 'Jó', chapters: [['First verse'], [], ['First verse', ' ', 'Third verse']] },
+    { abbrev: 'jo', name: 'João', chapters: [['Opening verse']] },
+    { abbrev: 'tb', name: 'Tobias', chapters: [['Apocrypha verse']] },
+  ]);
+  const { bible, warnings } = await parseBibleWithProgress(source, 'pt_example (1)', () => {});
+  assert.equal(bible.id, 'pt-example');
+  assert.equal(bible.language, 'pt');
+  assert.equal(bible.abbreviation, 'EXAMPLE');
+  assert.deepEqual(bible.books.map(book => [book.id, book.name, book.section]), [
+    ['JOB', 'Jó', 'Old Testament'], ['JHN', 'João', 'New Testament'], ['TOB', 'Tobias', 'Apocrypha'],
+  ]);
+  assert.deepEqual(bible.books[0].chapters.map(chapter => chapter.number), [1, 3]);
+  assert.deepEqual(bible.books[0].chapters[1].verses.map(verse => verse.number), ['1', '3']);
+  assert.ok(warnings.some(warning => warning.includes('gap precedes chapter 3')));
+  assert.ok(warnings.some(warning => warning.includes('a verse gap precedes 3')));
+});
+test('thiagobodruk XML preserves explicit verse numbering and matches equivalent JSON', () => {
+  const xml = '<?xml version="1.0"?><bible><b id="jo" n="John"><c n="1"><v n="1">First &amp; beginning</v><v n="3">Third verse</v></c><c n="3"><v n="1">Chapter three</v></c></b></bible>';
+  const json = JSON.stringify([{ abbrev: 'jo', name: 'John', chapters: [['First & beginning', '', 'Third verse'], [], ['Chapter three']] }]);
+  const parsedXML = parseBible(xml, 'en_example');
+  assert.deepEqual(parsedXML, parseBible(json, 'en_example'));
+  assert.equal(parsedXML.bible.books[0].chapters[0].verses[1].number, '3');
+});
+test('thiagobodruk catalog JSON and non-text verses are rejected', () => {
+  assert.throws(() => parseBible('[{"language":"English","versions":[]}]', 'index'), /containing books/);
+  assert.throws(() => parseBible('[{"abbrev":"gn","chapters":[[42]]}]'), /Expected verse text/);
+});
+test('import validation reports completed chapter batches and only reaches 100% on success', async () => {
+  const bible = sample();
+  const first = bible.books[0].chapters[0];
+  bible.books[0].chapters = Array.from({ length: 41 }, (_, index) => ({ ...first, number: index + 1 }));
+  const progress = [];
+  const result = await parseBibleWithProgress(JSON.stringify(bible), 'Test Bible', value => progress.push(value));
+  assert.deepEqual(result, parseBible(JSON.stringify(bible)));
+  assert.deepEqual(progress, [0, 20 / 41, 40 / 41, 1]);
+  bible.books[0].chapters[40].verses = [];
+  progress.length = 0;
+  await assert.rejects(parseBibleWithProgress(JSON.stringify(bible), 'Test Bible', value => progress.push(value)), /contains no verses/);
+  assert.deepEqual(progress, [0, 20 / 41, 40 / 41]);
 });
 test('USFM preserves inline text, headings, footnotes, references and paragraphs', () => {
   const { bible } = parseBible('\\id GEN\n\\h Genesis\n\\c 1\n\\s1 Creation\n\\p\n\\v 1 In the \\nd beginning\\nd* God.\\f + \\ft A note.\\f* More.\\x + \\xt John 1:1\\x*\n\\v 2-3 Light.');

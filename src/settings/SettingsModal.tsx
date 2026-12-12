@@ -6,8 +6,9 @@ import { AnimatedPaperModal } from "@/components/modal/modal";
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { ModalCloseButton } from "@/components/modal/ModalCloseButton";
 import { SettingsSheetHandle } from "@/components/modal/SheetHandle";
+import { StaggerItem } from "@/components/animations/StaggerItem";
 
-export function SettingsModal({ visible, onDismiss, title, children, dismissable = true, zIndex, keyboardAware = false, onHidden, keyboardScroll, keyboardScrollEnabled = true, freezeLayout = false, headerActions, headerRight, forceSheet, maxHeight = "92%" }: {
+export function SettingsModal({ visible, onDismiss, title, children, dismissable = true, zIndex, keyboardAware = false, onHidden, keyboardScroll, keyboardScrollEnabled = true, freezeLayout = false, animateResize = false, staggerHeader = false, headerActions, headerRight, forceSheet, maxHeight = "92%" }: {
   maxHeight?: ViewStyle["maxHeight"];
   visible: boolean;
   onDismiss: () => void;
@@ -19,6 +20,8 @@ export function SettingsModal({ visible, onDismiss, title, children, dismissable
   keyboardScroll?: boolean;
   keyboardScrollEnabled?: boolean;
   freezeLayout?: boolean;
+  animateResize?: boolean;
+  staggerHeader?: boolean;
   headerActions?: React.ReactNode;
   headerRight?: React.ReactNode;
   forceSheet?: boolean;
@@ -28,16 +31,17 @@ export function SettingsModal({ visible, onDismiss, title, children, dismissable
   // Keep the scroll component stable when a child editor takes keyboard ownership.
   const scrollWithKeyboard = React.useRef(keyboardScroll ?? keyboardAware).current;
   const ContentScroll = scrollWithKeyboard && Platform.OS !== "web" ? KeyboardAwareScrollView : ScrollView;
+  const header = <View style={styles.header}>
+    <ModalCloseButton label={`Close ${title}`} disabled={!dismissable} onPress={onDismiss} />
+    <Text variant="headlineSmall" accessibilityRole="header" style={styles.title}>{title}</Text>
+    {headerRight}
+  </View>;
   return (
     <AnimatedPaperModal visible={visible} onDismiss={onDismiss} onHidden={onHidden} presentation="sheet" forceSheet={forceSheet} dismissable={dismissable}
-      freezeLayout={freezeLayout} escapeEnabled={dismissable} zIndex={zIndex} keyboardAware={keyboardAware}
+      freezeLayout={freezeLayout} animateResize={animateResize} escapeEnabled={dismissable} zIndex={zIndex} keyboardAware={keyboardAware}
       contentContainerStyle={[styles.panel, { backgroundColor: colors.background, maxHeight }]}>
       <SettingsSheetHandle />
-      <View style={styles.header}>
-        <ModalCloseButton label={`Close ${title}`} disabled={!dismissable} onPress={onDismiss} />
-        <Text variant="headlineSmall" accessibilityRole="header" style={styles.title}>{title}</Text>
-        {headerRight}
-      </View>
+      {staggerHeader ? <StaggerItem>{header}</StaggerItem> : header}
       {headerActions ? <View style={{ paddingHorizontal: 20, paddingBottom: 12 }}>{headerActions}</View> : null}
       {children ? <ContentScroll {...(scrollWithKeyboard && Platform.OS !== "web" ? { enabled: keyboardAware && keyboardScrollEnabled } : {})} style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
         {children}

@@ -36,3 +36,27 @@ test('existing libraries are preserved and failed first installation can retry',
   assert.equal(state.installed, true);
   assert.equal(state.initialized, true);
 });
+
+test('concurrent startup callers share install progress and late callers get the current count', async () => {
+  const { dependencies } = fixture();
+  let report;
+  let complete;
+  const started = new Promise(resolve => { report = resolve; });
+  const finish = new Promise(resolve => { complete = resolve; });
+  dependencies.install = async progress => {
+    progress(0, 20);
+    progress(10, 20);
+    report();
+    await finish;
+    progress(20, 20);
+  };
+  const initialize = createStarterInitializer(dependencies);
+  const first = [], second = [];
+  const firstMount = initialize((done, total) => first.push([done, total]));
+  await started;
+  const secondMount = initialize((done, total) => second.push([done, total]));
+  complete();
+  await Promise.all([firstMount, secondMount]);
+  assert.deepEqual(first, [[0, 20], [10, 20], [20, 20]]);
+  assert.deepEqual(second, [[10, 20], [20, 20]]);
+});

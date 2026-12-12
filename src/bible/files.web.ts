@@ -12,8 +12,3 @@ export function pickBibleFile(onSelected?: (info: BibleFileInfo) => void): Promi
     input.click();
   });
 }
-export async function exportBibleFile(id: string, source: string) {
-  const url = URL.createObjectURL(new Blob([source], { type: 'application/json' }));
-  const a = document.createElement('a'); a.href = url; a.download = `${id.replace(/[^a-z0-9-]/gi, '_')}.json`; a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}

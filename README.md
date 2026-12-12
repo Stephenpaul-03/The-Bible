@@ -40,8 +40,9 @@ The World English Bible is installed automatically on first launch. Add other tr
 | USFM | `.usfm`, `.sfm` |
 | USX | `.usx` |
 | Zefania XML | `.xml` |
+| [thiagobodruk Bible](https://github.com/thiagobodruk/bible) | `.json`, `.xml` |
 
-Imports are validated before installation. Review a translation's details, choose its icon, make it the default, export it as JSON, or remove it from your library. Removing a translation keeps your saved Study entries; reimport that translation to open their scripture again.
+Imports are validated before installation. Review a translation's details, choose its icon, or make it the default. You can remove a translation while another Bible is installed. Removing a translation keeps your saved Study entries. Reimport that translation to open their scripture again.
 
 See the [Bible format guide](docs/bible-format.md) for the JSON schema and supported import details. Only import and share translations you have permission to use.
 

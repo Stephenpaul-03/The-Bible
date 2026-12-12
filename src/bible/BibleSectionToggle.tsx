@@ -1,6 +1,6 @@
 import React from 'react';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Pressable } from 'react-native';
+import { Platform, Pressable } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { cancelAnimation, interpolateColor, runOnJS, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
@@ -50,8 +50,11 @@ function SectionTab({ section, index, count, width, progress, pagePosition, sele
   const iconColor = useAnimatedStyle(() => ({ color: interpolateColor(expandingTabWeight(progress.value, index), [0, 1], [theme.colors.onSurfaceVariant, theme.colors.onPrimary]) }));
   const text = useAnimatedStyle(() => ({ opacity: expandingTabWeight(progress.value, index) }));
   const labelWidth = Math.max(0, expandingTabGeometry(width, count, index, index, 4, 42).width - 44);
+  const icon = /^(new testament|nt)$/i.test(section) ? 'book-open-variant' : 'book-outline';
   return <Animated.View style={[{ height: 40, marginLeft: index ? 4 : 0, overflow: 'hidden' }, style, swipe]}><Pressable accessibilityRole="tab" accessibilityLabel={section} accessibilityState={{ selected }} onPress={onPress} style={{ flex: 1, paddingLeft: 10, justifyContent: 'center' }}>
-    <AnimatedIcon style={iconColor} name={/^(new testament|nt)$/i.test(section) ? 'book-open-variant' : 'book-outline'} size={22} />
+    {Platform.OS === 'web'
+      ? <MaterialCommunityIcons color={selected ? theme.colors.onPrimary : theme.colors.onSurfaceVariant} name={icon} size={22} />
+      : <AnimatedIcon style={iconColor} name={icon} size={22} />}
     <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 38, width: labelWidth, overflow: 'hidden' }, text]}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.55} style={{ fontFamily: 'Figtree-700', color: theme.colors.onPrimary }}>{label(section)}</Text></Animated.View>
   </Pressable></Animated.View>;
 }

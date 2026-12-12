@@ -21,6 +21,7 @@ import { ChapterLoading } from '../bible/ChapterLoading';
 import { StaggerItem } from '@/components/animations/StaggerItem';
 import { ChapterPicker } from '../bible/ChapterPicker';
 import { TranslationPicker } from '../bible/TranslationPicker';
+import { SettingsModal } from '../settings/SettingsModal';
 import { ReaderAppearance } from '../bible/ReaderAppearance';
 import { useReaderDevice } from '../bible/readerDevice';
 import { adjacent, mapReference, type BookSummary, type Chapter, type Reference } from '../bible/model';
@@ -48,6 +49,8 @@ export function ReaderScreen({ route, navigation }: NativeStackScreenProps<RootP
   const [options, setOptions] = React.useState(false);
   const [chaptersOpen, setChaptersOpen] = React.useState(false);
   const [switching, setSwitching] = React.useState(false);
+  const pendingTranslation = React.useRef<string | null>(null);
+  const [switchNotice, setSwitchNotice] = React.useState<{ title: string; message: string } | null>(null);
   const [quiet, setQuiet] = React.useState(false);
   const scroll = React.useRef<ScrollView>(null);
   const restoredKey = React.useRef<string | null>(null);
@@ -80,11 +83,20 @@ export function ReaderScreen({ route, navigation }: NativeStackScreenProps<RootP
   const swipe = (direction: number) => move(direction === 1 ? next : previous);
   const gesture = Gesture.Pan().activeOffsetX([-40, 40]).failOffsetY([-20, 20]).onEnd(event => { if (Math.abs(event.translationX) > 70 && Math.abs(event.translationX) > Math.abs(event.translationY) * 2) runOnJS(swipe)(event.translationX < 0 ? 1 : -1); });
   const switchTranslation = async (id: string) => {
+    if (id === translationId) return;
     try {
       const target = mapReference(await readerData.books(id), reference, id);
-      if (!target) { setError('This chapter is unavailable in that translation. Choose another chapter from Bible.'); return; }
+      const available = target && await readerData.chapter(target);
+      if (layoutKey.current !== cacheKey) return;
+      if (!available) {
+        const name = translations.find(item => item.id === id)?.name ?? 'That translation';
+        setSwitchNotice({ title: 'Chapter unavailable', message: `${name} doesn’t contain ${book?.name ?? bookId} ${chapter}. You can keep reading here or choose another translation.` });
+        return;
+      }
       select(id); move(target);
-    } catch { setError('Could not switch translation.'); }
+    } catch {
+      if (layoutKey.current === cacheKey) setSwitchNotice({ title: 'Could not switch translation', message: 'Try choosing the translation again.' });
+    }
   };
   const restoreOffset = () => {
     if (layoutKey.current !== cacheKey || restoredKey.current === cacheKey || !content) return;
@@ -118,7 +130,15 @@ export function ReaderScreen({ route, navigation }: NativeStackScreenProps<RootP
     </> : null}
     <ReaderAppearance visible={options} onDismiss={() => setOptions(false)} />
     <ChapterPicker book={chaptersOpen ? book ?? null : null} lastRead={reference} onDismiss={() => setChaptersOpen(false)} onSelect={number => { setChaptersOpen(false); move({ translationId, bookId, chapter: number }); }} />
-    <TranslationPicker visible={switching} selected={translationId} onDismiss={() => setSwitching(false)} onSelect={id => void switchTranslation(id)} />
+    <TranslationPicker visible={switching} selected={translationId} onDismiss={() => setSwitching(false)} onSelect={id => { pendingTranslation.current = id; }} onHidden={() => {
+      const id = pendingTranslation.current;
+      pendingTranslation.current = null;
+      if (id) void switchTranslation(id);
+    }} />
+    <SettingsModal visible={!!switchNotice} title={switchNotice?.title ?? ''} onDismiss={() => setSwitchNotice(null)}>
+      <Text>{switchNotice?.message}</Text>
+      <Button mode="contained" onPress={() => setSwitchNotice(null)}>Continue reading</Button>
+    </SettingsModal>
   </View>;
 }
 function Scripture({ menuTheme, chapter, preferences: p, color, reference, bookName, bookOrder, translation, onTargetLayout }: { menuTheme: MD3Theme; chapter: Chapter; preferences: ReaderPreferences; color: string; reference: Reference; bookName: string; bookOrder: number; translation: string; onTargetLayout: (y: number) => void }) {

@@ -29,6 +29,7 @@ import { useInterfacePreferences } from "@/hooks/use-interface-preferences";
 import { useEscapeToClose } from "@/hooks/use-escape-to-close";
 import { InlineSettingsModalContext, SettingsDetailContext } from "@/components/layout/DetailContext";
 import { SettingsCardEntranceProvider } from "@/components/animations/SettingsCardEntrance";
+import { motionLayout } from "@/components/animations/Motion";
 
 type Presentation = "modal" | "sheet";
 type Props = {
@@ -50,6 +51,7 @@ type Props = {
   keyboardAware?: boolean;
   /** Keep a covered editor at its last measured height while a child picker owns input. */
   freezeLayout?: boolean;
+  animateResize?: boolean;
   includeBottomInset?: boolean;
   animationDuration?: number;
   dismissDuration?: number;
@@ -112,6 +114,7 @@ function AnimatedPaperModalPresentation({
   dismissable = true,
   keyboardAware = false,
   freezeLayout = false,
+  animateResize = false,
   includeBottomInset = true,
   animationDuration = 280,
   dismissDuration = 220,
@@ -427,6 +430,7 @@ function AnimatedPaperModalPresentation({
           <GestureDetector gesture={pan}>
             <Animated.View
               collapsable={false}
+              layout={animateResize && visible && !reduceMotion ? motionLayout : undefined}
               onLayout={(event) => {
                 const nextHeight = event.nativeEvent.layout.height;
                 if (nextHeight <= 0) return;

@@ -88,12 +88,16 @@ test('removing and reimporting a Bible leaves saved notes and verse snapshots in
   function chapterFixture() { return { number: 1, verses: [{ number: '1', text: 'In the beginning' }] }; }
   bible.books[0].chapters = [chapterFixture()];
   await repository.install(bible, 'study-integration-fixture');
+  const alternate = structuredClone(bible);
+  alternate.id = 'alternate';
+  alternate.books[0].chapters[0].verses[0].text = 'Alternate translation.';
+  await repository.install(alternate, 'alternate-study-fixture');
   let persisted = null;
   const backend = { getItem: async () => persisted, setItem: async (key, value) => { persisted = value; } };
   const study = createStudyStorage(backend); await study.load();
   await study.dispatch({ type: 'save', draft: draft({ kind: 'note', note: 'Keep this after removing the Bible' }), id: 'n', now });
   await repository.remove('web');
-  assert.equal((await repository.list()).length, 0);
+  assert.deepEqual((await repository.list()).map(translation => translation.id), ['alternate']);
   const restored = await createStudyStorage(backend).load();
   assert.equal(restored.items[0].note, 'Keep this after removing the Bible');
   assert.equal(restored.items[0].text, 'In the beginning');

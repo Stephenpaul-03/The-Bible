@@ -62,7 +62,7 @@ const THUMB_SIZE = 44;
 const TRACK_INSET = 4;
 const CONFIRM_THRESHOLD = 0.72;
 
-function SlideConfirmControl({
+export function SlideConfirmControl({
   label,
   disabled = false,
   buttonColor,

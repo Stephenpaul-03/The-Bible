@@ -1,4 +1,4 @@
-import type { BibleRepository } from './repository';
+import { lastBibleError, type BibleRepository } from './repository';
 import { summarize, type BookSummary, type Chapter, type Translation } from '../model';
 type StoredTranslation = { id: string; fingerprint: string; metadata: Translation };
 type StoredBook = BookSummary & { translationId: string; position: number };
@@ -46,12 +46,21 @@ export const repository: BibleRepository = {
   },
   async install(bible, fingerprint, progress) {
     const metadata = summarize(bible);
+    progress?.(0, metadata.chapterCount);
     try {
       await transaction<void>('readwrite', (tx, done) => {
+        const chapters = tx.objectStore('chapters');
+        let queued = 0;
         tx.objectStore('translations').add({ id: bible.id, fingerprint, metadata });
         bible.books.forEach((book, position) => {
           tx.objectStore('books').add({ ...book, chapters: book.chapters.map(c => c.number), translationId: bible.id, position });
-          for (const c of book.chapters) tx.objectStore('chapters').add({ ...c, translationId: bible.id, bookId: book.id });
+          for (const chapter of book.chapters) {
+            const request = chapters.add({ ...chapter, translationId: bible.id, bookId: book.id });
+            const count = ++queued;
+            if (progress && count % 10 === 0 && count < metadata.chapterCount) {
+              request.onsuccess = () => progress(count, metadata.chapterCount);
+            }
+          }
         });
         done();
       });
@@ -74,14 +83,20 @@ export const repository: BibleRepository = {
     });
   },
   async remove(id) {
-    await transaction<void>('readwrite', (tx, done) => {
-      tx.objectStore('translations').delete(id);
-      for (const name of ['books', 'chapters']) {
-        const req = tx.objectStore(name).index('translationId').openCursor(id);
-        req.onsuccess = () => { const cursor = req.result; if (cursor) { cursor.delete(); cursor.continue(); } };
-      }
-      done();
+    const removed = await transaction<boolean>('readwrite', (tx, done) => {
+      const translations = tx.objectStore('translations');
+      const count = translations.count();
+      count.onsuccess = () => {
+        if (count.result <= 1) { done(false); return; }
+        translations.delete(id);
+        for (const name of ['books', 'chapters']) {
+          const req = tx.objectStore(name).index('translationId').openCursor(id);
+          req.onsuccess = () => { const cursor = req.result; if (cursor) { cursor.delete(); cursor.continue(); } };
+        }
+        done(true);
+      };
     });
+    if (!removed) throw new Error(lastBibleError);
   },
   async search(id, query) {
     const terms = query.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);

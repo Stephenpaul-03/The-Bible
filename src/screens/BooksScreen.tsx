@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, ScrollView, Pressable } from 'react-native';
-import { ActivityIndicator, Button, Icon, Searchbar, Text, useTheme } from 'react-native-paper';
+import { ActivityIndicator, Button, Icon, ProgressBar, Searchbar, Text, useTheme } from 'react-native-paper';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootParamList } from '@/navigation/types';
@@ -17,7 +17,7 @@ import type { BookSummary } from '../bible/model';
 export function BooksScreen({ searchOpen, active, section, onSectionsChange, hasResume }: { hasResume: boolean; searchOpen: boolean; active: boolean; section: string | null; onSectionsChange: (sections: string[]) => void }) {
   const theme = useTheme();
   const navigation = useNavigation<NativeStackNavigationProp<RootParamList>>();
-  const { translations, personal, ready, error } = useBible();
+  const { translations, personal, ready, starterProgress, error } = useBible();
   const id = personal.defaultTranslation;
   const translation = translations.find(t => t.id === id);
   const [books, setBooks] = React.useState<BookSummary[]>([]);
@@ -37,7 +37,18 @@ export function BooksScreen({ searchOpen, active, section, onSectionsChange, has
     void readerData.books(id).then(result => { if (alive) { setBooks(result); onSectionsChange(bookSections(result)); } }, e => { if (alive) setFailure(String(e)); }).finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, [id, onSectionsChange]);
-  if (!ready || loading) return <ActivityIndicator accessibilityLabel="Loading Bible books" />;
+  if (!ready) {
+    const percent = starterProgress === null ? null : Math.round(starterProgress * 100);
+    return <View style={{ flex: 1, justifyContent: 'center' }}>
+      <EmptyState animate={false} icon="download-outline" title={percent === null ? 'Preparing your Bible' : 'Installing World English Bible'} subtitle="Setting up your Bible for offline reading.">
+        <View style={{ width: '100%', maxWidth: 280, gap: 8 }}>
+          <ProgressBar progress={starterProgress ?? 0} indeterminate={percent === null} accessibilityLabel="Bible setup progress" aria-valuenow={percent ?? undefined} />
+          {percent !== null && <Text accessible={false} variant="labelMedium" style={{ color: theme.colors.onSurfaceVariant, textAlign: 'center' }}>{percent}%</Text>}
+        </View>
+      </EmptyState>
+    </View>;
+  }
+  if (loading) return <ActivityIndicator accessibilityLabel="Loading Bible books" />;
   if (!translation) return <View style={{ flex: 1, justifyContent: 'center', padding: 24 }}><EmptyState icon="book-open-variant" title="Your Bible, offline" subtitle={error ?? 'Import a Bible to start reading. Your translations stay on this device.'} /><Button onPress={() => navigation.navigate('Library')}>Import Bible</Button></View>;
   const filtered = filterSectionBooks(books, section, searchOpen ? query : '');
   const lastRead = personal.lastRead?.translationId === id ? personal.lastRead : null;
