@@ -1,4 +1,5 @@
 import { typography } from "@/theme/typography";
+import { scriptFontStyle } from "@/theme/scriptFonts";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import React, { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, Easing, StyleSheet, Text } from "react-native";
@@ -64,16 +65,17 @@ function ToastBanner() {
   const icons: Record<ToastType, Icon> = { success: "check-circle-outline", error: "alert-circle-outline", info: "information-outline" };
   const [backgroundColor, color] = colors[content.type];
   const icon = content.icon === null ? null : content.icon ?? icons[content.type];
+  const scriptFont = scriptFontStyle(content.message, true);
   return (
     <Animated.View
       pointerEvents="none"
       accessibilityLiveRegion="polite"
       accessibilityRole="alert"
-      style={[styles.banner, { minHeight: insets.top + 52, paddingTop: insets.top, backgroundColor,
+      style={[styles.banner, { minHeight: insets.top + 52, paddingTop: insets.top + 8, backgroundColor,
         transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [-insets.top - 120, 0] }) }] }]}
     >
       {icon ? <MaterialCommunityIcons name={icon} size={16} color={color} /> : null}
-      <Text style={[styles.label, { color }]} numberOfLines={3}>{content.message}</Text>
+      <Text style={[styles.label, { color }, scriptFont, scriptFont && styles.scriptLabel]} numberOfLines={3}>{content.message}</Text>
     </Animated.View>
   );
 }
@@ -83,6 +85,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 }
 const styles = StyleSheet.create({
   banner: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 99999, elevation: 99999,
-    paddingHorizontal: 16, paddingBottom: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+    paddingHorizontal: 16, paddingBottom: 8, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   label: { ...typography.editorial.sectionLabel, fontSize: 18, flexShrink: 1, textAlign: "center" },
+  scriptLabel: { fontSize: 15, lineHeight: 22 },
 });

@@ -8,6 +8,7 @@ import { useTabBarModePreference } from "@/components/tabbar/TabBarModePreferenc
 import { typography } from "@/theme/typography";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Animated, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { scriptFontStyle } from "@/theme/scriptFonts";
 import { useTabletLayout } from "@/hooks/use-tablet-layout";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Reanimated, {
@@ -43,6 +44,8 @@ export type BottomTabRoute = {
 };
 
 export type TabActionButton = {
+  accessibilityLabel?: string;
+  detail?: { title: string; suffix: string };
   label: string;
   icon: (props: { color: string; size: number }) => React.ReactNode;
   onPress: () => void;
@@ -134,6 +137,9 @@ export function RaisedActionButton({
   };
   const theme = useTheme();
   const iconOnly = !action.label;
+  const labelFont = scriptFontStyle(action.label ?? '', true);
+  const detailFont = scriptFontStyle(action.detail?.title ?? '', true);
+  const foreground = { color: theme.colors.onPrimary };
   const followPage = useAnimatedStyle(() => {
     if (!pagePosition) return {};
     const weight = tabWeight(pagePosition.value, pageIndex);
@@ -157,7 +163,7 @@ export function RaisedActionButton({
         onPressIn={handlePressIn}
         onPressOut={handlePressOut}
         accessibilityRole="button"
-        accessibilityLabel={action.label}
+        accessibilityLabel={action.accessibilityLabel ?? action.label}
         hitSlop={{ top: 20, left: 20, right: 10, bottom: 0 }}
       >
         <Animated.View
@@ -174,13 +180,17 @@ export function RaisedActionButton({
             color: theme.colors.onPrimary,
             size: iconOnly ? 20 : 14,
           })}
-          {!iconOnly ? (
-            <Text
-              numberOfLines={1} style={[styles.actionLabel, { color: theme.colors.onPrimary, flexShrink: 1 }]}
-            >
-              {action.label.toUpperCase()}
+          {!iconOnly ? <Text numberOfLines={1}
+            style={[styles.actionLabel, foreground, labelFont, labelFont && styles.actionScriptLabel, { flexShrink: action.detail ? 0 : 1 }]}>
+            {labelFont ? action.label : action.label.toUpperCase()}
+          </Text> : null}
+          {action.detail ? <>
+            <Text style={[styles.actionLabel, foreground]}>·</Text>
+            <Text numberOfLines={1} style={[styles.actionLabel, styles.actionDetail, foreground, detailFont, detailFont && styles.actionScriptLabel]}>
+              {action.detail.title}
             </Text>
-          ) : null}
+            <Text style={[styles.actionLabel, foreground, detailFont, detailFont && styles.actionScriptLabel]}>{action.detail.suffix}</Text>
+          </> : null}
         </Animated.View>
       </Pressable></Animated.View>
     </Reanimated.View>
@@ -679,6 +689,7 @@ const styles = StyleSheet.create({
     height: ACTION_PILL_HEIGHT,
     justifyContent: "center",
     zIndex: 20,
+    maxWidth: "100%",
   },
   actionWrapperDetached: {
     bottom: 0,
@@ -688,7 +699,6 @@ const styles = StyleSheet.create({
   },
   actionWrapperRight: {
     right: 0,
-    maxWidth: "100%",
   },
   actionPill: {
     flexDirection: "row",
@@ -711,6 +721,8 @@ const styles = StyleSheet.create({
   actionLabel: {
     ...typography.editorial.sectionLabel,
     fontSize: 16,
-    lineHeight: 12,
+    lineHeight: 20,
   },
+  actionScriptLabel: { fontSize: 13, includeFontPadding: false },
+  actionDetail: { minWidth: 0, flexShrink: 1 },
 });

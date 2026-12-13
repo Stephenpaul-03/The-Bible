@@ -23,6 +23,7 @@ import {
   tabWeight,
 } from "@/navigation/pagerGeometry";
 import type { RailRoute } from "./TabletNavigationRail";
+import { indicScript } from "@/theme/scriptFonts";
 
 const tabIconSize = 24;
 const tabLabelGap = 6;
@@ -175,9 +176,12 @@ function TabItem({
 }) {
   const { colors: c } = useTheme();
   const captionWidth = useSharedValue(0);
+  const stacked = !!indicScript(label);
   const iconStyle = useAnimatedStyle(() => {
+    const active = tabWeight(position.value, index) * pillProgress.value;
+    if (stacked) return { transform: [{ translateY: -8 * active }] };
     const labelSpace = captionWidth.value > 0 ? captionWidth.value + tabLabelGap : 0;
-    return { transform: [{ translateX: -(labelSpace / 2) * tabWeight(position.value, index) * pillProgress.value }] };
+    return { transform: [{ translateX: -(labelSpace / 2) * active }] };
   });
   const activeIcon = useAnimatedStyle(() => ({
     opacity: tabWeight(position.value, index) * pillProgress.value,
@@ -221,8 +225,9 @@ function TabItem({
             {
               position: "absolute",
               // Center the caption half an icon and gap past the tab midpoint.
-              left: tabContentInset + tabIconSize + tabLabelGap,
+              left: stacked ? tabContentInset : tabContentInset + tabIconSize + tabLabelGap,
               right: tabContentInset,
+              bottom: stacked ? 4 : undefined,
               alignItems: "center",
             },
             caption,
@@ -233,7 +238,7 @@ function TabItem({
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={0.8}
-            style={{ maxWidth: "100%", textAlign: "center", fontWeight: "800", fontSize: 12, color: c.onPrimary }}
+            style={{ maxWidth: "100%", textAlign: "center", fontWeight: "800", fontSize: stacked ? 11 : 12, lineHeight: stacked ? 15 : undefined, color: c.onPrimary }}
           >
             {label}
           </Text>

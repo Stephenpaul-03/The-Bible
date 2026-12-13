@@ -1,11 +1,26 @@
 import React from 'react';
-import { Button, Text } from 'react-native-paper';
+import { AppButton as Button } from '@/src/i18n/controls';
+import { DesignText as Text } from '@/components/DesignText';
+import { useAppLanguage } from '@/src/i18n/AppLanguageProvider';
 import { SettingsModal } from '@/src/settings/SettingsModal';
 import { useBible } from './BibleProvider';
-export function TranslationPicker({ visible, selected, onDismiss, onHidden, onSelect }: { visible: boolean; selected: string | null; onDismiss: () => void; onHidden?: () => void; onSelect: (id: string) => void }) {
+import type { Translation } from './model';
+
+export function TranslationPicker({ visible, selected, onDismiss, onHidden, onSelect, suggestion }: {
+  visible: boolean; selected: string | null; onDismiss: () => void; onHidden?: () => void; onSelect: (id: string) => void;
+  suggestion?: { language: string; translations: Translation[] };
+}) {
   const { translations } = useBible();
-  return <SettingsModal title="Choose translation" visible={visible} onDismiss={onDismiss} onHidden={onHidden}>
-    {!translations.length ? <Text>No Bible installed. Import one in Settings → Manage Bibles.</Text> : null}
-    {translations.map(t => <Button key={t.id} mode={t.id === selected ? 'outlined' : 'text'} onPress={() => { onSelect(t.id); onDismiss(); }}>{t.name} · {t.abbreviation} · {t.language}</Button>)}
+  const { t } = useAppLanguage();
+  const options = suggestion?.translations ?? translations;
+  const title = suggestion ? t('bible.switchLanguageTitle', { language: suggestion.language }) : t('bible.chooseTranslation');
+  return <SettingsModal title={title} visible={visible} onDismiss={onDismiss} onHidden={onHidden} forceSheet={suggestion ? true : undefined}>
+    {suggestion ? <Text>{t('bible.switchLanguageDescription')}</Text> : null}
+    {!options.length ? <Text>{t('bible.noTranslations')}</Text> : null}
+    {options.map(translation => <Button key={translation.id} mode={suggestion || translation.id === selected ? 'outlined' : 'text'}
+      onPress={() => { onSelect(translation.id); onDismiss(); }}>
+      {translation.name} · {translation.abbreviation}{suggestion ? '' : ` · ${translation.language}`}
+    </Button>)}
+    {suggestion ? <Button onPress={onDismiss}>{t('bible.keepCurrent')}</Button> : null}
   </SettingsModal>;
 }

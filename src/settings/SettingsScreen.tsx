@@ -17,46 +17,73 @@ import { THEME_PRESETS, type ThemeId } from "@/theme/presets";
 import type { ExtendedMD3Theme } from "@/theme/buildPaperTheme";
 import type { RootParamList } from "@/navigation/types";
 import { EqualColumnGrid } from "@/components/EqualColumnGrid";
-import { AboutModal, InformationModal, information, supportDestinations, type InformationDestination } from "./SettingsInformation";
+import { AboutModal, InformationModal, informationRow, supportDestinations, type InformationDestination } from "./SettingsInformation";
 import { ReaderAppearance } from "@/src/bible/ReaderAppearance";
 import { SettingsPageHeader } from "@/components/layout/SettingsPageHeader";
 import { SettingsModal } from "./SettingsModal";
+import { AppLanguageSheet } from "./AppLanguageSheet";
+import { useAppLanguage } from "@/src/i18n/AppLanguageProvider";
+import { appLanguages, bibleMatchesAppLanguage, type AppLanguage } from "@/src/i18n/language";
+import { scriptFontStyle } from "@/theme/scriptFonts";
+import { useBible } from "@/src/bible/BibleProvider";
+import { TranslationPicker } from "@/src/bible/TranslationPicker";
 
 const groupedCard = { marginHorizontal: 0, marginBottom: 0 };
 const displayModes = [
-  { id: "light", label: "Light", icon: "weather-sunny" },
-  { id: "dark", label: "Dark", icon: "weather-night" },
-  { id: "system", label: "System", icon: "cellphone-cog" },
+  { id: "light", label: "appearance.light", icon: "weather-sunny" },
+  { id: "dark", label: "appearance.dark", icon: "weather-night" },
+  { id: "system", label: "common.system", icon: "cellphone-cog" },
 ] as const;
 
 export function SettingsScreen() {
   const theme = useTheme<ExtendedMD3Theme>();
   const navigation = useNavigation<NativeStackNavigationProp<RootParamList>>();
   const insets = useSafeAreaInsets();
+  const { t, preference, language, ready } = useAppLanguage();
+  const { translations, personal, select, ready: biblesReady } = useBible();
+  const languageLabel = appLanguages.find(option => option.code === language)?.label ?? language;
+  const rowStyle = { compactText: language === 'ta', theme };
   const [readerOpen, setReaderOpen] = React.useState(false);
-  const [panel, setPanel] = React.useState<"appearance" | "about" | null>(null);
+  const [panel, setPanel] = React.useState<"appearance" | "about" | "language" | null>(null);
   const [destination, setDestination] = React.useState<InformationDestination | null>(null);
+  const pendingLanguage = React.useRef<AppLanguage | null>(null);
+  const [suggestedLanguage, setSuggestedLanguage] = React.useState<AppLanguage | null>(null);
+  const [suggestionClosing, setSuggestionClosing] = React.useState(false);
+  const matching = suggestedLanguage ? translations.filter(bible => bibleMatchesAppLanguage(suggestedLanguage, bible.language)) : [];
+  const showSuggestion = biblesReady && matching.length > 0 && !matching.some(bible => bible.id === personal.defaultTranslation);
+  React.useEffect(() => {
+    if (suggestedLanguage && biblesReady && !showSuggestion && !suggestionClosing) setSuggestedLanguage(null);
+  }, [suggestedLanguage, biblesReady, showSuggestion, suggestionClosing]);
   return <View style={{ flex: 1, backgroundColor: theme.colors.background, paddingTop: insets.top }}>
-    <SettingsPageHeader title="Settings" onBack={() => navigation.goBack()} />
+    <SettingsPageHeader title={t('navigation.settings')} onBack={() => navigation.goBack()} />
     <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 0, gap: 22, paddingBottom: insets.bottom + 24, width: '100%', maxWidth: 840, alignSelf: 'center' }}>
       <SettingsCardEntranceProvider>
-        <SheetCard sectionLabel="Preferences" theme={theme} style={groupedCard}>
-          <ActionRow label="Reader preferences" description="Scripture typography and reading appearance" icon="format-font" iconColor="#B49A5B" theme={theme} onPress={() => setReaderOpen(true)} />
-          <ActionRow label="Appearance" description="Theme, accents and animations" icon="palette-outline" iconColor="#A18ADC" theme={theme} onPress={() => setPanel('appearance')} />
+        <SheetCard sectionLabel={t('settings.preferences')} theme={theme} style={groupedCard}>
+          <ActionRow {...rowStyle} label={t('settings.reader')} description={t('settings.readerDescription')} icon="format-font" iconColor="#B49A5B" onPress={() => setReaderOpen(true)} />
+          <ActionRow {...rowStyle} label={t('settings.appearance')} description={t('settings.appearanceDescription')} icon="palette-outline" iconColor="#A18ADC" onPress={() => setPanel('appearance')} />
+          <ActionRow label={t('settings.language')} description={preference === 'system' ? t('settings.languageSystem', { language: languageLabel }) : languageLabel}
+            {...rowStyle} icon="translate" iconColor="#6FA9CB" onPress={ready ? () => setPanel('language') : undefined} />
         </SheetCard>
-        <SheetCard sectionLabel="Library" theme={theme} style={groupedCard}>
-          <ActionRow label="Collections & Tags" description="Organise saved verses, highlights and notes" icon="folder-multiple-outline" iconColor="#DB9868" theme={theme} onPress={() => navigation.navigate('StudyLabels')} />
-          <ActionRow label="Manage Bibles" description="Installed translations and imports" icon="bookshelf" iconColor="#42B5AE" theme={theme} onPress={() => navigation.navigate('Library')} />
+        <SheetCard sectionLabel={t('settings.library')} theme={theme} style={groupedCard}>
+          <ActionRow {...rowStyle} label={t('settings.collections')} description={t('settings.collectionsDescription')} icon="folder-multiple-outline" iconColor="#DB9868" onPress={() => navigation.navigate('StudyLabels')} />
+          <ActionRow {...rowStyle} label={t('settings.manageBibles')} description={t('settings.manageBiblesDescription')} icon="bookshelf" iconColor="#42B5AE" onPress={() => navigation.navigate('Library')} />
         </SheetCard>
-        <SheetCard sectionLabel="Support" theme={theme} style={groupedCard}>
-          {supportDestinations.map(item => <ActionRow key={item} {...information[item]} theme={theme} onPress={() => setDestination(item)} />)}
+        <SheetCard sectionLabel={t('settings.support')} theme={theme} style={groupedCard}>
+          {supportDestinations.map(item => <ActionRow key={item} {...rowStyle} {...informationRow(item, t)} onPress={() => setDestination(item)} />)}
         </SheetCard>
-        <SheetCard sectionLabel="Others" theme={theme} style={groupedCard}>
-          <ActionRow label="About" description="Version information, credits, and policies" icon="information-outline" iconColor="#78A7CF" theme={theme} onPress={() => setPanel('about')} />
+        <SheetCard sectionLabel={t('settings.other')} theme={theme} style={groupedCard}>
+          <ActionRow {...rowStyle} label={t('settings.about')} description={t('settings.aboutDescription')} icon="information-outline" iconColor="#78A7CF" onPress={() => setPanel('about')} />
         </SheetCard>
       </SettingsCardEntranceProvider>
     </ScrollView>
-    <SettingsModal maxHeight="98%" visible={panel === 'appearance'} title="Appearance" onDismiss={() => setPanel(null)}>
+    <AppLanguageSheet visible={panel === 'language'} onDismiss={() => setPanel(null)}
+      onLanguageChange={next => { pendingLanguage.current = next; }}
+      onHidden={() => { const next = pendingLanguage.current; pendingLanguage.current = null; if (next) setSuggestedLanguage(next); }} />
+    {suggestedLanguage ? <TranslationPicker visible={showSuggestion && !suggestionClosing} selected={personal.defaultTranslation}
+      onDismiss={() => setSuggestionClosing(true)} onSelect={select}
+      onHidden={() => { setSuggestedLanguage(null); setSuggestionClosing(false); }}
+      suggestion={{ language: languageLabel, translations: matching }} /> : null}
+    <SettingsModal maxHeight="98%" visible={panel === 'appearance'} title={t('settings.appearance')} onDismiss={() => setPanel(null)}>
       <AppearanceSettings />
     </SettingsModal>
     <ReaderAppearance visible={readerOpen} onDismiss={() => setReaderOpen(false)} />
@@ -65,6 +92,7 @@ export function SettingsScreen() {
   </View>;
 }
 function AppearanceSettings() {
+  const { t } = useAppLanguage();
   const theme = useTheme();
   const mode = useThemeMode();
   const { themeId, setThemeId, trueBlack, setTrueBlack } = useAppTheme();
@@ -72,27 +100,29 @@ function AppearanceSettings() {
   const { preferences, update } = useInterfacePreferences();
   const activeMode = mode.isFollowingSystem ? "system" : mode.mode;
   return <>
-      <SheetCard sectionLabel="Main theme" theme={theme} style={{ ...groupedCard, padding: 10 }}>
+      <SheetCard sectionLabel={t('appearance.mainTheme')} theme={theme} style={{ ...groupedCard, padding: 10 }}>
         <View style={{ flexDirection: "row", gap: 8 }}>
           {displayModes.map(option => {
             const selected = activeMode === option.id;
-            return <Pressable key={option.id} accessibilityRole="button" accessibilityLabel={`${option.label} theme`}
+            const label = t(option.label);
+            const foreground = selected ? theme.colors.onSurface : theme.colors.onSurfaceVariant;
+            return <Pressable key={option.id} accessibilityRole="button" accessibilityLabel={t('appearance.themeOption', { mode: label })}
               accessibilityState={{ selected }} onPress={() => option.id === "system" ? mode.resetToSystem() : mode.setMode(option.id)}
               style={{ flex: 1, alignItems: "center", gap: 6, paddingVertical: 12, paddingHorizontal: 8, borderRadius: 18, borderWidth: 1,
                 borderColor: selected ? theme.colors.secondary : theme.colors.outlineVariant, backgroundColor: theme.colors.background }}>
-              <Icon name={option.icon} size={18} color={selected ? theme.colors.onSecondaryContainer : theme.colors.onSurfaceVariant} />
-              <Text style={{ fontSize: 12, fontWeight: selected ? "600" : "400" }}>{option.label}</Text>
+              <Icon name={option.icon} size={18} color={foreground} />
+              <Text style={{ color: foreground, fontSize: 12, textAlign: 'center', fontWeight: selected ? "600" : "400" }}>{label}</Text>
             </Pressable>;
           })}
         </View>
       </SheetCard>
-      <SheetCard sectionLabel="Dark Surfaces" theme={theme} style={groupedCard}>
-        <ToggleRow title="AMOLED Dark Mode" icon="theme-light-dark" iconColor="#89939F" description="Use true black surfaces in dark mode" value={trueBlack} onChange={setTrueBlack} />
+      <SheetCard sectionLabel={t('appearance.darkSurfaces')} theme={theme} style={groupedCard}>
+        <ToggleRow title={t('appearance.amoled')} icon="theme-light-dark" iconColor="#89939F" description={t('appearance.amoledDescription')} value={trueBlack} onChange={setTrueBlack} />
       </SheetCard>
-      <SheetCard sectionLabel="Motion" theme={theme} style={groupedCard}>
-        <ToggleRow title="Animations" icon="animation-play-outline" iconColor="#6FA9CB" description="Gentle transitions throughout the app" value={preferences.animationsEnabled} onChange={animationsEnabled => update({ animationsEnabled })} />
+      <SheetCard sectionLabel={t('appearance.motion')} theme={theme} style={groupedCard}>
+        <ToggleRow title={t('appearance.animations')} icon="animation-play-outline" iconColor="#6FA9CB" description={t('appearance.animationsDescription')} value={preferences.animationsEnabled} onChange={animationsEnabled => update({ animationsEnabled })} />
       </SheetCard>
-      <SheetCard sectionLabel="Accent colors" theme={theme} style={{ ...groupedCard, padding: 10 }}>
+      <SheetCard sectionLabel={t('appearance.accents')} theme={theme} style={{ ...groupedCard, padding: 10 }}>
         <EqualColumnGrid items={Object.entries(THEME_PRESETS) as [ThemeId, (typeof THEME_PRESETS)[ThemeId]][]} columns={3} gap={8} keyExtractor={([id]) => id} renderItem={([id, preset]) => (
             <Pressable key={id} accessibilityRole="radio" accessibilityLabel={preset.label} accessibilityState={{ checked: themeId === id }}
               aria-checked={themeId === id} onPress={() => setThemeId(id)}
@@ -106,13 +136,18 @@ function AppearanceSettings() {
             </Pressable>
           )} />
       </SheetCard>
-      {tablet ? <SheetCard sectionLabel="Tablet Navigation" theme={theme} style={{ ...groupedCard, padding: 12, gap: 12 }}>
-        <Text>Navigation rail position</Text>
-        <SegmentedButtons value={preferences.tabletNavigationSide} onValueChange={tabletNavigationSide => update({ tabletNavigationSide: tabletNavigationSide as 'left' | 'right' })} buttons={[{ value: 'left', label: 'Left' }, { value: 'right', label: 'Right' }]} />
+      {tablet ? <SheetCard sectionLabel={t('appearance.tabletNavigation')} theme={theme} style={{ ...groupedCard, padding: 12, gap: 12 }}>
+        <Text>{t('appearance.railPosition')}</Text>
+        <SegmentedButtons value={preferences.tabletNavigationSide} onValueChange={tabletNavigationSide => update({ tabletNavigationSide: tabletNavigationSide as 'left' | 'right' })}
+          buttons={(['left', 'right'] as const).map(value => {
+            const label = t(`appearance.${value}`);
+            return { value, label, labelStyle: scriptFontStyle(label) };
+          })} />
       </SheetCard> : null}
   </>;
 }
 function ToggleRow({ title, description, icon, iconColor, value, onChange }: { title: string; description: string; icon?: React.ComponentProps<typeof Icon>["name"]; iconColor?: string; value: boolean; onChange: (value: boolean) => void }) {
   const theme = useTheme();
-  return <ActionRow label={title} description={description} icon={icon ?? 'cog-outline'} iconColor={iconColor} theme={theme} showChevron={false} rightElement={<Switch accessibilityLabel={title} value={value} onValueChange={onChange} />} />;
+  const { language } = useAppLanguage();
+  return <ActionRow compactText={language === 'ta'} label={title} description={description} icon={icon ?? 'cog-outline'} iconColor={iconColor} theme={theme} showChevron={false} rightElement={<Switch accessibilityLabel={title} value={value} onValueChange={onChange} />} />;
 }

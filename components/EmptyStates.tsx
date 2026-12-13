@@ -5,7 +5,8 @@ import { typography } from "@/theme/typography";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import React, { useEffect, useRef } from "react";
 import { Animated, StyleSheet, TouchableOpacity, View } from "react-native";
-import { Text, useTheme } from "react-native-paper";
+import { useTheme } from "react-native-paper";
+import { indicScript } from "@/theme/scriptFonts";
 
 interface Props {
   icon: string;
@@ -134,17 +135,17 @@ export function EmptyState({
           variant="titleMedium"
           style={[
             typography.editorial.sectionLabel,
-            { color: theme.colors.onSurface, fontSize: 20, lineHeight: 26, textAlign: "center" },
+            { color: theme.colors.onSurface, fontSize: indicScript(title) ? 18 : 20, lineHeight: 26, textAlign: "center" },
           ]}
         >
           {title}
         </DesignText>
-        <Text
+        <DesignText
           variant="bodyMedium"
           {...{ style: [styles.subtitle, { color: theme.colors.outline }] }}
         >
           {subtitle}
-        </Text>
+        </DesignText>
       </Animated.View>
 
       {children ? <Animated.View style={[styles.accessory, animated && hintAnim]}>{children}</Animated.View> : null}
@@ -177,7 +178,7 @@ export function EmptyState({
                   color={theme.colors.onPrimary}
                 />
               </View>
-              <Text
+              <DesignText
                 variant="bodySmall"
                 style={[
                   styles.hintText,
@@ -185,7 +186,7 @@ export function EmptyState({
                 ]}
               >
                 {hint}
-              </Text>
+              </DesignText>
               {onHintPress && (
                 <MaterialCommunityIcons
                   name="chevron-right"
@@ -207,7 +208,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 24,
     paddingVertical: 48,
-    paddingHorizontal: 32,
+    paddingHorizontal: 20,
   },
   compact: { gap: 12, paddingVertical: 16, paddingHorizontal: 16 },
   accessory: { alignSelf: "stretch", alignItems: "center" },

@@ -11,6 +11,7 @@ test('opening a child editor disables keyboard scrolling without replacing the p
     'react-native-paper': { useTheme: () => ({ colors: {} }), IconButton: () => null },
     'react-native-keyboard-controller': { KeyboardAwareScrollView },
     '@/components/DesignText': { DesignText: () => null },
+    '@/src/i18n/AppLanguageProvider': { useAppLanguage: () => ({ t: key => key }) },
     '@/components/animations/StaggerItem': { StaggerItem: () => null },
     '@/components/modal/modal': { AnimatedPaperModal: () => null },
     '@/components/modal/ModalCloseButton': { ModalCloseButton: () => null },

@@ -5,7 +5,7 @@ test('the first laid-out pager shows Home before animated styles reach the nativ
   const marker = () => null, Pager = () => null, Empty = () => null;
   const chain = new Proxy({}, { get: () => () => chain });
   const { MainScreen } = loader({
-    react: { ...require('react'), useState: initial => [initial === 0 ? 400 : initial, () => {}], useEffect() {} },
+    react: { ...require('react'), useState: initial => [initial === 0 ? 400 : initial, () => {}], useEffect() {}, useMemo: factory => factory() },
     'react-native': { View: marker },
     '@expo/vector-icons': { MaterialCommunityIcons: marker },
     '@react-navigation/native': { useNavigation: () => ({}) },
@@ -29,6 +29,7 @@ test('the first laid-out pager shows Home before animated styles reach the nativ
     '@/components/animations/Motion': { useMotionEnabled: () => true },
     '@/hooks/use-tablet-landscape': { useTabletLandscape: () => false },
     '@/hooks/use-interface-preferences': { useInterfacePreferences: () => ({ preferences: { tabletNavigationSide: 'left' } }) },
+    '@/src/i18n/AppLanguageProvider': { useAppLanguage: () => ({ t: key => key }) },
     '@/src/screens/HomeScreen': { HomeScreen: Empty },
   })('src/screens/MainScreen.tsx');
   function findPager(node) {

@@ -15,7 +15,9 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import { Button, Text, TouchableRipple, useTheme } from "react-native-paper";
+import { TouchableRipple, useTheme } from "react-native-paper";
+import { AppButton as Button } from "@/src/i18n/controls";
+import { useAppLanguage } from "@/src/i18n/AppLanguageProvider";
 
 import { AnimatedPaperModal } from "@/components/modal/modal";
 import { typography } from "@/theme/typography";
@@ -70,6 +72,7 @@ export function SlideConfirmControl({
   onConfirm,
   expressive = false,
 }: SlideConfirmProps) {
+  const { t } = useAppLanguage();
   const travel = useSharedValue(0);
   const trackWidth = useSharedValue(0);
   const draggingFrom = useSharedValue(0);
@@ -149,7 +152,7 @@ export function SlideConfirmControl({
         onLayout={(event) => {
           trackWidth.value = event.nativeEvent.layout.width;
         }}
-        accessibilityLabel={`${label}: slide right to confirm`}
+        accessibilityLabel={t('common.swipeRight', { label })}
         style={[
           styles.slideWrapper,
           expressive && { borderRadius: 28 },
@@ -182,7 +185,7 @@ export function SlideConfirmControl({
           pointerEvents="none"
           style={[styles.slideLabelWrap, labelMotion]}
         >
-          <Text
+          <DesignText
             style={[
               styles.slideLabel,
               {
@@ -192,7 +195,7 @@ export function SlideConfirmControl({
             ]}
           >
             {label}
-          </Text>
+          </DesignText>
         </Animated.View>
         <View pointerEvents="none" style={styles.slideChevrons}>
           <MaterialCommunityIcons
@@ -237,7 +240,7 @@ function AlertModalContent({
   isOpen,
   title,
   message,
-  confirmLabel = "Confirm",
+  confirmLabel: customConfirmLabel,
   cancelLabel,
   tertiaryLabel,
   onConfirm,
@@ -257,6 +260,8 @@ function AlertModalContent({
   iconColor,
   titleColor,
 }: Props) {
+  const { t } = useAppLanguage();
+  const confirmLabel = customConfirmLabel ?? t('common.confirm');
   const theme = useTheme<ExtendedMD3Theme>();
   const expressive = Boolean(theme.expressive);
   const { width, height } = useWindowDimensions();
@@ -377,7 +382,7 @@ function AlertModalContent({
       >
         <TouchableRipple
           accessibilityRole="button"
-          accessibilityLabel="Close"
+          accessibilityLabel={t('common.close')}
           onPress={requestClose}
           borderless
           style={[

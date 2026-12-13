@@ -2,6 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const React = require('react');
 const { loader } = require('../../../scripts/test-support/load-ts.cjs');
+const { translate } = loader()('src/i18n/messages.ts');
 function harness(kind, existing = false, failRemove = false) {
   let scope = 'outer', index = 0, dismissed = 0;
   const scopes = { outer: [], form: [] }, saved = [], removed = [];
@@ -12,6 +13,8 @@ function harness(kind, existing = false, failRemove = false) {
   }
   const marker = () => null, Modal = () => null, Picker = () => null, Button = () => null, Input = () => null, DeleteButton = () => null, Alert = () => null;
   const { StudyItemEditor } = loader({
+    '@/src/i18n/AppLanguageProvider': { useAppLanguage: () => ({ t: (key, values) => translate('en-US', key, values) }) },
+    '@/src/i18n/controls': { AppButton: Button, AppTextInput: Input },
     react: { ...React, useState: state, useRef: initial => state({ current: initial })[0], useEffect() {} },
     'react-native': { View: marker, Pressable: marker, Keyboard: { dismiss() {} } },
     'react-native-paper': { Button, Icon: marker, Text: marker, TextInput: Input, IconButton: DeleteButton, useTheme: () => ({ colors: {} }) },
@@ -77,7 +80,7 @@ test('cancelling the note editor does not persist label assignments', () => {
 for (const kind of ['bookmark', 'highlight', 'note']) test(`${kind} can be deleted from its edit header only after confirmation`, async () => {
   const h = harness(kind, true); let tree = h.render();
   const modal = h.find(tree, h.Modal);
-  assert.equal(modal.props.headerRight.props.accessibilityLabel, `Delete ${kind}`);
+  assert.equal(modal.props.headerRight.props.accessibilityLabel, translate('en-US', `study.delete.${kind}`));
   modal.props.headerRight.props.onPress(); tree = h.render();
   const alert = h.find(tree, h.Alert); assert.equal(alert.props.isOpen, true); assert.deepEqual(h.removed, []);
   assert.equal(await alert.props.onConfirm(), true);

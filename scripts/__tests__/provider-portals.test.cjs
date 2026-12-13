@@ -24,7 +24,8 @@ test('the app root exposes Bible and Study context to Paper-hosted modal consume
     '@/components/toast/ToastProvider': { ToastProvider: pass },
     '@/hooks/use-app-theme': { AppThemeProvider: pass, useAppTheme: () => ({ themeId: 'mono', trueBlack: false, isHydrated: true }) },
     '@/hooks/use-theme-mode': { ThemeModeProvider: pass, useThemeMode: () => ({ mode: 'light', isHydrated: true }) },
-    '@/hooks/use-interface-preferences': { InterfacePreferencesProvider: pass, useInterfacePreferences: () => ({ isHydrated: true }) },
+    '@/hooks/use-interface-preferences': { InterfacePreferencesProvider: pass, useInterfacePreferences: () => ({ isHydrated: true, preferences: { appLanguage: 'system' } }) },
+    'expo-localization': { useLocales: () => [{ languageTag: 'ta-IN' }] },
     '@/navigation/AppNavigator': { AppNavigator: () => React.createElement('div', null, 'screen') },
     '@/theme': { getPaperTheme: () => ({ dark: false, colors: { background: '#fff' } }), getNavigationTheme: () => ({}) },
     '@/theme/typography': { useAppFonts: () => [true, null] },
@@ -35,11 +36,14 @@ test('the app root exposes Bible and Study context to Paper-hosted modal consume
   aliases['@/src/bible/BibleProvider'] = bible;
   aliases['@/src/study/StudyProvider'] = study;
   aliases['@/components/tabbar/TabBarContext'] = load('components/tabbar/TabBarContext.tsx');
+  const appLanguage = load('src/i18n/AppLanguageProvider.tsx');
+  aliases['@/src/i18n/AppLanguageProvider'] = appLanguage;
   function PortalConsumerProbe() {
     // Paper re-parents portal content at its host, outside the navigator's descendants.
     const b = bible.useBible(), s = study.useStudy();
     assert.equal(typeof b.preferences, 'function');
     assert.equal(typeof s.save, 'function');
+    assert.equal(appLanguage.useAppLanguage().language, 'ta');
     return React.createElement('div', null, 'modal-contexts-available');
   }
   aliases['react-native-paper'] = { PaperProvider: ({ children }) => React.createElement(React.Fragment, null, children, React.createElement(PortalConsumerProbe)) };

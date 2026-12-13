@@ -17,6 +17,8 @@ import {
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { type MD3Theme } from "react-native-paper";
 import { DesignText as Text } from "@/components/DesignText";
+import { useAppLanguage } from '@/src/i18n/AppLanguageProvider';
+import { scriptFontStyle } from '@/theme/scriptFonts';
 import { useModalInsets } from "@/hooks/use-modal-insets";
 
 export type IconGrid = {
@@ -132,6 +134,8 @@ export function EntityEditLayout({
   background,
   nameLimit = 60,
 }: EntityEditLayoutProps) {
+  const { t } = useAppLanguage();
+  const iconSearchLabel = t('common.searchIcons');
   const { bottom, top } = useModalInsets(presentation === "modal");
   const { width: windowWidth } = useWindowDimensions();
   const tablet = useTabletLayout();
@@ -470,6 +474,7 @@ export function EntityEditLayout({
               placeholder={namePlaceholder}
               placeholderTextColor={c.onSurfaceVariant}
               style={{
+                ...scriptFontStyle(localName || namePlaceholder),
                 flex: 1,
                 fontSize: 15,
                 color: c.onSurface,
@@ -512,15 +517,16 @@ export function EntityEditLayout({
                 minWidth: iconSearchOpen && !sideBySidePickers ? 48 : undefined,
               }}
             >
-              Icons
+              {t('common.icons')}
             </Text>
             {iconSearchOpen && !sideBySidePickers ? (
               <RNTextInput
                 autoFocus
                 onChangeText={setIconQuery}
-                placeholder="Search icons"
+                placeholder={iconSearchLabel}
                 placeholderTextColor={c.onSurfaceVariant}
                 style={{
+                  ...scriptFontStyle(iconQuery || iconSearchLabel),
                   backgroundColor: tonalButtonSurface(theme),
                   borderRadius: 16,
                   color: c.onSurface,
@@ -539,7 +545,7 @@ export function EntityEditLayout({
             )}
             <Pressable
               accessibilityLabel={
-                iconSearchOpen ? "Close icon search" : "Search icons"
+                iconSearchOpen ? t('common.closeIconSearch') : iconSearchLabel
               }
               accessibilityRole="button"
               hitSlop={8}
@@ -564,8 +570,8 @@ export function EntityEditLayout({
               />
             </Pressable>
           </View>
-          {sideBySidePickers && iconSearchOpen ? <RNTextInput autoFocus value={iconQuery} onChangeText={setIconQuery} placeholder="Search icons" accessibilityLabel="Search icons" placeholderTextColor={c.onSurfaceVariant}
-            style={{ height: 44, paddingHorizontal: 10, marginBottom: 10, borderRadius: 12, color: c.onSurface, backgroundColor: tonalButtonSurface(theme) }} /> : null}
+          {sideBySidePickers && iconSearchOpen ? <RNTextInput autoFocus value={iconQuery} onChangeText={setIconQuery} placeholder={iconSearchLabel} accessibilityLabel={iconSearchLabel} placeholderTextColor={c.onSurfaceVariant}
+            style={{ ...scriptFontStyle(iconQuery || iconSearchLabel), height: 44, paddingHorizontal: 10, marginBottom: 10, borderRadius: 12, color: c.onSurface, backgroundColor: tonalButtonSurface(theme) }} /> : null}
           <ScrollView
             ref={iconScrollRef}
             nestedScrollEnabled
@@ -638,7 +644,7 @@ export function EntityEditLayout({
           </ScrollView>
           {iconHasMore && !sideBySidePickers ? (
             <Pressable
-              accessibilityLabel="Show more icons"
+              accessibilityLabel={t('common.showMoreIcons')}
               accessibilityRole="button"
               hitSlop={8}
               onPress={() => scrollPickerByRow("icons")}
@@ -677,7 +683,7 @@ export function EntityEditLayout({
                 color: c.onSurface,
               }}
             >
-              Colors
+              {t('common.colors')}
             </Text>
           </View>
           <ScrollView
@@ -734,7 +740,7 @@ export function EntityEditLayout({
           </ScrollView>
           {colorHasMore && !sideBySidePickers ? (
             <Pressable
-              accessibilityLabel="Show more colors"
+              accessibilityLabel={t('common.showMoreColors')}
               accessibilityRole="button"
               hitSlop={8}
               onPress={() => scrollPickerByRow("colors")}

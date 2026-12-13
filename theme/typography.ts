@@ -19,6 +19,10 @@ export const appFontAssets = {
   "Figtree-700": require("../assets/fonts/Figtree-700.ttf"),
   "Figtree-800": require("../assets/fonts/Figtree-800.ttf"),
   [fontFamilies.display]: require("../assets/fonts/BebasNeue-Regular.ttf"),
+  "NotoSansTamil-Regular": require("../assets/fonts/NotoSansTamil-Regular.ttf"),
+  "NotoSansTamil-Bold": require("../assets/fonts/NotoSansTamil-Bold.ttf"),
+  "NotoSansDevanagari-Regular": require("../assets/fonts/NotoSansDevanagari-Regular.ttf"),
+  "NotoSansDevanagari-Bold": require("../assets/fonts/NotoSansDevanagari-Bold.ttf"),
 } as const;
 
 type AppFontFamily = (typeof fontFamilies)[keyof typeof fontFamilies];

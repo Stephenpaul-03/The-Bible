@@ -2,6 +2,7 @@ import React from "react";
 import { StyleSheet, type StyleProp, type TextStyle } from "react-native";
 import { Text, useTheme, type TextProps } from "react-native-paper";
 import type { ExtendedMD3Theme } from "@/theme/buildPaperTheme";
+import { scriptFontStyle } from "@/theme/scriptFonts";
 /** Keep explicit legacy typography in Classic; use matching local Figtree faces in Expressive. */
 export function resolveDesignTextStyle(
   theme: ExtendedMD3Theme,
@@ -37,7 +38,13 @@ export function resolveDesignTextStyle(
   ];
 }
 
-export function DesignText({ style, ...props }: TextProps<string>) {
+export function DesignText({ style, children, ...props }: TextProps<string>) {
   const theme = useTheme<ExtendedMD3Theme>();
-  return <Text {...props} style={resolveDesignTextStyle(theme, style, props.variant)} />;
+  const designStyle = resolveDesignTextStyle(theme, style, props.variant);
+  const text = React.Children.toArray(children).filter(child => typeof child === 'string').join('');
+  const { fontFamily, fontWeight } = StyleSheet.flatten(designStyle) ?? {};
+  const family = fontFamily ?? theme.fonts[props.variant ?? 'default']?.fontFamily ?? '';
+  const bold = /Bebas|Bold|[Ss]emibold|Medium|[6789]00/.test(family) || fontWeight === 'bold' || Number(fontWeight) >= 600;
+  const scriptStyle = scriptFontStyle(text, bold);
+  return <Text {...props} style={scriptStyle ? [designStyle, scriptStyle] : designStyle}>{children}</Text>;
 }

@@ -46,9 +46,13 @@ test('loaded recent cards use book icons, horizontal single-line content, and st
   const ref = reference();
   const personal = { lastRead: ref, history: [1, 2, 3].map(chapter => ({ ...ref, chapter, at: new Date(chapter * 1000).toISOString() })) };
   const preview = { name: 'Genesis', content: { number: 1, verses: [] } };
+  const { translate } = loader()('src/i18n/messages.ts');
   const { HomeScreen } = loader({
+    '@/src/i18n/AppLanguageProvider': { useAppLanguage: () => ({ t: (key, values) => translate('en-US', key, values) }) },
+    '@/src/i18n/controls': { AppButton: marker },
+    '@/components/DesignText': { DesignText: marker },
     react: h.hooks,
-    'react-native': { Pressable: marker, ScrollView: marker, View: marker },
+    'react-native': { Pressable: marker, ScrollView: marker, View: marker, useWindowDimensions: () => ({ width: 390, fontScale: 1 }) },
     'react-native-paper': { Text: marker, Icon: marker, Button: marker, ActivityIndicator: marker, useTheme: () => ({ colors: {} }) },
     'react-native-safe-area-context': { useSafeAreaInsets: () => ({ left: 0, right: 0 }) },
     '@react-navigation/native': { useNavigation: () => ({}) },

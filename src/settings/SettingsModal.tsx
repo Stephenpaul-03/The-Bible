@@ -7,6 +7,7 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { ModalCloseButton } from "@/components/modal/ModalCloseButton";
 import { SettingsSheetHandle } from "@/components/modal/SheetHandle";
 import { StaggerItem } from "@/components/animations/StaggerItem";
+import { useAppLanguage } from "@/src/i18n/AppLanguageProvider";
 
 export function SettingsModal({ visible, onDismiss, title, children, dismissable = true, zIndex, keyboardAware = false, onHidden, keyboardScroll, keyboardScrollEnabled = true, freezeLayout = false, animateResize = false, staggerHeader = false, headerActions, headerRight, forceSheet, maxHeight = "92%" }: {
   maxHeight?: ViewStyle["maxHeight"];
@@ -28,11 +29,12 @@ export function SettingsModal({ visible, onDismiss, title, children, dismissable
   onHidden?: () => void;
 }) {
   const { colors } = useTheme();
+  const { t } = useAppLanguage();
   // Keep the scroll component stable when a child editor takes keyboard ownership.
   const scrollWithKeyboard = React.useRef(keyboardScroll ?? keyboardAware).current;
   const ContentScroll = scrollWithKeyboard && Platform.OS !== "web" ? KeyboardAwareScrollView : ScrollView;
   const header = <View style={styles.header}>
-    <ModalCloseButton label={`Close ${title}`} disabled={!dismissable} onPress={onDismiss} />
+    <ModalCloseButton label={t('common.closeTitle', { title })} disabled={!dismissable} onPress={onDismiss} />
     <Text variant="headlineSmall" accessibilityRole="header" style={styles.title}>{title}</Text>
     {headerRight}
   </View>;

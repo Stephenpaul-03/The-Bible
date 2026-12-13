@@ -6,6 +6,7 @@ import { ExpressiveRailDestination } from "./TabletRailDestinations";
 import type { ExtendedMD3Theme } from "@/theme/buildPaperTheme";
 import type { ComponentProps } from "react";
 import type { MaterialCommunityIcons } from "@expo/vector-icons";
+import { useAppLanguage } from "@/src/i18n/AppLanguageProvider";
 export type RailRoute = { key: string; title: string; icon: ComponentProps<typeof MaterialCommunityIcons>["name"] };
 export function TabletNavigationRail({ routes, activeKey, onSelect, onSettings, side = "left" }: {
   routes: readonly RailRoute[];
@@ -16,6 +17,7 @@ export function TabletNavigationRail({ routes, activeKey, onSelect, onSettings, 
 }) {
   const theme = useTheme<ExtendedMD3Theme>();
   const insets = useSafeAreaInsets();
+  const { t } = useAppLanguage();
   const Destination = ExpressiveRailDestination;
   const edgeInset = side === "left" ? insets.left : insets.right;
   return <View style={{ width: 112 + edgeInset, backgroundColor: theme.colors.surface,
@@ -25,7 +27,7 @@ export function TabletNavigationRail({ routes, activeKey, onSelect, onSettings, 
       {routes.map(route => <Destination key={route.key} label={route.title} icon={route.icon} selected={route.key === activeKey} onPress={() => onSelect(route.key)} />)}
     </ScrollView>
     <View style={{ paddingHorizontal: 10, paddingBottom: insets.bottom + 16 }}>
-      <Destination label="Settings" icon="cog-outline" settings onPress={onSettings} />
+      <Destination label={t('navigation.settings')} icon="cog-outline" settings onPress={onSettings} />
     </View>
   </View>;
 }

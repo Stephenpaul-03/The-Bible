@@ -1,11 +1,13 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React from "react";
+import { restoreAppLanguage, type AppLanguagePreference } from "@/src/i18n/language";
 
 type Preferences = {
   animationsEnabled: boolean;
   tabletNavigationSide: "left" | "right";
+  appLanguage: AppLanguagePreference;
 };
-const defaults: Preferences = { animationsEnabled: true, tabletNavigationSide: "left" };
+const defaults: Preferences = { animationsEnabled: true, tabletNavigationSide: "left", appLanguage: "system" };
 const key = "interface.preferences.v1";
 const Context = React.createContext<{
   preferences: Preferences;
@@ -25,6 +27,7 @@ export function InterfacePreferencesProvider({ children }: { children: React.Rea
       setPreferences({
         animationsEnabled: value.animationsEnabled !== false,
         tabletNavigationSide: value.tabletNavigationSide === "right" ? "right" : "left",
+        appLanguage: restoreAppLanguage(value.appLanguage),
       });
     }).catch(() => {}).finally(() => { if (mounted) setHydrated(true); });
     return () => { mounted = false; };

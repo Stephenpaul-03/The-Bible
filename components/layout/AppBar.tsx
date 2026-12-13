@@ -3,8 +3,11 @@ import { MainEntrance } from '@/components/animations/MainEntrance';
 import { useStartup } from '@/src/home/startup';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
-import { Text, useTheme } from 'react-native-paper';
+import { useTheme } from 'react-native-paper';
 import { useMotionEnabled } from '@/components/animations/Motion';
+import { DesignText as Text } from '@/components/DesignText';
+import { useAppLanguage } from '@/src/i18n/AppLanguageProvider';
+import { indicScript } from '@/theme/scriptFonts';
 
 export function TypingTitle({ title }: { title: string }) {
   const motion = useMotionEnabled();
@@ -14,9 +17,10 @@ export function TypingTitle({ title }: { title: string }) {
   React.useEffect(() => {
     if (!revealed) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    const animate = motion && !indicScript(title) && !indicScript(current.current);
     let deleting = current.current.length > 0 && current.current !== title;
     const tick = () => {
-      if (!motion) current.current = title;
+      if (!animate) current.current = title;
       else if (deleting) {
         current.current = current.current.slice(0, -1);
         if (!current.current.length) deleting = false;
@@ -39,12 +43,13 @@ export function AppBar({ title, onSettingsPress, right, titleContent }: {
   right?: React.ReactNode;
   titleContent?: React.ReactNode;
 }) {
+  const { t } = useAppLanguage();
   const { colors } = useTheme();
   return <View style={[styles.row, titleContent ? { alignItems: 'stretch' } : undefined]}>
     <View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>{titleContent ?? <TypingTitle title={title} />}</View>
     <View style={[styles.actions, { alignSelf: 'center' }]}>
       {right}
-      <MainEntrance delay={200} distance={6} duration={220}><Pressable onPress={onSettingsPress} accessibilityRole="button" accessibilityLabel="Open settings" hitSlop={4} style={({ pressed }) => [styles.settings, pressed && { opacity: 0.6 }]}>
+      <MainEntrance delay={200} distance={6} duration={220}><Pressable onPress={onSettingsPress} accessibilityRole="button" accessibilityLabel={t('navigation.openSettings')} hitSlop={4} style={({ pressed }) => [styles.settings, pressed && { opacity: 0.6 }]}>
         <Icon name="cog-outline" size={24} color={colors.onSurface} />
       </Pressable></MainEntrance>
     </View>

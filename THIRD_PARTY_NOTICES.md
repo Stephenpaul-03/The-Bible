@@ -12,6 +12,10 @@ The starter icon is a simple geometric mark created for this template.
 
 Lora by Cyreal, distributed under the SIL Open Font License 1.1. Font and license are bundled in `assets/fonts/Lora.ttf` and `assets/fonts/Lora-OFL.txt`. Source: https://github.com/google/fonts/tree/main/ofl/lora.
 
+## Noto Sans Tamil and Noto Sans Devanagari
+
+Noto Sans Tamil and Noto Sans Devanagari are distributed under the SIL Open Font License 1.1. The regular and bold faces are from the [Noto Sans Tamil](https://github.com/notofonts/noto-fonts/tree/main/hinted/ttf/NotoSansTamil) and [Noto Sans Devanagari](https://github.com/notofonts/noto-fonts/tree/main/hinted/ttf/NotoSansDevanagari) distributions. License and copyright text are in `assets/fonts/NotoSansTamil-OFL.txt` and `assets/fonts/NotoSansDevanagari-OFL.txt`.
+
 ## Optional World English Bible
 
 Public-domain scripture from eBible.org; World English Bible is an eBible.org trademark. Distribution, edition and conversion details are in `assets/bibles/README.md`. This scripture is separately dedicated to the public domain and is not relicensed as application code.

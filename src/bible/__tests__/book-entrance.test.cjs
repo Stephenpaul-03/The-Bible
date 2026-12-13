@@ -4,7 +4,11 @@ const { loader } = require('../../../scripts/test-support/load-ts.cjs');
 const { hookHarness, find } = require('../../../scripts/test-support/hooks.cjs');
 test('book entrances follow testament changes and retain their state across page visits', async () => {
   const h = hookHarness(), marker = () => null, Grid = () => null, Scope = () => null;
+  const { translate } = loader()('src/i18n/messages.ts');
   const { BooksScreen } = loader({
+    '@/src/i18n/AppLanguageProvider': { useAppLanguage: () => ({ t: (key, values) => translate('en-US', key, values) }) },
+    '@/src/i18n/controls': { AppButton: marker, AppSearchbar: marker },
+    '@/components/DesignText': { DesignText: marker },
     react: h.hooks,
     'react-native': { View: marker, ScrollView: marker, Pressable: marker },
     'react-native-paper': { ActivityIndicator: marker, Button: marker, Icon: marker, Searchbar: marker, Text: marker, useTheme: () => ({ colors: {} }) },

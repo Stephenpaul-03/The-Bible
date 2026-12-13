@@ -96,10 +96,18 @@ See [implementation notes](docs/reading-milestone.md) and [device testing](docs/
 
 </details>
 
+### App interface translations
+
+**Settings → App language** offers System, English (US), English (UK), Tamil and Hindi. The app saves this choice separately from the selected Bible translation.
+
+Use [the US English dictionary](src/i18n/locales/en-US.json) as the reference when translating the interface. Keep its keys and placeholders such as `{language}` and `{appName}` as written, and translate the message values. Missing messages use US English. English (UK) uses this fallback for shared wording.
+
+To add a language, put its JSON dictionary in `src/i18n/locales/`, add its code and display name in `src/i18n/language.ts`, and register its dictionary in `src/i18n/messages.ts`. The dictionaries cover Home, Bible browsing and reading controls, Study, Settings, and the Bible import and editing forms. Scripture, Bible translation metadata, and user-entered content come from their original sources.
+
 ## Credits and licence
 
 Created by Stephen Paul, using the Tally application foundation.
 
-Application code is licensed under **GPL-3.0-only**. The bundled World English Bible scripture is public domain; World English Bible is an eBible.org trademark. Imported translations retain their own licensing terms. Figtree, Bebas Neue and Lora are bundled under the SIL Open Font License.
+Application code is licensed under **GPL-3.0-only**. The bundled World English Bible scripture is public domain; World English Bible is an eBible.org trademark. Imported translations retain their own licensing terms. Figtree, Bebas Neue, Lora, Noto Sans Tamil and Noto Sans Devanagari are bundled under the SIL Open Font License.
 
 See [LICENSE](LICENSE), [NOTICE](NOTICE), [third-party notices](THIRD_PARTY_NOTICES.md) and [WEB provenance](assets/bibles/README.md).

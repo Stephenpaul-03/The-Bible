@@ -1,4 +1,5 @@
 import { readerColors } from '../bible/readerColors';
+import { useAppLanguage } from '@/src/i18n/AppLanguageProvider';
 import React from 'react';
 import { toast } from '@/components/toast/ToastProvider';
 import * as Clipboard from 'expo-clipboard';
@@ -7,7 +8,10 @@ import { StudyItemEditor } from '@/src/study/StudyItemEditor';
 import { highlightColors, sameVerse, type StudyDraft, type StudyKind } from '@/src/study/model';
 import { OverflowMenu } from '@/components/OverflowMenu';
 import { ScrollView, View, useWindowDimensions, useColorScheme, Share, type GestureResponderEvent } from 'react-native';
-import { Button, Chip, IconButton, Text, useTheme, type MD3Theme } from 'react-native-paper';
+import { Chip, IconButton, Text, useTheme, type MD3Theme } from 'react-native-paper';
+import { AppButton as Button } from '@/src/i18n/controls';
+import { DesignText } from '@/components/DesignText';
+import { scriptFontStyle } from '@/theme/scriptFonts';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useIsFocused } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -29,6 +33,7 @@ import { paragraphs } from '../bible/reading';
 import { readerFontFamily } from '../bible/readerFonts';
 import type { ReaderPreferences } from '../bible/personal';
 export function ReaderScreen({ route, navigation }: NativeStackScreenProps<RootParamList, 'Reader'>) {
+  const { t } = useAppLanguage();
   const insets = useSafeAreaInsets(), focused = useIsFocused();
   const systemScheme = useColorScheme();
   const baseTheme = useTheme();
@@ -89,13 +94,13 @@ export function ReaderScreen({ route, navigation }: NativeStackScreenProps<RootP
       const available = target && await readerData.chapter(target);
       if (layoutKey.current !== cacheKey) return;
       if (!available) {
-        const name = translations.find(item => item.id === id)?.name ?? 'That translation';
-        setSwitchNotice({ title: 'Chapter unavailable', message: `${name} doesn’t contain ${book?.name ?? bookId} ${chapter}. You can keep reading here or choose another translation.` });
+        const name = translations.find(item => item.id === id)?.name ?? t('reader.translationFallback');
+        setSwitchNotice({ title: t('bible.chapterUnavailable'), message: t('reader.missingInTranslation', { translation: name, book: book?.name ?? bookId, chapter }) });
         return;
       }
       select(id); move(target);
     } catch {
-      if (layoutKey.current === cacheKey) setSwitchNotice({ title: 'Could not switch translation', message: 'Try choosing the translation again.' });
+      if (layoutKey.current === cacheKey) setSwitchNotice({ title: t('reader.switchFailed'), message: t('reader.switchRetry') });
     }
   };
   const restoreOffset = () => {
@@ -108,14 +113,14 @@ export function ReaderScreen({ route, navigation }: NativeStackScreenProps<RootP
   return <View style={{ flex: 1, backgroundColor: bg, paddingTop: quiet ? 0 : insets.top, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }}>
     {focused ? <StatusBar hidden={quiet} style={dark ? 'light' : 'dark'} /> : null}
     {!quiet ? <View style={{ flexDirection: 'row', alignItems: 'center', padding: 4 }}>
-      <IconButton icon="arrow-left" iconColor={fg} accessibilityLabel="Back to books" onPress={() => navigation.goBack()} />
+      <IconButton icon="arrow-left" iconColor={fg} accessibilityLabel={t('reader.backToBooks')} onPress={() => navigation.goBack()} />
       <View style={{ flex: 1 }} />
-      <Button compact textColor={fg} accessibilityLabel="Select translation" onPress={() => setSwitching(true)}>{translation?.abbreviation ?? 'Bible'}</Button>
-      <IconButton icon="format-font" iconColor={fg} accessibilityLabel="Reading appearance" onPress={() => setOptions(true)} />
-      <IconButton icon="fullscreen" iconColor={fg} accessibilityLabel="Distraction-free reading" onPress={() => setQuiet(true)} />
-    </View> : <View style={{ alignItems: 'flex-end' }}><IconButton icon="fullscreen-exit" iconColor={fg} accessibilityLabel="Show reading controls" onPress={() => setQuiet(false)} /></View>}
-    {error ? <View style={{ padding: 12 }}><Text accessibilityRole="alert" style={{ color: fg }}>{error}</Text><Button onPress={() => setError(null)}>Dismiss</Button></View> : null}
-    {loading ? <ChapterLoading color={fg} /> : !content ? <View style={{ flex: 1, padding: 24, justifyContent: 'center' }}><Text style={{ color: fg }}>This chapter is unavailable. Choose another chapter or import the missing scripture in Settings.</Text><Button onPress={() => navigation.goBack()}>Back to books</Button></View> : <GestureDetector gesture={gesture}>
+      <Button compact textColor={fg} accessibilityLabel={t('bible.selectTranslation')} onPress={() => setSwitching(true)}>{translation?.abbreviation ?? t('navigation.bible')}</Button>
+      <IconButton icon="format-font" iconColor={fg} accessibilityLabel={t('reader.appearance')} onPress={() => setOptions(true)} />
+      <IconButton icon="fullscreen" iconColor={fg} accessibilityLabel={t('reader.distractionFree')} onPress={() => setQuiet(true)} />
+    </View> : <View style={{ alignItems: 'flex-end' }}><IconButton icon="fullscreen-exit" iconColor={fg} accessibilityLabel={t('reader.showControls')} onPress={() => setQuiet(false)} /></View>}
+    {error ? <View style={{ padding: 12 }}><Text accessibilityRole="alert" style={{ color: fg }}>{error}</Text><Button onPress={() => setError(null)}>{t('common.dismiss')}</Button></View> : null}
+    {loading ? <ChapterLoading color={fg} /> : !content ? <View style={{ flex: 1, padding: 24, justifyContent: 'center' }}><DesignText style={{ color: fg }}>{t('reader.unavailableHelp')}</DesignText><Button onPress={() => navigation.goBack()}>{t('reader.backToBooks')}</Button></View> : <GestureDetector gesture={gesture}>
       <ScrollView ref={scroll} key={`${translationId}:${bookId}:${chapter}`} onContentSizeChange={restoreOffset} scrollEventThrottle={200} onScroll={event => {
         if (restoredKey.current === cacheKey && focused) record({ translationId, bookId, chapter, offset: event.nativeEvent.contentOffset.y });
       }} contentContainerStyle={{ paddingHorizontal: width < 380 ? 16 : 24, paddingTop: 8, width: '100%', maxWidth: 760, alignSelf: 'center', paddingBottom: 48 }}>
@@ -126,7 +131,7 @@ export function ReaderScreen({ route, navigation }: NativeStackScreenProps<RootP
       </ScrollView>
     </GestureDetector>}
     {!quiet ? <>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 }}><IconButton icon="chevron-left" iconColor={fg} disabled={!previous || loading} accessibilityLabel="Previous chapter" onPress={() => move(previous)} /><Button textColor={fg} accessibilityLabel="Choose chapter" onPress={() => setChaptersOpen(true)}>{book?.name} {chapter}</Button><IconButton icon="chevron-right" iconColor={fg} disabled={!next || loading} accessibilityLabel="Next chapter" onPress={() => move(next)} /></View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 }}><IconButton icon="chevron-left" iconColor={fg} disabled={!previous || loading} accessibilityLabel={t('reader.previousChapter')} onPress={() => move(previous)} /><Button textColor={fg} accessibilityLabel={t('bible.chooseChapter')} onPress={() => setChaptersOpen(true)}>{book?.name} {chapter}</Button><IconButton icon="chevron-right" iconColor={fg} disabled={!next || loading} accessibilityLabel={t('reader.nextChapter')} onPress={() => move(next)} /></View>
     </> : null}
     <ReaderAppearance visible={options} onDismiss={() => setOptions(false)} />
     <ChapterPicker book={chaptersOpen ? book ?? null : null} lastRead={reference} onDismiss={() => setChaptersOpen(false)} onSelect={number => { setChaptersOpen(false); move({ translationId, bookId, chapter: number }); }} />
@@ -136,13 +141,14 @@ export function ReaderScreen({ route, navigation }: NativeStackScreenProps<RootP
       if (id) void switchTranslation(id);
     }} />
     <SettingsModal visible={!!switchNotice} title={switchNotice?.title ?? ''} onDismiss={() => setSwitchNotice(null)}>
-      <Text>{switchNotice?.message}</Text>
-      <Button mode="contained" onPress={() => setSwitchNotice(null)}>Continue reading</Button>
+      <DesignText>{switchNotice?.message}</DesignText>
+      <Button mode="contained" onPress={() => setSwitchNotice(null)}>{t('home.continueReading')}</Button>
     </SettingsModal>
   </View>;
 }
 function Scripture({ menuTheme, chapter, preferences: p, color, reference, bookName, bookOrder, translation, onTargetLayout }: { menuTheme: MD3Theme; chapter: Chapter; preferences: ReaderPreferences; color: string; reference: Reference; bookName: string; bookOrder: number; translation: string; onTargetLayout: (y: number) => void }) {
   const { data, save, ready } = useStudy();
+  const { t } = useAppLanguage();
   const [editing, setEditing] = React.useState<StudyDraft | null>(null);
   const chapterItems = data.items.filter(i => i.reference.translationId === reference.translationId && i.reference.bookId === reference.bookId && i.reference.chapter === reference.chapter);
   const [selected, setSelected] = React.useState<string | null>(null);
@@ -165,7 +171,7 @@ function Scripture({ menuTheme, chapter, preferences: p, color, reference, bookN
   const bookmark = async () => {
     const draft = draftFor('bookmark'); if (!draft) return;
     if (draft.id) { setEditing(draft); return; }
-    try { await save(draft); toast.success('Bookmark saved.'); } catch (e) { toast.error(e instanceof Error ? e.message : String(e)); }
+    try { await save(draft); toast.success(t('reader.bookmarkSaved')); } catch (e) { toast.error(e instanceof Error ? e.message : String(e)); }
   };
   const verseText = selected ? `${chapter.verses.find(v => v.number === selected)?.text ?? ''}\n— ${bookName} ${reference.chapter}:${selected} (${translation})` : '';
   const existing = (kind: StudyKind) => chapterItems.some(i => i.kind === kind && i.reference.verse === selected);
@@ -173,17 +179,17 @@ function Scripture({ menuTheme, chapter, preferences: p, color, reference, bookN
     {paragraphs(chapter.verses, p.layout === 'verse').map((group, i) => <StaggerItem key={i} index={i} onLayout={event => { if (reference.verse && group.some(v => v.number === reference.verse)) onTargetLayout(event.nativeEvent.layout.y); }}><View style={{ gap: 10 }}>
       {group[0].heading ? <Text accessibilityRole="header" style={{ color, fontSize: p.size + 2, fontFamily: 'Figtree-600', marginTop: 12 }}>{group[0].heading}</Text> : null}
       <Text selectable style={{ color, fontFamily: readerFontFamily(p.font), fontSize: p.size, lineHeight: p.size * p.lineSpacing }}>
-        {group.map((v, j) => <Text key={v.number} accessibilityLabel={`Verse ${v.number}: ${v.text}`} selectable accessibilityHint="Tap for verse actions. Hold to select text." onPressIn={() => { pressedAt.current = Date.now(); }} onPress={event => open(v.number, event)} style={{ color, backgroundColor: selected === v.number || reference.verse === v.number ? '#C9B77D66' : chapterItems.find(item => item.kind === 'highlight' && item.reference.verse === v.number)?.color ? `${chapterItems.find(item => item.kind === 'highlight' && item.reference.verse === v.number)!.color}55` : undefined, fontFamily: readerFontFamily(p.font) }}>{j ? ' ' : ''}{p.verseNumbers ? <Text style={{ color, fontSize: p.size * 0.65 }}>{v.number} </Text> : null}{v.text}</Text>)}
+        {group.map((v, j) => <Text key={v.number} accessibilityLabel={t('reader.verseLabel', { number: v.number, text: v.text })} selectable accessibilityHint={t('reader.verseHint')} onPressIn={() => { pressedAt.current = Date.now(); }} onPress={event => open(v.number, event)} style={{ color, backgroundColor: selected === v.number || reference.verse === v.number ? '#C9B77D66' : chapterItems.find(item => item.kind === 'highlight' && item.reference.verse === v.number)?.color ? `${chapterItems.find(item => item.kind === 'highlight' && item.reference.verse === v.number)!.color}55` : undefined, fontFamily: readerFontFamily(p.font) }}>{j ? ' ' : ''}{p.verseNumbers ? <Text style={{ color, fontSize: p.size * 0.65 }}>{v.number} </Text> : null}{v.text}</Text>)}
       </Text>
-      {chapterItems.some(item => item.kind !== 'highlight' && group.some(v => v.number === item.reference.verse)) ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{chapterItems.filter(item => item.kind !== 'highlight' && group.some(v => v.number === item.reference.verse)).map(item => <Chip key={item.id} icon={item.kind === 'note' ? 'note-text-outline' : 'bookmark-outline'} onPress={() => setEditing(item)}>{item.kind === 'note' ? 'Note' : 'Bookmark'} · {item.reference.verse}</Chip>)}</View> : null}
-      {group.flatMap(v => v.annotations?.map((a, j) => <Text selectable key={`${v.number}:${j}`} style={{ color, opacity: 0.8, fontSize: p.size * 0.75, lineHeight: p.size * 1.2 }}>{v.number} · {a.kind === 'footnote' ? 'Note' : 'Cross-reference'}: {a.text}</Text>) ?? [])}
+      {chapterItems.some(item => item.kind !== 'highlight' && group.some(v => v.number === item.reference.verse)) ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{chapterItems.filter(item => item.kind !== 'highlight' && group.some(v => v.number === item.reference.verse)).map(item => <Chip key={item.id} icon={item.kind === 'note' ? 'note-text-outline' : 'bookmark-outline'} textStyle={scriptFontStyle(t(item.kind === 'note' ? 'study.note' : 'study.bookmark'))} onPress={() => setEditing(item)}>{item.kind === 'note' ? t('study.note') : t('study.bookmark')} · {item.reference.verse}</Chip>)}</View> : null}
+      {group.flatMap(v => v.annotations?.map((a, j) => <Text selectable key={`${v.number}:${j}`} style={{ color, opacity: 0.8, fontSize: p.size * 0.75, lineHeight: p.size * 1.2 }}>{v.number} · {a.kind === 'footnote' ? t('study.note') : t('reader.crossReference')}: {a.text}</Text>) ?? [])}
     </View></StaggerItem>)}
-    <OverflowMenu blockOutsidePress menuWidth={200} theme={menuTheme} itemBorderWidth={2} align="left" externalAnchor={anchor} onDismiss={closeSelection} actions={[
-      { key: 'copy', label: 'Copy', icon: 'content-copy', onPress: () => { void Clipboard.setStringAsync(verseText).then(() => toast.success('Verse copied.'), () => toast.error('Could not copy this verse.')); } },
-      { key: 'highlight', label: existing('highlight') ? 'Edit Highlight' : 'Highlight', icon: 'marker', disabled: !ready, onPress: () => edit('highlight') },
-      { key: 'bookmark', label: existing('bookmark') ? 'Edit Bookmark' : 'Bookmark', icon: 'bookmark-outline', disabled: !ready, onPress: () => void bookmark() },
-      { key: 'note', label: existing('note') ? 'Edit Note' : 'Add Note', icon: 'note-text-outline', disabled: !ready, onPress: () => edit('note') },
-      { key: 'share', label: 'Share', icon: 'share-variant', onPress: () => { void Share.share({ message: verseText }).catch(() => toast.error('Sharing is unavailable on this device. You can copy the verse instead.')); } },
+    <OverflowMenu blockOutsidePress menuWidth={240} dismissLabel={t('reader.dismissActions')} theme={menuTheme} itemBorderWidth={2} align="left" externalAnchor={anchor} onDismiss={closeSelection} actions={[
+      { key: 'copy', label: t('reader.copy'), icon: 'content-copy', onPress: () => { void Clipboard.setStringAsync(verseText).then(() => toast.success(t('reader.copied')), () => toast.error(t('reader.copyFailed'))); } },
+      { key: 'highlight', label: existing('highlight') ? t('study.editHighlight') : t('study.highlight'), icon: 'marker', disabled: !ready, onPress: () => edit('highlight') },
+      { key: 'bookmark', label: existing('bookmark') ? t('study.editBookmark') : t('study.bookmark'), icon: 'bookmark-outline', disabled: !ready, onPress: () => void bookmark() },
+      { key: 'note', label: existing('note') ? t('study.editNote') : t('reader.addNote'), icon: 'note-text-outline', disabled: !ready, onPress: () => edit('note') },
+      { key: 'share', label: t('reader.share'), icon: 'share-variant', onPress: () => { void Share.share({ message: verseText }).catch(() => toast.error(t('reader.shareFailed'))); } },
     ]} />
     <StudyItemEditor draft={editing} onDismiss={() => setEditing(null)} />
   </View>;

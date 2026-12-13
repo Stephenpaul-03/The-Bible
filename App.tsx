@@ -17,6 +17,7 @@ import { TabBarProvider } from "@/components/tabbar/TabBarContext";
 import { AppThemeProvider, useAppTheme } from "@/hooks/use-app-theme";
 import { ThemeModeProvider, useThemeMode } from "@/hooks/use-theme-mode";
 import { InterfacePreferencesProvider } from "@/hooks/use-interface-preferences";
+import { AppLanguageProvider } from "@/src/i18n/AppLanguageProvider";
 import { AppNavigator } from "@/navigation/AppNavigator";
 import { getPaperTheme, getNavigationTheme } from "@/theme";
 import { useAppFonts } from "@/theme/typography";
@@ -41,5 +42,5 @@ function AppContent() {
   </GestureHandlerRootView>;
 }
 export default function App() {
-  return <ThemeModeProvider><AppThemeProvider><InterfacePreferencesProvider><AppContent /></InterfacePreferencesProvider></AppThemeProvider></ThemeModeProvider>;
+  return <ThemeModeProvider><AppThemeProvider><InterfacePreferencesProvider><AppLanguageProvider><AppContent /></AppLanguageProvider></InterfacePreferencesProvider></AppThemeProvider></ThemeModeProvider>;
 }

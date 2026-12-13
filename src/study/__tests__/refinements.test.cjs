@@ -3,10 +3,13 @@ const assert = require('node:assert/strict');
 const { loader } = require('../../../scripts/test-support/load-ts.cjs');
 const { hookHarness, find } = require('../../../scripts/test-support/hooks.cjs');
 const marker = () => null;
+const { translate } = loader()('src/i18n/messages.ts');
+const appLanguage = { useAppLanguage: () => ({ t: (key, values) => translate('en-US', key, values) }) };
 for (const group of ['collections', 'tags']) test(`${group}: the Tally editor saves the entered name, icon and colour together`, async () => {
   const h = hookHarness(), saved = [];
   const Layout = () => null;
   const { LabelEditor } = loader({
+    '@/src/i18n/AppLanguageProvider': appLanguage,
     react: h.hooks,
     'react-native': { Keyboard: { dismiss() {} } },
     'react-native-paper': { Text: marker, IconButton: marker, useTheme: () => ({ colors: {} }) },
@@ -30,6 +33,9 @@ function studyHarness(kind = 'bookmark') {
   const h = hookHarness(), Toolbar = () => null, Modal = () => null, List = () => null;
   const data = { version: 1, collections: [{ id: 'peace', name: 'Peace' }], tags: [], items: [1, 2].map((n) => ({ id: String(n), kind, color: n === 1 ? '#E9BD58' : '#84BFA1', reference: { translationId: 'web', bookId: 'JHN', chapter: 1, verse: String(n) }, collectionIds: n === 1 ? ['peace'] : [], tagIds: [], text: 'Faith', note: '', translation: 'WEB', bookName: 'John', bookOrder: 42, createdAt: '2026-12-10T00:00:00Z', updatedAt: '2026-12-10T00:00:00Z' })) };
   const { StudyScreen } = loader({
+    '@/src/i18n/AppLanguageProvider': appLanguage,
+    '@/src/i18n/controls': { AppButton: marker },
+    '@/components/DesignText': { DesignText: marker },
     react: h.hooks,
     'react-native': { View: marker, Pressable: marker, ScrollView: marker, FlatList: List },
     'react-native-paper': { Text: marker, Icon: marker, IconButton: marker, Chip: marker, Button: marker, useTheme: () => ({ colors: { primary: '#006B5B', onPrimary: '#FFFFFF' } }) },
@@ -72,7 +78,7 @@ test('highlight colour and non-default sort pills share the horizontal primary-c
   tree = render(); assert.equal(find(tree, node => node.type === List).props.data.length, 1);
   const row = find(tree, node => node.props?.horizontal === true);
   const sort = find(row, node => node.type?.name === 'SelectionPill' && node.props.children === 'Oldest First');
-  const colour = find(row, node => node.type?.name === 'SelectionPill' && Array.isArray(node.props.children) && node.props.children.includes(' Highlights'));
+  const colour = find(row, node => node.type?.name === 'SelectionPill' && node.props.children === 'Gold Highlights');
   assert.ok(sort); assert.ok(colour);
   assert.equal(sort.type(sort.props).props.style.backgroundColor, '#006B5B');
   colour.props.onClose(); tree = render(); assert.equal(find(tree, node => node.type === List).props.data.length, 2);

@@ -51,6 +51,15 @@ test('the empty reading card has a stable daily verse from the bundled public do
   const morning = encouragementForDate(new Date(2026, 11, 10, 1)), evening = encouragementForDate(new Date(2026, 11, 10, 22));
   assert.equal(morning, evening);
   assert.notEqual(morning, encouragementForDate(new Date(2026, 11, 11)));
+  assert.deepEqual(encouragementForDate(new Date(2026, 11, 10), 'en-GB'), morning);
+  for (let offset = 0; offset < encouragementVerses.length; offset++) {
+    const date = new Date(2026, 11, 10 + offset);
+    for (const [language, script] of [['ta', /[\u0B80-\u0BFF]/], ['hi', /[\u0900-\u097F]/]]) {
+      const verse = encouragementForDate(date, language);
+      assert.match(verse.reference, script);
+      assert.match(verse.text, script);
+    }
+  }
 });
 
 test('Home previews survive restart as bounded two-verse snapshots and clearing Resume keeps them for recents',()=>{
