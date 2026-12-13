@@ -1,6 +1,6 @@
 import React from 'react';
-import { Keyboard, Linking, Pressable, ScrollView, View } from 'react-native';
-import { Icon, IconButton, ProgressBar, useTheme } from 'react-native-paper';
+import { Keyboard, Pressable, ScrollView, View } from 'react-native';
+import { Icon, IconButton, useTheme } from 'react-native-paper';
 import { AppButton as Button } from '@/src/i18n/controls';
 import { DesignText as Text } from '@/components/DesignText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -20,37 +20,21 @@ import { useAppLanguage } from '@/src/i18n/AppLanguageProvider';
 import type { ExtendedMD3Theme } from '@/theme/buildPaperTheme';
 import { useBible } from '../bible/BibleProvider';
 import { repository } from '../bible/data/store';
-import { pickBibleFile, type BibleFileInfo } from '../bible/files';
-import { hasFieldErrors, normalizeFields, ImportFileCard, ImportNotes, TranslationFields } from '../bible/BibleImportFields';
-import { finishBiblePreview, installBible, readBiblePreview } from '../bible/importBible';
-import type { ImportPreview, Translation } from '../bible/model';
-const bibleSources = [
-  { name: 'eBible.org · USFM', url: 'https://ebible.org/asv/' },
-  { name: 'Berean Bible · USX and USFM', url: 'https://berean.bible/downloads.htm' },
-  { name: 'Zefania Bible library · XML', url: 'https://sourceforge.net/projects/zefania-sharp/files/Bibles/' },
-  { name: 'thiagobodruk Bible · JSON and XML', url: 'https://github.com/thiagobodruk/bible' },
-];
+import { hasFieldErrors, normalizeFields, TranslationFields } from '../bible/BibleImportFields';
+import { BibleImportSheet } from '../bible/BibleImportSheet';
+import type { Translation } from '../bible/model';
 export function LibraryScreen({ navigation }: NativeStackScreenProps<RootParamList, 'Library'>) {
   const { t, language } = useAppLanguage();
   const theme = useTheme<ExtendedMD3Theme>(), insets = useSafeAreaInsets(), focused = useIsFocused();
   const { translations, personal, ready, error: storageError, refresh, select, remove, setTranslationIcon } = useBible();
   const [importOpen, setImportOpen] = React.useState(false);
   const [iconPickerOpen, setIconPickerOpen] = React.useState(false);
-  const [preview, setPreview] = React.useState<ImportPreview | null>(null);
   const [editing, setEditing] = React.useState<(Translation & { icon: BibleIcon }) | null>(null);
   const [deleting, setDeleting] = React.useState<Translation | null>(null);
   const [operation, setOperation] = React.useState<string | null>(null);
   const busy = operation !== null;
   const running = React.useRef(false);
-  const [status, setStatus] = React.useState('');
-  const [fileInfo, setFileInfo] = React.useState<BibleFileInfo | null>(null);
-  const [progress, setProgress] = React.useState(0);
-  const [validationProgress, setValidationProgress] = React.useState<number | null>(null);
   const [error, setError] = React.useState<string | null>(null);
-  const importing = operation === 'pick' || operation === 'install';
-  const importStage = operation === 'install' ? 'install' : validationProgress !== null ? 'validate' : 'read';
-  const importProgress = operation === 'install' ? progress : validationProgress;
-  const importPercent = importProgress === null ? null : Math.round(importProgress * 100);
   React.useEffect(() => {
     if (focused && storageError) toast.error(storageError);
   }, [focused, storageError]);
@@ -59,31 +43,8 @@ export function LibraryScreen({ navigation }: NativeStackScreenProps<RootParamLi
     if (running.current) return false;
     running.current = true; setOperation(key); setError(null);
     try { await work(); return true; } catch (e) { setError(e instanceof Error ? e.message : String(e)); return false; }
-    finally { running.current = false; setOperation(null); setStatus(''); setValidationProgress(null); }
+    finally { running.current = false; setOperation(null); }
   };
-  const review = async (source: string, name: string) => {
-    const result = await readBiblePreview(source, name, value => {
-      setStatus(t('library.validating')); setValidationProgress(value);
-    });
-    setStatus(t('library.preparingReview'));
-    setPreview(await finishBiblePreview(result));
-  };
-  const closeImport = () => { setImportOpen(false); setFileInfo(null); setPreview(null); setError(null); };
-  const pick = () => run('pick', async () => {
-    Keyboard.dismiss();
-    const file = await pickBibleFile(info => {
-      setPreview(null); setFileInfo(info); setStatus(t('library.readingFile'));
-    });
-    if (file) await review(file.text, file.name);
-  });
-  const importBible = () => run('install', async () => {
-    if (!preview || hasFieldErrors(preview.bible)) return;
-    Keyboard.dismiss(); setProgress(0);
-    await new Promise(resolve => setTimeout(resolve, 20));
-    const candidate = { ...preview.bible, ...normalizeFields(preview.bible) };
-    await installBible(candidate, setProgress, preview.fingerprint);
-    await refresh(); closeImport(); toast.success(t('library.installed', { name: candidate.name }));
-  });
   const saveMetadata = () => run('save', async () => {
     if (!editing || hasFieldErrors(editing)) return;
     await repository.update(editing.id, normalizeFields(editing));
@@ -123,46 +84,7 @@ export function LibraryScreen({ navigation }: NativeStackScreenProps<RootParamLi
     <View style={{ paddingLeft: 20 + insets.left, paddingRight: 20 + insets.right, paddingTop: 12, paddingBottom: insets.bottom + 16, borderTopWidth: 1, borderColor: theme.colors.outlineVariant }}>
       <Button mode="contained" contentStyle={{ minHeight: 52 }} icon="file-import-outline" disabled={busy || !ready} onPress={() => { setError(null); setImportOpen(true); }}>{t('bible.importBible')}</Button>
     </View>
-    <SettingsModal keyboardAware animateResize staggerHeader visible={importOpen} title={t('bible.importBible')} dismissable={!importing} onDismiss={closeImport}>
-      {importing ? (
-        <EmptyState
-          key={importStage}
-          compact
-          icon={operation === 'install' ? 'download-outline' : validationProgress !== null ? 'file-check-outline' : 'file-document-outline'}
-          title={operation === 'install' ? t('library.installing') : status || t('library.chooseFile')}
-          subtitle={(operation === 'install' || status ? fileInfo?.name : null) ?? t('library.selectFileHint')}
-        >
-          {importPercent !== null ? <View style={{ width: '100%', maxWidth: 280, gap: 8 }}>
-            <ProgressBar progress={importProgress ?? 0} accessibilityLabel={t('library.importProgress')} aria-valuenow={importPercent} />
-            <Text accessible={false} variant="labelMedium" style={{ color: theme.colors.onSurfaceVariant, textAlign: 'center' }}>{importPercent}%</Text>
-          </View> : null}
-        </EmptyState>
-      ) : <>
-        {error ? <StaggerItem index={1}><Text accessibilityRole="alert" style={{ color: theme.colors.error }}>{error}</Text></StaggerItem> : null}
-        {preview ? <>
-          {fileInfo ? <ImportFileCard file={fileInfo} books={preview.bible.books} /> : null}
-          <TranslationFields startIndex={2} value={preview.bible} onChange={(field, value) => setPreview(p => p ? { ...p, bible: { ...p.bible, [field]: value } } : p)} />
-          {preview.warnings.length > 0 ? <ImportNotes warnings={preview.warnings} /> : null}
-          <StaggerItem index={8}><Button mode="contained" contentStyle={{ minHeight: 52 }} disabled={hasFieldErrors(preview.bible)} onPress={importBible}>{t('library.installOffline')}</Button></StaggerItem>
-          <StaggerItem index={8}><Button onPress={pick}>{t('library.anotherFile')}</Button></StaggerItem>
-        </> : <>
-          <EmptyState compact icon="file-import-outline" title={t('library.bringYourOwn')} subtitle={t('library.bringYourOwnHint')} />
-          <StaggerItem index={4} style={{ padding: 16, gap: 8, borderRadius: 20, backgroundColor: theme.colors.surface }}>
-            <StaggerItem index={5}><Text variant="titleSmall">{t('library.findFiles')}</Text></StaggerItem>
-            {bibleSources.map((source, index) => <StaggerItem index={6 + index} key={source.url}>
-              <Pressable accessibilityRole="link" onPress={() => {
-                void Linking.openURL(source.url).catch(() => setError(t('library.downloadPageError')));
-              }} style={({ pressed }) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, opacity: pressed ? 0.6 : 1 })}>
-                <Text variant="labelLarge" style={{ flex: 1, color: theme.colors.primary }}>{source.name}</Text>
-                <Icon source="open-in-new" size={18} color={theme.colors.onSurfaceVariant} />
-              </Pressable>
-            </StaggerItem>)}
-            <StaggerItem index={8}><Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>{t('library.extractZip')}</Text></StaggerItem>
-          </StaggerItem>
-          <StaggerItem index={8}><Button mode="contained" icon="folder-open-outline" contentStyle={{ minHeight: 52 }} onPress={pick}>{t('library.chooseFile')}</Button></StaggerItem>
-        </>}
-      </>}
-    </SettingsModal>
+    <BibleImportSheet visible={importOpen} onDismiss={() => setImportOpen(false)} />
     <SettingsModal keyboardAware staggerHeader keyboardScrollEnabled={!iconPickerOpen} freezeLayout={iconPickerOpen} visible={!!editing} title={t('library.editTitle')} dismissable={!busy && !iconPickerOpen} onDismiss={closeEdit}
       headerRight={editing ? <IconButton icon={editing.icon} accessibilityLabel={t('library.chooseIcon')} disabled={busy || iconPickerOpen} onPress={() => { Keyboard.dismiss(); setIconPickerOpen(true); }} /> : null}>
       {editing ? <>

@@ -20,10 +20,6 @@ Noto Sans Tamil and Noto Sans Devanagari are distributed under the SIL Open Font
 
 Public-domain scripture from eBible.org; World English Bible is an eBible.org trademark. Distribution, edition and conversion details are in `assets/bibles/README.md`. This scripture is separately dedicated to the public domain and is not relicensed as application code.
 
-## Onboarding Bible downloads
-
-The [Tamil Indian Revised Version](https://ebible.org/bible/details.php?id=tam2017) is © 2017, 2019 Bridge Connectivity Solutions. The [Hindi Indian Revised Version](https://ebible.org/bible/details.php?id=hin2017) is © 2017, 2018, 2019 Bridge Connectivity Solutions. Both are available under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The app downloads the [thiagobodruk/bible JSON adaptation](https://github.com/thiagobodruk/bible/tree/4df01c77a3d91e261db756e9230a77ad0f0bb582/json) of each edition and converts it to the app's offline reading format. The edition's copyright, license and source links are included in its local metadata.
-
 ## Lottie support
 
 Lottie React Native and lottie-web are distributed under the Apache License 2.0 and MIT License respectively; see their package license files. Information illustrations are currently unset and can be supplied later as local assets.

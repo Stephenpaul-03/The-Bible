@@ -52,7 +52,7 @@ Choose light, dark or system appearance, an AMOLED dark option, accent colours a
 
 ## Getting started
 
-1. On first launch, import a Bible file, choose the included World English Bible, or find an edition by language. Choose your app language and accent color, then open Home.
+1. On first launch, confirm your app language, import a Bible file or choose the included World English Bible, and pick an accent color. Then open Home.
 2. Pick a book, then a chapter.
 3. Tap a verse to save it or add a note. Open **Study** to return to your saved material.
 4. Use **Settings** to change reading preferences, manage translations, or organise collections and tags.
