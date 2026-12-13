@@ -38,7 +38,10 @@ export function ReaderScreen({ route, navigation }: NativeStackScreenProps<RootP
   const systemScheme = useColorScheme();
   const baseTheme = useTheme();
   const { width } = useWindowDimensions();
-  const { translations, personal, record, select } = useBible();
+  const readingPadding = width < 380 ? 16 : 24;
+  const readingWidth = 760;
+  const readingGutter = readingPadding + Math.max(0, (width - insets.left - insets.right - readingWidth) / 2);
+  const { translations, personal, record, select, clearResume } = useBible();
   const p = personal.preferences;
   const reference = route.params;
   const { translationId, bookId, chapter } = reference;
@@ -59,8 +62,12 @@ export function ReaderScreen({ route, navigation }: NativeStackScreenProps<RootP
   const [quiet, setQuiet] = React.useState(false);
   const scroll = React.useRef<ScrollView>(null);
   const restoredKey = React.useRef<string | null>(null);
+  const translationSwitch = React.useRef<{ from: string; to: string } | null>(null);
   const scriptureTop = React.useRef<number | null>(null), targetTop = React.useRef<number | null>(null), layoutKey = React.useRef(cacheKey);
-  if (layoutKey.current !== cacheKey) { layoutKey.current = cacheKey; scriptureTop.current = null; targetTop.current = null; }
+  if (layoutKey.current !== cacheKey) {
+    if (translationSwitch.current?.to === layoutKey.current) translationSwitch.current = null;
+    layoutKey.current = cacheKey; scriptureTop.current = null; targetTop.current = null;
+  }
   const currentRecord = React.useRef(record); currentRecord.current = record;
   const book = books.find(b => b.id === bookId);
   const previous = adjacent(books, reference, -1), next = adjacent(books, reference, 1);
@@ -71,10 +78,12 @@ export function ReaderScreen({ route, navigation }: NativeStackScreenProps<RootP
   React.useEffect(() => {
     let alive = true; setError(null);
     void Promise.all([readerData.books(translationId), readerData.chapter(reference)]).then(([list, data]) => {
-      if (!alive) return;
+      if (!alive || layoutKey.current !== cacheKey) return;
       setCatalog({ id: translationId, books: list }); setLoaded({ key: cacheKey, content: data });
       if (data) {
-        currentRecord.current({ translationId, bookId, chapter, offset: route.params.offset ?? 0, verse: route.params.verse });
+        if (translationSwitch.current?.to !== cacheKey && translationSwitch.current?.from !== cacheKey) {
+          currentRecord.current({ translationId, bookId, chapter, offset: route.params.offset ?? 0, verse: route.params.verse });
+        }
         const previous = adjacent(list, reference, -1), next = adjacent(list, reference, 1);
         if (previous) readerData.prefetch(previous);
         if (next) readerData.prefetch(next);
@@ -92,13 +101,17 @@ export function ReaderScreen({ route, navigation }: NativeStackScreenProps<RootP
     try {
       const target = mapReference(await readerData.books(id), reference, id);
       const available = target && await readerData.chapter(target);
-      if (layoutKey.current !== cacheKey) return;
+      if (layoutKey.current !== cacheKey || !navigation.isFocused()) return;
       if (!available) {
         const name = translations.find(item => item.id === id)?.name ?? t('reader.translationFallback');
         setSwitchNotice({ title: t('bible.chapterUnavailable'), message: t('reader.missingInTranslation', { translation: name, book: book?.name ?? bookId, chapter }) });
         return;
       }
-      select(id); move(target);
+      // Opening the equivalent chapter during a switch does not carry over the old resume.
+      translationSwitch.current = { from: cacheKey, to: JSON.stringify([target.translationId, target.bookId, target.chapter]) };
+      if (id === personal.defaultTranslation) clearResume();
+      else select(id);
+      move(target);
     } catch {
       if (layoutKey.current === cacheKey) setSwitchNotice({ title: t('reader.switchFailed'), message: t('reader.switchRetry') });
     }
@@ -122,11 +135,17 @@ export function ReaderScreen({ route, navigation }: NativeStackScreenProps<RootP
     {error ? <View style={{ padding: 12 }}><Text accessibilityRole="alert" style={{ color: fg }}>{error}</Text><Button onPress={() => setError(null)}>{t('common.dismiss')}</Button></View> : null}
     {loading ? <ChapterLoading color={fg} /> : !content ? <View style={{ flex: 1, padding: 24, justifyContent: 'center' }}><DesignText style={{ color: fg }}>{t('reader.unavailableHelp')}</DesignText><Button onPress={() => navigation.goBack()}>{t('reader.backToBooks')}</Button></View> : <GestureDetector gesture={gesture}>
       <ScrollView ref={scroll} key={`${translationId}:${bookId}:${chapter}`} onContentSizeChange={restoreOffset} scrollEventThrottle={200} onScroll={event => {
-        if (restoredKey.current === cacheKey && focused) record({ translationId, bookId, chapter, offset: event.nativeEvent.contentOffset.y });
-      }} contentContainerStyle={{ paddingHorizontal: width < 380 ? 16 : 24, paddingTop: 8, width: '100%', maxWidth: 760, alignSelf: 'center', paddingBottom: 48 }}>
+        const offset = event.nativeEvent.contentOffset.y;
+        if (!focused || layoutKey.current !== cacheKey || restoredKey.current !== cacheKey || translationSwitch.current?.from === cacheKey) return;
+        if (translationSwitch.current?.to === cacheKey) {
+          if (offset <= 0) return;
+          translationSwitch.current = null;
+        }
+        record({ translationId, bookId, chapter, offset });
+      }} contentContainerStyle={{ paddingHorizontal: readingPadding, paddingTop: 8, width: '100%', maxWidth: readingWidth, alignSelf: 'center', paddingBottom: 48 }}>
         <Text accessibilityRole="header" style={{ fontFamily: 'Lora', fontSize: 30, color: fg, textAlign: 'center', marginTop: 8, marginBottom: 36 }}>{book?.name} {chapter}</Text>
         <View onLayout={e => { scriptureTop.current = e.nativeEvent.layout.y; restoreOffset(); }}>
-          <Scripture menuTheme={menuTheme} key={`${translationId}:${bookId}:${chapter}`} chapter={content} preferences={p} color={fg} reference={reference} bookName={book?.name ?? bookId} bookOrder={Math.max(0, books.findIndex(b => b.id === bookId))} translation={translation?.abbreviation ?? translationId} onTargetLayout={y => { targetTop.current = y; restoreOffset(); }} />
+          <Scripture menuTheme={menuTheme} gutter={readingGutter} key={`${translationId}:${bookId}:${chapter}`} chapter={content} preferences={p} color={fg} reference={reference} bookName={book?.name ?? bookId} bookOrder={Math.max(0, books.findIndex(b => b.id === bookId))} translation={translation?.abbreviation ?? translationId} onTargetLayout={y => { targetTop.current = y; restoreOffset(); }} />
         </View>
       </ScrollView>
     </GestureDetector>}
@@ -146,7 +165,7 @@ export function ReaderScreen({ route, navigation }: NativeStackScreenProps<RootP
     </SettingsModal>
   </View>;
 }
-function Scripture({ menuTheme, chapter, preferences: p, color, reference, bookName, bookOrder, translation, onTargetLayout }: { menuTheme: MD3Theme; chapter: Chapter; preferences: ReaderPreferences; color: string; reference: Reference; bookName: string; bookOrder: number; translation: string; onTargetLayout: (y: number) => void }) {
+function Scripture({ menuTheme, gutter, chapter, preferences: p, color, reference, bookName, bookOrder, translation, onTargetLayout }: { menuTheme: MD3Theme; gutter: number; chapter: Chapter; preferences: ReaderPreferences; color: string; reference: Reference; bookName: string; bookOrder: number; translation: string; onTargetLayout: (y: number) => void }) {
   const { data, save, ready } = useStudy();
   const { t } = useAppLanguage();
   const [editing, setEditing] = React.useState<StudyDraft | null>(null);
@@ -184,7 +203,7 @@ function Scripture({ menuTheme, chapter, preferences: p, color, reference, bookN
       {chapterItems.some(item => item.kind !== 'highlight' && group.some(v => v.number === item.reference.verse)) ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{chapterItems.filter(item => item.kind !== 'highlight' && group.some(v => v.number === item.reference.verse)).map(item => <Chip key={item.id} icon={item.kind === 'note' ? 'note-text-outline' : 'bookmark-outline'} textStyle={scriptFontStyle(t(item.kind === 'note' ? 'study.note' : 'study.bookmark'))} onPress={() => setEditing(item)}>{item.kind === 'note' ? t('study.note') : t('study.bookmark')} · {item.reference.verse}</Chip>)}</View> : null}
       {group.flatMap(v => v.annotations?.map((a, j) => <Text selectable key={`${v.number}:${j}`} style={{ color, opacity: 0.8, fontSize: p.size * 0.75, lineHeight: p.size * 1.2 }}>{v.number} · {a.kind === 'footnote' ? t('study.note') : t('reader.crossReference')}: {a.text}</Text>) ?? [])}
     </View></StaggerItem>)}
-    <OverflowMenu blockOutsidePress menuWidth={240} dismissLabel={t('reader.dismissActions')} theme={menuTheme} itemBorderWidth={2} align="left" externalAnchor={anchor} onDismiss={closeSelection} actions={[
+    <OverflowMenu blockOutsidePress menuWidth={240} horizontalGutter={gutter} dismissLabel={t('reader.dismissActions')} theme={menuTheme} itemBorderWidth={2} align="left" externalAnchor={anchor} onDismiss={closeSelection} actions={[
       { key: 'copy', label: t('reader.copy'), icon: 'content-copy', onPress: () => { void Clipboard.setStringAsync(verseText).then(() => toast.success(t('reader.copied')), () => toast.error(t('reader.copyFailed'))); } },
       { key: 'highlight', label: existing('highlight') ? t('study.editHighlight') : t('study.highlight'), icon: 'marker', disabled: !ready, onPress: () => edit('highlight') },
       { key: 'bookmark', label: existing('bookmark') ? t('study.editBookmark') : t('study.bookmark'), icon: 'bookmark-outline', disabled: !ready, onPress: () => void bookmark() },

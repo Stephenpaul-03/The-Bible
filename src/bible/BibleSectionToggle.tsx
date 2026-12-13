@@ -1,5 +1,5 @@
 import React from 'react';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { ToggleIcon, useToggleBlend } from '@/components/ToggleIcon';
 import { Pressable } from 'react-native';
 import { useTheme } from 'react-native-paper';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -25,14 +25,27 @@ export function BibleSectionToggle({ sections, selected, onSelect, pagePosition,
   const fittedWidth = Math.max(80, ...sections.map(section => labelWidths[section] ?? 100)) + 44 + Math.max(0, sections.length - 1) * 46 + 8;
   const index = Math.max(0, sections.indexOf(selected ?? ''));
   const progress = sectionProgress;
-  const start = useSharedValue(index), dragging = useSharedValue(false);
+  const start = useSharedValue(index), dragging = useSharedValue(false), suppressPressUntil = useSharedValue(0);
   React.useLayoutEffect(() => { progress.value = motion ? withTiming(index, { duration: 220 }) : index; }, [index, progress, motion]);
   const choose = (next: number) => { if (sections[next]) onSelect(sections[next]); };
   const pan = Gesture.Pan().enabled(width > 0 && sections.length > 1).activeOffsetX([-8, 8]).failOffsetY([-14, 14])
+    .onBegin(() => { suppressPressUntil.value = 0; })
     .onStart(() => { cancelAnimation(progress); dragging.value = true; start.value = progress.value; })
     .onUpdate(event => { progress.value = Math.max(0, Math.min(sections.length - 1, start.value + event.translationX / Math.max(1, width / sections.length))); })
-    .onEnd(() => { dragging.value = false; const next = Math.round(progress.value); progress.value = withTiming(next, { duration: motion ? 180 : 0 }); runOnJS(choose)(next); })
-    .onFinalize(() => { if (dragging.value) { dragging.value = false; progress.value = withTiming(index, { duration: motion ? 180 : 0 }); } });
+    .onEnd((_event, success) => {
+      if (!success) return;
+      dragging.value = false;
+      suppressPressUntil.value = Date.now() + 200;
+      const next = Math.round(progress.value);
+      progress.value = withTiming(next, { duration: motion ? 180 : 0 });
+      runOnJS(choose)(next);
+    })
+    .onFinalize(() => {
+      if (!dragging.value) return;
+      dragging.value = false;
+      suppressPressUntil.value = Date.now() + 200;
+      progress.value = withTiming(index, { duration: motion ? 180 : 0 });
+    });
   const indicator = useAnimatedStyle(() => {
     const lower = Math.max(0, Math.min(sections.length - 1, Math.floor(progress.value)));
     const upper = Math.min(sections.length - 1, lower + 1), fraction = progress.value - lower;
@@ -45,7 +58,9 @@ export function BibleSectionToggle({ sections, selected, onSelect, pagePosition,
     {sections.map(section => <Text key={`measure:${section}`} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none" numberOfLines={1} onLayout={event => { const measured = event.nativeEvent.layout.width; setLabelWidths(current => current[section] === measured ? current : { ...current, [section]: measured }); }} style={{ position: 'absolute', alignSelf: 'flex-start', opacity: 0, fontFamily: 'Figtree-700' }}>{sectionLabel(section, t)}</Text>)}
     {width > 0 ? <>
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', marginLeft: 4, top: 4, bottom: 4, borderRadius: 22, backgroundColor: theme.colors.primary }, indicator]} />
-      {sections.map((section, i) => <SectionTab key={section} section={section} label={sectionLabel(section, t)} index={i} count={sections.length} width={width} progress={progress} pagePosition={pagePosition} selected={index === i} onPress={() => onSelect(section)} />)}
+      {sections.map((section, i) => <SectionTab key={section} section={section} label={sectionLabel(section, t)} index={i} count={sections.length} width={width} progress={progress} pagePosition={pagePosition} selected={index === i} onPress={() => {
+        if (Date.now() >= suppressPressUntil.value) onSelect(section);
+      }} />)}
     </> : null}
   </Animated.View></GestureDetector>;
 }
@@ -61,10 +76,11 @@ function SectionTab({ section, label, index, count, width, progress, pagePositio
   const compact = !!indicScript(label);
   const compactWidth = Math.max(0, expandingTabGeometry(width, count, index, index, 4, 42).width - 8);
   const collapsedIcon = useAnimatedStyle(() => ({ opacity: compact ? 1 - expandingTabWeight(progress.value, index) : 1 }));
+  const blend = useToggleBlend(progress, index);
   const icon = /^(new testament|nt)$/i.test(section) ? 'book-open-variant' : 'book-outline';
   return <Animated.View style={[{ height: 40, marginLeft: index ? 4 : 0, overflow: 'hidden' }, style, swipe]}><Pressable accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected }} onPress={onPress} style={{ flex: 1, paddingLeft: 10, justifyContent: 'center' }}>
     <Animated.View style={collapsedIcon}>
-      <MaterialCommunityIcons name={icon} size={22} color={selected ? theme.colors.onPrimary : theme.colors.onSurfaceVariant} />
+      <ToggleIcon name={icon} size={22} colors={[theme.colors.onSurfaceVariant, theme.colors.onPrimary]} blend={blend} />
     </Animated.View>
     <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: compact ? 4 : 38, width: compact ? compactWidth : labelWidth, overflow: 'hidden' }, text]}>
       <Text numberOfLines={compact ? 2 : 1} adjustsFontSizeToFit={!compact} minimumFontScale={0.55}

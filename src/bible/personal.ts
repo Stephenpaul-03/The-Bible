@@ -45,3 +45,7 @@ export function recordReading(data: PersonalData, reference: Reference): Persona
 
 /** Clearing Resume leaves recent chapter history and reading preferences intact. */
 export function clearReadingResume(data: PersonalData): PersonalData { return { ...data, lastRead: null }; }
+
+export function selectTranslation(data: PersonalData, id: string | null): PersonalData {
+  return id === data.defaultTranslation ? data : { ...clearReadingResume(data), defaultTranslation: id };
+}

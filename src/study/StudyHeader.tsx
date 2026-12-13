@@ -2,7 +2,8 @@ import { useAppLanguage } from '@/src/i18n/AppLanguageProvider';
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { useTheme } from 'react-native-paper';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import type { MaterialCommunityIcons } from '@expo/vector-icons';
+import { ToggleIcon, useToggleBlend } from '@/components/ToggleIcon';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useMotionEnabled } from '@/components/animations/Motion';
 import { expandingTabGeometry, expandingTabWeight } from '@/components/expandingTabGeometry';
@@ -37,6 +38,7 @@ function HeaderTab({ title, icon, active, width, onPress, index, position, study
     const weight = expandingTabWeight(selection.value, index);
     return { width: expandingTabGeometry(width, 3, selection.value, index).width, height: 44 + 14 * weight, marginBottom: 8 - 9 * weight };
   });
+  const blend = useToggleBlend(selection, index);
   const label = useAnimatedStyle(() => ({ opacity: expandingTabWeight(selection.value, index) }));
   const labelWidth = expandingTabGeometry(width, 3, index, index).labelWidth;
   const compact = !!indicScript(title);
@@ -49,7 +51,7 @@ function HeaderTab({ title, icon, active, width, onPress, index, position, study
   return <Animated.View style={[{ overflow: 'visible', opacity: initialVisible ? 1 : 0 }, layout, swipe]}>
     <Pressable accessibilityRole="tab" accessibilityLabel={title} accessibilityState={{ selected: active }} onPress={onPress} style={{ flex: 1, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 8, paddingHorizontal: 12, backgroundColor: active ? colors.surface : colors.background, borderWidth: 1, borderBottomWidth: active ? 0 : 1, borderColor: colors.outlineVariant, borderTopLeftRadius: 22, borderTopRightRadius: 22, borderBottomLeftRadius: active ? 0 : 18, borderBottomRightRadius: active ? 0 : 18 }}>
       <Animated.View style={iconVisibility}>
-        <MaterialCommunityIcons name={icon as React.ComponentProps<typeof MaterialCommunityIcons>['name']} size={22} color={active ? colors.primary : colors.onSurfaceVariant} />
+        <ToggleIcon name={icon as React.ComponentProps<typeof MaterialCommunityIcons>['name']} size={22} colors={[colors.onSurfaceVariant, colors.onSurface]} blend={blend} />
       </Animated.View>
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: titleOnly ? 5 : compact ? 37 : 42, width: titleOnly ? labelWidth + 42 : compact ? labelWidth + 9 : labelWidth, overflow: 'hidden' }, label]}>
         <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}

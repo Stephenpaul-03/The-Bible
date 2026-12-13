@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState } from 'react-native';
 import { readerData } from './readerData';
 import { repository } from './data/store';
-import { defaultPersonal, clearReadingResume, recordReading, restorePersonal, type PersonalData, type ReaderPreferences } from './personal';
+import { defaultPersonal, clearReadingResume, recordReading, restorePersonal, selectTranslation, type PersonalData, type ReaderPreferences } from './personal';
 import type { Reference, Translation } from './model';
 import { assignBibleIcons, isBibleIcon, type BibleIcon } from './bibleIcons';
 import { needsOnboarding, onboardingKey } from '../onboarding/persistence';
@@ -53,7 +53,7 @@ export function BibleProvider({ children }: { children: React.ReactNode }) {
     }));
     const translationIcons = assignBibleIcons(installed.map(translation => translation.id), current.current.translationIcons);
     if (defaultTranslation !== current.current.defaultTranslation || translationIcons !== current.current.translationIcons || Object.keys(homePreviews).length !== Object.keys(current.current.homePreviews ?? {}).length) {
-      update({ ...current.current, defaultTranslation, homePreviews, translationIcons });
+      update({ ...selectTranslation(current.current, defaultTranslation), homePreviews, translationIcons });
     }
   }, [update]);
   React.useEffect(() => {
@@ -80,7 +80,7 @@ export function BibleProvider({ children }: { children: React.ReactNode }) {
       await AsyncStorage.setItem(onboardingKey, '1');
       setOnboardingRequired(false);
     },
-    select: id => { if (translations.some(t => t.id === id)) update({ ...current.current, defaultTranslation: id }); },
+    select: id => { if (id !== current.current.defaultTranslation && translations.some(t => t.id === id)) update(selectTranslation(current.current, id)); },
     setTranslationIcon: (id, icon) => { if (translations.some(t => t.id === id) && isBibleIcon(icon)) update({ ...current.current, translationIcons: { ...current.current.translationIcons, [id]: icon } }); },
     preferences: patch => update({ ...current.current, preferences: { ...current.current.preferences, ...patch } }),
     clearResume: () => update(clearReadingResume(current.current)),

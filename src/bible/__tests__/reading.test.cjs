@@ -4,6 +4,16 @@ const { loader } = require('../../../scripts/test-support/load-ts.cjs');
 const load = loader();
 const { adjacent, mapReference } = load('src/bible/model.ts');
 const { defaultPersonal, restorePersonal, recordReading } = load('src/bible/personal.ts');
+test('changing the default translation clears Resume across restarts and keeps chapter history', () => {
+  const { selectTranslation } = load('src/bible/personal.ts');
+  const before = recordReading({ ...defaultPersonal, defaultTranslation: 'web' }, { translationId: 'web', bookId: 'GEN', chapter: 1, offset: 42 });
+  assert.equal(selectTranslation(before, 'web'), before);
+  const switched = restorePersonal(JSON.stringify(selectTranslation(before, 'tamil')));
+  assert.equal(switched.defaultTranslation, 'tamil');
+  assert.equal(switched.lastRead, null);
+  assert.deepEqual(switched.history, before.history);
+  assert.equal(selectTranslation(switched, 'web').lastRead, null);
+});
 const { paragraphs } = load('src/bible/reading.ts');
 const books = [{ id: 'GEN', name: 'Genesis', section: 'OT', chapters: [1, 3] }, { id: 'JHN', name: 'John', section: 'NT', chapters: [2] }];
 const ref = { translationId: 'test', bookId: 'GEN', chapter: 3 };

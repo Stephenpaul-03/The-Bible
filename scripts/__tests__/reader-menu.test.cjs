@@ -19,10 +19,12 @@ test('the reader menu consumes outside taps through its full exit and uses its s
   });
   const { OverflowMenu } = load('components/OverflowMenu.tsx');
   const { dismissAllMenus, dismissMenusOutside } = load('components/menuDismissal.ts');
-  const props = { blockOutsidePress: true, menuWidth: 200, exitDirection: 'right', externalAnchor: { x: 100, y: 200 }, actions: [{ key: 'copy', label: 'Copy', onPress: () => action++ }], onDismiss: () => { dismissed++; props.externalAnchor = null; }, theme: { colors: { onSurface: '#443A2C', onSurfaceVariant: '#443A2C', elevation: { level3: '#F3EBDD' } } } };
+  const props = { blockOutsidePress: true, menuWidth: 200, horizontalGutter: 24, align: 'left', exitDirection: 'right', externalAnchor: { x: 100, y: 200 }, actions: [{ key: 'copy', label: 'Copy', onPress: () => action++ }], onDismiss: () => { dismissed++; props.externalAnchor = null; }, theme: { colors: { onSurface: '#443A2C', onSurfaceVariant: '#443A2C', elevation: { level3: '#F3EBDD' } } } };
   const render = () => h.render(() => OverflowMenu(props));
   render(); h.effects(); let tree = render();
   const frame = find(tree, node => !!node.props?.onLayout);
+  assert.equal(frame.props.style[1].left, 24);
+  assert.equal(frame.props.style[1].right, 24);
   frame.props.ref.current = { measureInWindow: callback => callback(0, 0) };
   frame.props.onLayout({ nativeEvent: { layout: { width: 390, height: 800 } } });
   tree = render();

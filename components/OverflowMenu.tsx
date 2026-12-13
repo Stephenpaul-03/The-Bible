@@ -26,13 +26,14 @@ const screenGutter = 12;
 
 type AnchorLayout = { x: number; y: number; width: number; height: number; availableWidth: number; availableHeight: number };
 
-export function OverflowMenu({ actions, label = "More actions", icon = "dots-vertical", externalAnchor, onDismiss, align = "anchor", itemBorderWidth, exitDirection = "left", menuWidth = 224, blockOutsidePress = false, dismissLabel = "Dismiss verse actions", theme: suppliedTheme }: {
+export function OverflowMenu({ actions, label = "More actions", icon = "dots-vertical", externalAnchor, onDismiss, align = "anchor", horizontalGutter = screenGutter, itemBorderWidth, exitDirection = "left", menuWidth = 224, blockOutsidePress = false, dismissLabel = "Dismiss verse actions", theme: suppliedTheme }: {
   actions: readonly MenuAction[];
   label?: string;
   icon?: IconSource;
   externalAnchor?: { x: number; y: number } | null;
   onDismiss?: () => void;
   align?: "anchor" | "left";
+  horizontalGutter?: number;
   itemBorderWidth?: number;
   exitDirection?: "left" | "right";
   menuWidth?: number;
@@ -180,7 +181,7 @@ export function OverflowMenu({ actions, label = "More actions", icon = "dots-ver
             {blockOutsidePress ? <Pressable accessibilityRole="button" accessibilityLabel={dismissLabel} onPress={dismissMenu} style={StyleSheet.absoluteFill} /> : null}
             <View ref={frame} collapsable={false} onLayout={measureAnchor} pointerEvents="box-none" style={[StyleSheet.absoluteFill, {
               top: insets.top + screenGutter, bottom: insets.bottom + screenGutter,
-              left: insets.left + screenGutter, right: insets.right + screenGutter,
+              left: insets.left + horizontalGutter, right: insets.right + horizontalGutter,
             }]}>
               {renderOptions()}
             </View>

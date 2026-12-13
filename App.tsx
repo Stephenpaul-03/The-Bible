@@ -24,6 +24,13 @@ import { useAppFonts } from "@/theme/typography";
 
 function AppContent() {
   useAppFonts();
+  React.useEffect(() => {
+    if (Platform.OS === 'android' || Platform.OS === 'ios') {
+      void import('expo-screen-orientation').then(orientation =>
+        orientation.lockAsync(orientation.OrientationLock.PORTRAIT_UP)
+      ).catch(() => {});
+    }
+  }, []);
   const { mode } = useThemeMode();
   const { themeId, trueBlack } = useAppTheme();
   const theme = React.useMemo(() => {
