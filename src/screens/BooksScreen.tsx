@@ -1,7 +1,7 @@
 import { useAppLanguage } from '@/src/i18n/AppLanguageProvider';
 import React from 'react';
 import { View, ScrollView, Pressable } from 'react-native';
-import { ActivityIndicator, Icon, ProgressBar, useTheme } from 'react-native-paper';
+import { ActivityIndicator, Icon, useTheme } from 'react-native-paper';
 import { AppButton as Button, AppSearchbar as Searchbar } from '@/src/i18n/controls';
 import { DesignText as Text } from '@/components/DesignText';
 import { useNavigation } from '@react-navigation/native';
@@ -22,7 +22,7 @@ export function BooksScreen({ searchOpen, active, section, onSectionsChange, has
   const chapterCount = (count: number) => t(count === 1 ? 'bible.chapterCountOne' : 'bible.chapterCount', { count });
   const navigation = useNavigation<NativeStackNavigationProp<RootParamList>>();
   const { t, language } = useAppLanguage();
-  const { translations, personal, ready, starterProgress, error } = useBible();
+  const { translations, personal, error } = useBible();
   const id = personal.defaultTranslation;
   const translation = translations.find(t => t.id === id);
   const [books, setBooks] = React.useState<BookSummary[]>([]);
@@ -42,17 +42,6 @@ export function BooksScreen({ searchOpen, active, section, onSectionsChange, has
     void readerData.books(id).then(result => { if (alive) { setBooks(result); onSectionsChange(bookSections(result)); } }, e => { if (alive) setFailure(String(e)); }).finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, [id, onSectionsChange]);
-  if (!ready) {
-    const percent = starterProgress === null ? null : Math.round(starterProgress * 100);
-    return <View style={{ flex: 1, justifyContent: 'center' }}>
-      <EmptyState animate={false} icon="download-outline" title={percent === null ? t('bible.preparing') : t('bible.installingStarter')} subtitle={t('bible.preparingOffline')}>
-        <View style={{ width: '100%', maxWidth: 280, gap: 8 }}>
-          <ProgressBar progress={starterProgress ?? 0} indeterminate={percent === null} accessibilityLabel={t('bible.setupProgress')} aria-valuenow={percent ?? undefined} />
-          {percent !== null && <Text accessible={false} variant="labelMedium" style={{ color: theme.colors.onSurfaceVariant, textAlign: 'center' }}>{percent}%</Text>}
-        </View>
-      </EmptyState>
-    </View>;
-  }
   if (loading) return <ActivityIndicator accessibilityLabel={t('bible.loadingBooks')} />;
   if (!translation) return <View style={{ flex: 1, justifyContent: 'center', padding: 24 }}><EmptyState icon="book-open-variant" title={t('bible.offlineTitle')} subtitle={error ?? t('bible.offlineDescription')} /><Button onPress={() => navigation.navigate('Library')}>{t('bible.importBible')}</Button></View>;
   const filtered = filterSectionBooks(books, section, searchOpen ? query : '');
