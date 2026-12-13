@@ -6,5 +6,11 @@
   "study.highlightColor": "Highlight Colour",
   "common.colors": "Colours",
   "common.showMoreColors": "Show more colours",
-  "settings.appBody": "An offline-first Bible reader. Import your own scripture, choose a translation and read without an account or connection. Keep your place, revisit recent chapters and organise saved verses, highlights and notes."
+  "settings.aboutAppDescription": "Offline reading, study tools and Bible imports",
+  "settings.appStudyBody": "Pick up where you left off. Save bookmarks and highlights, and organise notes with collections and tags. Set the app language separately.",
+  "settings.appFormatsBody": "The Bible JSON, USFM, USX, Zefania XML and thiagobodruk JSON or XML.",
+  "settings.licensesDescription": "App licence, scripture credits and fonts",
+  "settings.licensesBody": "The Bible’s app code is licensed under GNU GPL-3.0-only. Third-party dependencies retain their own licences.",
+  "settings.viewLicense": "Read the app licence",
+  "settings.developerBody": "I build Android apps, web tools and documentation projects. My work includes Tally for personal finance, Pocket Metro for testing Expo apps on Android, and Zero for project notes and documentation."
 }
