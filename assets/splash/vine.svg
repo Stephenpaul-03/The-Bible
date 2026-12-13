@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 350 350" width="350" height="350" role="img" aria-labelledby="title desc">
+  <title id="title">The Vine splash animation</title>
+  <desc id="desc">A vine grows from left to right. Two leaves unfurl, followed by three grapes.</desc>
+  <style>
+    .trace { animation: grow 850ms cubic-bezier(.35,.03,.34,1) both; }
+    .leaf, .grape { transform-origin: 0 0; animation: appear 430ms cubic-bezier(.18,.72,.26,1) both; }
+    .leaf-left { animation-delay: 880ms; }
+    .leaf-right { animation-delay: 1060ms; }
+    .grape { animation-duration: 320ms; }
+    .first { animation-delay: 1510ms; }
+    .second { animation-delay: 1680ms; }
+    .third { animation-delay: 1850ms; }
+    @keyframes grow { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+    @keyframes appear { from { opacity: 0; transform: scale(0); } to { opacity: 1; transform: scale(1); } }
+    @media (prefers-reduced-motion: reduce) { .trace, .leaf, .grape { animation-duration: 1ms; animation-delay: 0ms; } }
+  </style>
+  <defs>
+    <mask id="stem-reveal" maskUnits="userSpaceOnUse" x="0" y="0" width="320" height="300">
+      <path class="trace" pathLength="1" d="M18 261 C1 226 59 193 110 171 C176 143 202 81 250 64 Q282 48 307 68"
+        fill="none" stroke="white" stroke-width="40" stroke-linecap="round" stroke-dasharray="1 1" />
+    </mask>
+  </defs>
+  <g fill="white" transform="translate(15 22)">
+    <path mask="url(#stem-reveal)" d="M18 262 C-2 229 37 197 75 179 C110 162 137 151 164 126 C191 101 209 82 237 65 C263 49 288 42 306 67 C281 55 261 62 237 77 C210 94 190 117 168 137 C138 164 108 168 77 183 C45 198 17 220 18 262Z" />
+    <g transform="translate(145 150)">
+      <g class="leaf leaf-left">
+        <path d="M-5 4 C7-12 5-36-5-49 C-9-57-15-62-23-68 L-18-77 C2-65 15-38 11-14 L3 8Z" />
+        <path d="M-18-55 C-39-19-79-5-108-20 C-103-35-96-48-84-55 C-107-66-108-95-126-111 C-101-119-78-130-53-117 C-42-137-45-153-45-143 C-19-134 2-112 5-92 C9-76-2-64-18-55Z" />
+      </g>
+    </g>
+    <g transform="translate(200 104)">
+      <g class="leaf leaf-right">
+        <path d="M-6-4 C14-12 35-4 47 12 L39 20 C23 4 10 0-2 4Z" />
+        <path d="M35 14 C49-4 70-10 89 1 C104 10 108 27 116 42 L96 44 C100 67 93 81 90 93 C71 79 39 79 30 54 C22 59 16 66 8 66 C-5 47 0 20 35 14Z" />
+      </g>
+    </g>
+    <g transform="translate(150 143)"><path class="grape first" d="M-5 0 L5-7 L5 48 L0 54 L-5 49Z" /></g>
+    <g transform="translate(129 216)"><circle class="grape first" r="25" /></g>
+    <g transform="translate(182 216)"><circle class="grape second" r="25" /></g>
+    <g transform="translate(151 268)"><circle class="grape third" r="25" /></g>
+  </g>
+</svg>

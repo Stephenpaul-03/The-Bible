@@ -5,8 +5,6 @@ import { StudyProvider } from "@/src/study/StudyProvider";
 import { BibleProvider } from "@/src/bible/BibleProvider";
 import { Platform } from "react-native";
 import { NavigationContainer } from "@react-navigation/native";
-import * as NavigationBar from "expo-navigation-bar";
-import { StatusBar } from "expo-status-bar";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { PaperProvider } from "react-native-paper";
@@ -23,7 +21,7 @@ import { getPaperTheme, getNavigationTheme } from "@/theme";
 import { useAppFonts } from "@/theme/typography";
 
 function AppContent() {
-  useAppFonts();
+  const [fontsLoaded, fontError] = useAppFonts();
   React.useEffect(() => {
     if (Platform.OS === 'android' || Platform.OS === 'ios') {
       void import('expo-screen-orientation').then(orientation =>
@@ -36,15 +34,11 @@ function AppContent() {
   const theme = React.useMemo(() => {
     return getPaperTheme({ mode, themeId, trueBlack });
   }, [mode, themeId, trueBlack]);
-  React.useEffect(() => {
-    if (Platform.OS === "android") void NavigationBar.setButtonStyleAsync(theme.dark ? "light" : "dark").catch(() => {});
-  }, [theme.dark]);
   return <GestureHandlerRootView onStartShouldSetResponderCapture={event => { dismissMenusOutside({ x: event.nativeEvent.pageX, y: event.nativeEvent.pageY }); return false; }} style={{ flex: 1, backgroundColor: theme.colors.background }}>
     <SafeAreaProvider><KeyboardProvider><BibleProvider><StudyProvider><TabBarProvider><PaperProvider theme={theme}>
-      <StartupGate><NavigationContainer onStateChange={dismissAllMenus} theme={getNavigationTheme(theme)}>
+      <StartupGate fontsReady={fontsLoaded || !!fontError}><NavigationContainer onStateChange={dismissAllMenus} theme={getNavigationTheme(theme)}>
         <ToastProvider><AppNavigator /></ToastProvider>
       </NavigationContainer></StartupGate>
-      <StatusBar style={theme.dark ? "light" : "dark"} />
     </PaperProvider></TabBarProvider></StudyProvider></BibleProvider></KeyboardProvider></SafeAreaProvider>
   </GestureHandlerRootView>;
 }

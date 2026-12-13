@@ -4,6 +4,7 @@ import { Icon, IconButton, ProgressBar, useTheme } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { DesignText as Text } from '@/components/DesignText';
+import { BibleLogo, bibleLogoBackground } from '@/components/BibleLogo';
 import { EqualColumnGrid } from '@/components/EqualColumnGrid';
 import { EmptyState } from '@/components/EmptyStates';
 import { StaggerItem } from '@/components/animations/StaggerItem';
@@ -89,8 +90,8 @@ function WelcomeStep({ next }: { next: () => void }) {
   const { t } = useAppLanguage();
   const { colors } = useTheme();
   return <Page centered label={t('onboarding.getStarted')} icon="arrow-right" onPress={next}>
-    <StaggerItem style={[styles.hero, { backgroundColor: colors.surfaceVariant }]}>
-      <Icon source="book-open-page-variant" size={56} color={colors.onSurface} />
+    <StaggerItem style={[styles.hero, { backgroundColor: bibleLogoBackground }]}>
+      <BibleLogo size={78} />
     </StaggerItem>
     <Intro title={t('onboarding.welcomeTitle')} description={t('onboarding.welcomeBody')} />
     <StaggerItem index={2} style={[styles.offline, { backgroundColor: colors.surfaceVariant }]}>

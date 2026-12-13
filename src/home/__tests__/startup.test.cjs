@@ -1,20 +1,79 @@
-const {test}=require('node:test');
-const assert=require('node:assert/strict');
-const {loader}=require('../../../scripts/test-support/load-ts.cjs');
-const {hookHarness}=require('../../../scripts/test-support/hooks.cjs');
-test('navigation starts without any font, storage, focus, or caption-layout readiness signal',()=>{
-  const original=global.setTimeout,oldClear=global.clearTimeout;let finish;
-  global.setTimeout=(fn,ms)=>{assert.equal(ms,800);finish=fn;return 1;};global.clearTimeout=()=>{};
-  try {
-    const h=hookHarness();
-    const {StartupGate}=loader({react:h.hooks,'@/components/animations/Motion':{useMotionEnabled:()=>true}})('src/home/StartupGate.tsx');
-    const render=()=>h.render(()=>StartupGate({children:'home'}));
-    let tree=render();assert.equal(tree.props.children,'home');assert.equal(tree.props.value.revealed,true);assert.equal(tree.props.value.markReady,undefined);assert.equal(tree.props.value.contentReady,false);
-    h.effects();finish();tree=render();assert.equal(tree.props.value.contentReady,true);
-  } finally {global.setTimeout=original;global.clearTimeout=oldClear;}
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { loader } = require('../../../scripts/test-support/load-ts.cjs');
+const { hookHarness, find } = require('../../../scripts/test-support/hooks.cjs');
+
+function startupHarness(settings) {
+  const h = hookHarness();
+  const calls = [];
+  const VineSplash = () => null;
+  const { StartupGate } = loader({
+    react: h.hooks,
+    'react-native': { View: 'View', Platform: { OS: 'android' }, StyleSheet: { create: styles => styles, absoluteFillObject: {} } },
+    'react-native-paper': { useTheme: () => ({ colors: { primary: '#606846', onPrimary: '#FFFFFF', background: '#FAF6EF' } }) },
+    'expo-navigation-bar': { setButtonStyleAsync: async () => {} },
+    'expo-splash-screen': {
+      preventAutoHideAsync: async () => { calls.push('hold'); },
+      hideAsync: async () => { calls.push('hide'); },
+    },
+    'expo-status-bar': { StatusBar: () => null },
+    '@/components/animations/Motion': { useMotionEnabled: () => settings.motion },
+    '@/hooks/use-app-theme': { useAppTheme: () => ({ isHydrated: settings.accentReady }) },
+    '@/hooks/use-theme-mode': { useThemeMode: () => ({ isHydrated: true }) },
+    '@/hooks/use-interface-preferences': { useInterfacePreferences: () => ({ isHydrated: true }) },
+    '@/src/bible/BibleProvider': { useBible: () => ({ ready: settings.bibleReady }) },
+    './VineSplash': { VineSplash },
+  })('src/home/StartupGate.tsx');
+  return {
+    calls,
+    render: () => {
+      const tree = h.render(() => StartupGate({ children: 'home', fontsReady: settings.fontsReady }));
+      h.effects();
+      return tree;
+    },
+    vine: tree => find(tree, node => node.type === VineSplash),
+    overlay: tree => find(tree, node => node.props?.testID === 'vine-splash'),
+  };
+}
+
+test('navigation mounts immediately and the saved accent is ready before the native splash hands off', () => {
+  const settings = { motion: true, accentReady: false, fontsReady: false, bibleReady: false };
+  const app = startupHarness(settings);
+  let tree = app.render();
+  assert.ok(find(tree, node => node.props?.children === 'home'));
+  find(tree, node => node.props?.onLayout).props.onLayout();
+  tree = app.render();
+  assert.deepEqual(app.calls, ['hold']);
+  assert.equal(app.vine(tree), null);
+
+  settings.accentReady = true;
+  tree = app.render();
+  assert.deepEqual(app.calls, ['hold', 'hide']);
+  assert.equal(app.overlay(tree).props.style[1].backgroundColor, '#606846');
+  assert.equal(app.vine(tree).props.color, '#FFFFFF');
+  assert.equal(app.vine(tree).props.readyToExit, false);
+
+  settings.fontsReady = true;
+  settings.bibleReady = true;
+  tree = app.render();
+  assert.equal(app.vine(tree).props.readyToExit, true);
+  assert.equal(tree.props.value.contentReady, false);
+  app.vine(tree).props.onFinished();
+  tree = app.render();
+  assert.equal(tree.props.value.contentReady, true);
+  assert.equal(app.overlay(tree), null);
 });
-test('reduced motion releases Home immediately without readiness dependencies',()=>{
-  const h=hookHarness();
-  const {StartupGate}=loader({react:h.hooks,'@/components/animations/Motion':{useMotionEnabled:()=>false}})('src/home/StartupGate.tsx');
-  const tree=h.render(()=>StartupGate({children:'home'}));assert.equal(tree.props.value.revealed,true);assert.equal(tree.props.value.contentReady,true);
+
+test('reduced motion skips the animation and enabling motion later keeps Home open', () => {
+  const settings = { motion: false, accentReady: true, fontsReady: true, bibleReady: false };
+  const app = startupHarness(settings);
+  find(app.render(), node => node.props?.onLayout).props.onLayout();
+  assert.equal(app.vine(app.render()).props.animate, false);
+
+  settings.bibleReady = true;
+  assert.equal(app.render().props.value.contentReady, true);
+  settings.motion = true;
+  const tree = app.render();
+  assert.equal(tree.props.value.contentReady, true);
+  assert.equal(app.overlay(tree), null);
 });

@@ -6,8 +6,6 @@ Figtree and Bebas Neue fonts are bundled under the SIL Open Font License 1.1. Fu
 
 Switzer fonts and currency data are not included in this template. Dependencies retain their respective licenses; inspect the installed packages when distributing the app.
 
-The starter icon is a simple geometric mark created for this template.
-
 ## Lora
 
 Lora by Cyreal, distributed under the SIL Open Font License 1.1. Font and license are bundled in `assets/fonts/Lora.ttf` and `assets/fonts/Lora-OFL.txt`. Source: https://github.com/google/fonts/tree/main/ofl/lora.

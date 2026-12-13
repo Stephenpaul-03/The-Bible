@@ -61,7 +61,6 @@ Scripture, Study entries and preferences are stored locally. On web, data lives 
 
 ## Next up
 
-- [ ] New app logo and splash screen.
 - [ ] UI polish and bug fixes following device testing.
 
 The [V1 todo](docs/v1-todo.md) tracks these tasks and remaining device checks. Daily verses, devotionals and downloadable devotional packs are deferred for a January 2027 revisit.

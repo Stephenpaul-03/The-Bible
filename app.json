@@ -11,7 +11,7 @@
     "android": {
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
-        "backgroundColor": "#F2E5CA",
+        "backgroundColor": "#740D22",
         "foregroundImage": "./assets/images/icon-foreground.png",
         "monochromeImage": "./assets/images/icon-monochrome.png"
       },
@@ -28,12 +28,13 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/icon-foreground.png",
+          "image": "./assets/images/bible-logo.png",
           "imageWidth": 160,
           "resizeMode": "contain",
-          "backgroundColor": "#F2E5CA",
+          "backgroundColor": "#0A0A0B",
           "dark": {
-            "backgroundColor": "#121714"
+            "image": "./assets/splash/vine-native-dark.png",
+            "backgroundColor": "#FAFAFA"
           }
         }
       ],

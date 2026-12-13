@@ -6,7 +6,7 @@ Implementation is included in v11 and merged into `main`. Automated release chec
 
 ## V1 polish
 
-- [ ] Create a new app logo and splash screen.
+- [x] Create a new app logo and use it on the splash and welcome screens.
 - [ ] Fix remaining UI bugs identified through device testing and the screenshots Stephen will supply.
 
 Add app screenshots to the release README when available, and use them to document the specific UI issues.
