@@ -75,7 +75,7 @@ function sheetCardStyle(theme: MD3Theme, style?: StyleProp<ViewStyle>): StylePro
       borderColor: theme.colors.outlineVariant,
     },
     expressive && { marginHorizontal: 16, borderRadius: 28, borderWidth: 0, padding: 4, marginBottom: 14 },
-    settingsShape(theme as ExtendedMD3Theme, "group"),
     style,
+    settingsShape(theme as ExtendedMD3Theme, "group"),
   ];
 }

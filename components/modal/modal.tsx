@@ -85,7 +85,7 @@ export function AnimatedPaperModal(props: Props) {
       }]}
       contentContainerStyle={[
         props.contentContainerStyle,
-        tablet && { width: "100%", maxWidth: Math.min(width - insets.left - insets.right - 48, Number(StyleSheet.flatten(props.contentContainerStyle)?.maxWidth) || 640), alignSelf: "center", borderRadius: StyleSheet.flatten(props.contentContainerStyle)?.borderRadius ?? 28,
+        tablet && { width: "100%", maxWidth: Math.min(width - insets.left - insets.right - 48, Number(StyleSheet.flatten(props.contentContainerStyle)?.maxWidth) || 640), alignSelf: "center", borderRadius: 28,
           backgroundColor: StyleSheet.flatten(props.contentContainerStyle)?.backgroundColor ?? theme.colors.background,
           maxHeight: height - insets.top - insets.bottom - 48, overflow: "hidden",
           padding: 8, paddingTop: 8, paddingBottom: 8, paddingLeft: 8, paddingRight: 8 },
