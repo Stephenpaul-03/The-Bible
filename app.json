@@ -28,14 +28,20 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/bible-logo.png",
           "imageWidth": 160,
           "resizeMode": "contain",
           "backgroundColor": "#0A0A0B",
           "dark": {
-            "image": "./assets/splash/vine-native-dark.png",
-            "backgroundColor": "#FAFAFA"
-          }
+            "backgroundColor": "#FAFAFA",
+            "image": "./assets/splash/native-blank.png"
+          },
+          "android": {
+            "drawable": {
+              "icon": "./assets/splash/native-blank.xml",
+              "darkIcon": "./assets/splash/native-blank.xml"
+            }
+          },
+          "image": "./assets/splash/native-blank.png"
         }
       ],
       "expo-asset",

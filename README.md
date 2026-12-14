@@ -87,7 +87,16 @@ npm run build:web
 In GitHub Actions:
 
 - **Android Debug APK** builds an ARM64 development client. Run it manually from `main`.
+- **Android Release Test APK** builds an optimized, standalone APK with bundled JavaScript and assets. No Metro server, EAS account or signing secrets are needed.
 - **Pocket Metro Bundle** exports JavaScript, assets and app metadata. Set `source_branch` to `main`.
+
+To get a release test build:
+
+1. Open **Actions → Android Release Test APK → Run workflow**.
+2. Leave `source_ref` as `main` for the latest app, or enter a branch, tag or commit. Use `arm64-v8a` for most current Android phones; choose `universal` to include all supported architectures.
+3. Once the run succeeds, download `the-bible-release-test-<architecture>-<run number>` from **Artifacts**, unzip it and install the `*-test-signed.apk` file. The artifact also includes its SHA-256 checksum and R8 mapping, when generated, for debugging release-only issues.
+
+This is a release-mode build signed with the development key for testing. Its application ID ends in `.releasecheck`, so it installs alongside the regular app with separate data. Use a proper release signing key for publication.
 
 A Pocket Metro ZIP is an update for a compatible host, not an installable APK. The host must include this app's native modules, including SQLite, file-system, document picker, brightness and keep-awake support. Changes to native modules require rebuilding the host.
 

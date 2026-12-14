@@ -1,6 +1,7 @@
 import React from 'react';
 import { Image, StyleSheet, View, useWindowDimensions, type ImageSourcePropType } from 'react-native';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
+import { splashGeometry, vineArt as art } from './splashGeometry';
 import { scheduleOnRN } from 'react-native-worklets';
 
 type Bounds = readonly [left: number, top: number, width: number, height: number];
@@ -13,7 +14,6 @@ type Sprout = {
 };
 
 // Layer bounds and attachment points are measured on the 1050px render of vine.svg.
-const art = { left: 79, top: 75, width: 918, height: 873 };
 const branch = { source: require('@/assets/splash/vine-branch.png'), bounds: [79, 214, 888, 641] as const };
 const sprouts: readonly Sprout[] = [
   { source: require('@/assets/splash/vine-left-leaf.png'), bounds: [99, 75, 420, 468], origin: [480, 516], start: 880, duration: 430 },
@@ -57,7 +57,7 @@ export function VineSplash({ color, animate, readyToExit, onFinished }: {
   onFinished: () => void;
 }) {
   const { height, width } = useWindowDimensions();
-  const size = Math.min(width * 0.55, height * 0.42, 246);
+  const { size } = splashGeometry(width, height);
   return animate
     ? <AnimatedVine color={color} size={size} readyToExit={readyToExit} onFinished={onFinished} />
     : <StaticVine color={color} size={size} />;
@@ -76,7 +76,8 @@ function AnimatedVine({ color, size, readyToExit, onFinished }: {
   const [failed, setFailed] = React.useState(false);
   const [drawn, setDrawn] = React.useState(false);
   const onDrawn = React.useCallback(() => setDrawn(true), []);
-  const scale = size / art.width;
+  const geometry = splashGeometry(size, size);
+  const { scale } = geometry;
   const branchFrame = layerStyle(branch.bounds, scale);
   const branchWidth = branchFrame.width;
   const reveal = useAnimatedStyle(() => {
@@ -112,13 +113,15 @@ function AnimatedVine({ color, size, readyToExit, onFinished }: {
 
   if (failed) return <StaticVine color={color} size={size} />;
 
-  return <View testID="vine-mark" style={{ width: size, height: art.height * scale }}>
+  return <View testID="vine-mark" style={{ width: size, height: size }}>
+    <View testID="vine-art" style={{ position: 'absolute', left: geometry.left, top: geometry.top, width: geometry.width, height: geometry.height }}>
     <Animated.View testID="vine-branch" style={[styles.branchMask, branchFrame, reveal]}>
       <Image source={branch.source} fadeDuration={0} accessible={false} onLoad={() => markLoaded(0)} onError={onError}
         style={[styles.layer, { left: 0, top: 0, width: branchWidth, height: branchFrame.height, tintColor: color }]} />
     </Animated.View>
     {sprouts.map((layer, index) => <VineSprout key={index} layer={layer} time={time} scale={scale} color={color}
       onLoad={() => markLoaded(index + 1)} onError={onError} />)}
+    </View>
   </View>;
 }
 
