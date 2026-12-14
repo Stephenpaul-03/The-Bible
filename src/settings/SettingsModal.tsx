@@ -9,7 +9,7 @@ import { SettingsSheetHandle } from "@/components/modal/SheetHandle";
 import { StaggerItem } from "@/components/animations/StaggerItem";
 import { useAppLanguage } from "@/src/i18n/AppLanguageProvider";
 
-export function SettingsModal({ visible, onDismiss, title, children, dismissable = true, zIndex, keyboardAware = false, onHidden, keyboardScroll, keyboardScrollEnabled = true, freezeLayout = false, animateResize = false, staggerHeader = false, headerActions, headerRight, forceSheet, maxHeight = "92%" }: {
+export function SettingsModal({ visible, onDismiss, title, children, dismissable = true, zIndex, keyboardAware = false, onHidden, keyboardScroll, keyboardScrollEnabled = true, freezeLayout = false, animateResize = false, staggerHeader = false, headerActions, headerRight, forceSheet, squareCorners = false, maxHeight = "92%" }: {
   maxHeight?: ViewStyle["maxHeight"];
   visible: boolean;
   onDismiss: () => void;
@@ -26,6 +26,7 @@ export function SettingsModal({ visible, onDismiss, title, children, dismissable
   headerActions?: React.ReactNode;
   headerRight?: React.ReactNode;
   forceSheet?: boolean;
+  squareCorners?: boolean;
   onHidden?: () => void;
 }) {
   const { colors } = useTheme();
@@ -34,15 +35,15 @@ export function SettingsModal({ visible, onDismiss, title, children, dismissable
   const scrollWithKeyboard = React.useRef(keyboardScroll ?? keyboardAware).current;
   const ContentScroll = scrollWithKeyboard && Platform.OS !== "web" ? KeyboardAwareScrollView : ScrollView;
   const header = <View style={styles.header}>
-    <ModalCloseButton label={t('common.closeTitle', { title })} disabled={!dismissable} onPress={onDismiss} />
+    <ModalCloseButton label={t('common.closeTitle', { title })} disabled={!dismissable} onPress={onDismiss} square={squareCorners} />
     <Text variant="headlineSmall" accessibilityRole="header" style={styles.title}>{title}</Text>
     {headerRight}
   </View>;
   return (
     <AnimatedPaperModal visible={visible} onDismiss={onDismiss} onHidden={onHidden} presentation="sheet" forceSheet={forceSheet} dismissable={dismissable}
       freezeLayout={freezeLayout} animateResize={animateResize} escapeEnabled={dismissable} zIndex={zIndex} keyboardAware={keyboardAware}
-      contentContainerStyle={[styles.panel, { backgroundColor: colors.background, maxHeight }]}>
-      <SettingsSheetHandle />
+      contentContainerStyle={[styles.panel, { backgroundColor: colors.background, maxHeight }, squareCorners && styles.square]}>
+      <SettingsSheetHandle square={squareCorners} />
       {staggerHeader ? <StaggerItem>{header}</StaggerItem> : header}
       {headerActions ? <View style={{ paddingHorizontal: 20, paddingBottom: 12 }}>{headerActions}</View> : null}
       {children ? <ContentScroll {...(scrollWithKeyboard && Platform.OS !== "web" ? { enabled: keyboardAware && keyboardScrollEnabled } : {})} style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
@@ -54,6 +55,7 @@ export function SettingsModal({ visible, onDismiss, title, children, dismissable
 
 const styles = StyleSheet.create({
   panel: { overflow: "hidden" },
+  square: { borderRadius: 0, borderTopLeftRadius: 0, borderTopRightRadius: 0 },
   header: { flexDirection: "row", alignItems: "center", paddingHorizontal: 20, paddingTop: 16, paddingBottom: 12, gap: 12 },
   title: { flex: 1, fontSize: 24, lineHeight: 32, fontWeight: "800", letterSpacing: -1 },
   scroll: { flexGrow: 0, flexShrink: 1, minHeight: 0 },
