@@ -65,5 +65,5 @@ export function StartupGate({ children, fontsReady }: { children: React.ReactNod
 const styles = StyleSheet.create({
   root: { flex: 1 },
   overlay: { ...StyleSheet.absoluteFillObject, zIndex: 10 },
-  markPosition: { height: '80%', alignItems: 'center', justifyContent: 'center' },
+  markPosition: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
 });

@@ -9,7 +9,7 @@ function startupHarness(settings) {
   const VineSplash = () => null;
   const { StartupGate } = loader({
     react: h.hooks,
-    'react-native': { View: 'View', Platform: { OS: 'android' }, StyleSheet: { create: styles => styles, absoluteFillObject: {} } },
+    'react-native': { View: 'View', Platform: { OS: 'android' }, StyleSheet: { create: styles => styles, absoluteFillObject: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 } } },
     'react-native-paper': { useTheme: () => ({ colors: { primary: '#606846', onPrimary: '#FFFFFF', background: '#FAF6EF' } }) },
     'expo-navigation-bar': { setButtonStyleAsync: async () => {} },
     'expo-splash-screen': {
@@ -51,6 +51,10 @@ test('navigation mounts immediately and the saved accent is ready before the nat
   assert.deepEqual(app.calls, ['hold', 'hide']);
   assert.equal(app.overlay(tree).props.style[1].backgroundColor, '#606846');
   assert.equal(app.vine(tree).props.color, '#FFFFFF');
+  const markFrame = find(tree, node => node.props?.children?.type === app.vine(tree).type);
+  assert.equal(markFrame.props.style.top, 0);
+  assert.equal(markFrame.props.style.bottom, 0);
+  assert.equal(markFrame.props.style.height, undefined);
   assert.equal(app.vine(tree).props.readyToExit, false);
 
   settings.fontsReady = true;
