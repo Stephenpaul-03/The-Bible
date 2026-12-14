@@ -1,0 +1,86 @@
+name: Android Release Test APK
+run-name: Release test · ${{ inputs.source_ref }} · ${{ inputs.architecture }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: Branch, tag or commit to build
+        required: true
+        default: main
+        type: string
+      architecture:
+        description: ARM64 for most phones; universal for all supported devices
+        required: true
+        default: arm64-v8a
+        type: choice
+        options:
+          - arm64-v8a
+          - armeabi-v7a
+          - x86_64
+          - universal
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bible-release-test-${{ inputs.source_ref }}-${{ inputs.architecture }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Build standalone release test APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CI: "true"
+      EXPO_NO_TELEMETRY: "1"
+      TEST_ARCHITECTURE: ${{ inputs.architecture }}
+    steps:
+      - name: Checkout selected source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ inputs.source_ref }}
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+          cache-dependency-path: package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Check, generate Android project and build release APK
+        run: npm run build:android:release -- "--abi=$TEST_ARCHITECTURE" --test-signing
+      - name: Verify APK signature and checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          signer="$(find "${ANDROID_HOME:?Android SDK path is unavailable}/build-tools" -mindepth 2 -maxdepth 2 -name apksigner -type f | sort -V | tail -n 1)"
+          test -x "$signer"
+          apks=(dist/releases/*-test-signed.apk)
+          test "${#apks[@]}" -eq 1
+          test -s "${apks[0]}"
+          "$signer" verify --verbose "${apks[0]}"
+          (cd dist/releases && sha256sum --check *.sha256)
+          {
+            printf '## Android release test APK\n\n'
+            printf 'Source commit: `%s`\n\n' "$(git rev-parse HEAD)"
+            printf 'Architecture: `%s`\n\n' "$TEST_ARCHITECTURE"
+            printf 'Download the artifact below, unzip it, and install the APK. Metro is not required.\n\n'
+            printf 'Test signing uses the development key and a separate `.releasecheck` application ID. This installation has its own data.\n'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload release test APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: the-bible-release-test-${{ inputs.architecture }}-${{ github.run_number }}
+          path: dist/releases/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
