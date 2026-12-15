@@ -13,8 +13,6 @@ import { useBible } from '@/src/bible/BibleProvider';
 import { StartupContext } from './startup';
 import { VineSplash } from './VineSplash';
 
-// Android defaults to a 400 ms native fade; the vine supplies our only splash animation.
-SplashScreen.setOptions({ fade: false, duration: 0 });
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export function StartupGate({ children, fontsReady }: { children: React.ReactNode; fontsReady: boolean }) {
@@ -31,12 +29,15 @@ export function StartupGate({ children, fontsReady }: { children: React.ReactNod
   const onFinished = React.useCallback(() => setAnimationFinished(true), []);
   const readyToExit = fontsReady && bibleReady;
   const contentReady = startupComplete || (laidOut && preferencesReady && readyToExit && (!motion || animationFinished));
-  const backgroundColor = preferencesReady ? colors.primary : colors.background;
+  const backgroundColor = colors.background;
   const barStyle = color(contentReady ? colors.background : backgroundColor).isDark() ? 'light' : 'dark';
 
   React.useEffect(() => {
-    if (laidOut && preferencesReady) void SplashScreen.hideAsync().catch(() => {});
-  }, [laidOut, preferencesReady]);
+    if (laidOut && preferencesReady) {
+      SplashScreen.setOptions({ fade: motion, duration: motion ? 400 : 0 });
+      void SplashScreen.hideAsync().catch(() => {});
+    }
+  }, [laidOut, motion, preferencesReady]);
 
   React.useEffect(() => {
     if (contentReady) setStartupComplete(true);
@@ -56,7 +57,7 @@ export function StartupGate({ children, fontsReady }: { children: React.ReactNod
       </View>
       {!contentReady ? <View testID="vine-splash" style={[styles.overlay, { backgroundColor }]}>
         {laidOut && preferencesReady ? <View style={styles.markPosition}>
-          <VineSplash color={colors.onPrimary} animate={motion} readyToExit={readyToExit} onFinished={onFinished} />
+          <VineSplash color={colors.primary} animate={motion} readyToExit={readyToExit} onFinished={onFinished} />
         </View> : null}
       </View> : null}
     </View>

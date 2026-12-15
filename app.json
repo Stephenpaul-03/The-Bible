@@ -30,9 +30,9 @@
         {
           "imageWidth": 160,
           "resizeMode": "contain",
-          "backgroundColor": "#0A0A0B",
+          "backgroundColor": "#F4EFE5",
           "dark": {
-            "backgroundColor": "#FAFAFA",
+            "backgroundColor": "#111111",
             "image": "./assets/splash/native-blank.png"
           },
           "android": {

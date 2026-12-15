@@ -28,3 +28,10 @@ test('native launch draws only its background, with an explicit transparent Andr
     assert.doesNotMatch(xml,/<bitmap|<path/);
   }
 });
+
+test('native splash surfaces match the app warm paper and charcoal defaults', () => {
+  const { warmPaper } = loader()('theme/warmPaper.ts');
+  const { expressiveSurfaces } = loader()('theme/expressivePalette.ts');
+  assert.equal(native.backgroundColor, warmPaper.background);
+  assert.equal(native.dark.backgroundColor, expressiveSurfaces('#606846', true).background);
+});
