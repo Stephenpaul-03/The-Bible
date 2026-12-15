@@ -16,7 +16,7 @@
         "monochromeImage": "./assets/images/icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "versionCode": 2
+      "versionCode": 1
     },
     "web": {
       "output": "single",
