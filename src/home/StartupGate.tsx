@@ -13,6 +13,8 @@ import { useBible } from '@/src/bible/BibleProvider';
 import { StartupContext } from './startup';
 import { VineSplash } from './VineSplash';
 
+// Android defaults to a 400 ms native fade; the vine supplies our only splash animation.
+SplashScreen.setOptions({ fade: false, duration: 0 });
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export function StartupGate({ children, fontsReady }: { children: React.ReactNode; fontsReady: boolean }) {

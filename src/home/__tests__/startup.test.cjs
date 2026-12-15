@@ -13,6 +13,7 @@ function startupHarness(settings) {
     'react-native-paper': { useTheme: () => ({ colors: { primary: '#606846', onPrimary: '#FFFFFF', background: '#FAF6EF' } }) },
     'expo-navigation-bar': { setButtonStyleAsync: async () => {} },
     'expo-splash-screen': {
+      setOptions: options => { calls.push(['options', options]); },
       preventAutoHideAsync: async () => { calls.push('hold'); },
       hideAsync: async () => { calls.push('hide'); },
     },
@@ -43,12 +44,12 @@ test('navigation mounts immediately and the saved accent is ready before the nat
   assert.ok(find(tree, node => node.props?.children === 'home'));
   find(tree, node => node.props?.onLayout).props.onLayout();
   tree = app.render();
-  assert.deepEqual(app.calls, ['hold']);
+  assert.deepEqual(app.calls, [['options', { fade: false, duration: 0 }], 'hold']);
   assert.equal(app.vine(tree), null);
 
   settings.accentReady = true;
   tree = app.render();
-  assert.deepEqual(app.calls, ['hold', 'hide']);
+  assert.deepEqual(app.calls, [['options', { fade: false, duration: 0 }], 'hold', 'hide']);
   assert.equal(app.overlay(tree).props.style[1].backgroundColor, '#606846');
   assert.equal(app.vine(tree).props.color, '#FFFFFF');
   const markFrame = find(tree, node => node.props?.children?.type === app.vine(tree).type);
