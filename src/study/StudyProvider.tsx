@@ -4,7 +4,7 @@ import * as Crypto from 'expo-crypto';
 import { emptyStudy, type StudyAction, type StudyData, type StudyDraft, type LabelKind } from './model';
 import type { LabelAppearance } from './labelAppearance';
 import { createStudyStorage } from './storage';
-type StudyContextValue = { data: StudyData; ready: boolean; error: string | null; reload: () => Promise<void>; save: (draft: StudyDraft) => Promise<void>; remove: (id: string) => Promise<void>; label: (group: LabelKind, name: string, id?: string, appearance?: LabelAppearance) => Promise<string>; removeLabel: (group: LabelKind, id: string) => Promise<void> };
+type StudyContextValue = { data: StudyData; snapshot: () => Promise<StudyData>; restore: (incoming: StudyData) => Promise<void>; ready: boolean; error: string | null; reload: () => Promise<void>; save: (draft: StudyDraft) => Promise<void>; remove: (id: string) => Promise<void>; label: (group: LabelKind, name: string, id?: string, appearance?: LabelAppearance) => Promise<string>; removeLabel: (group: LabelKind, id: string) => Promise<void> };
 const Context = React.createContext<StudyContextValue | null>(null);
 export function StudyProvider({ children }: { children: React.ReactNode }) {
   const [data, setData] = React.useState<StudyData>(emptyStudy);
@@ -25,6 +25,8 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
   }, []);
   const value: StudyContextValue = {
     data, ready, error, reload,
+    snapshot: () => storage.current.snapshot(),
+    restore: async incoming => { const next = await storage.current.merge(incoming, () => Crypto.randomUUID()); if (alive.current) { setData(next); setError(null); } },
     save: draft => mutate({ type: 'save', draft, id: draft.id ?? Crypto.randomUUID(), now: new Date().toISOString() }),
     remove: id => mutate({ type: 'delete', id }),
     label: async (group, name, id = Crypto.randomUUID(), appearance) => { await mutate({ type: 'label', group, name, id, appearance }); return id; },

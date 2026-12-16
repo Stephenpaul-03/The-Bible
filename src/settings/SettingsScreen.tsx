@@ -28,6 +28,8 @@ import { scriptFontStyle } from "@/theme/scriptFonts";
 import { useBible } from "@/src/bible/BibleProvider";
 import { TranslationPicker } from "@/src/bible/TranslationPicker";
 
+import { BackupSheet } from '@/src/backup/BackupSheet';
+
 const groupedCard = { marginHorizontal: 0, marginBottom: 0 };
 const displayModes = [
   { id: "light", label: "appearance.light", icon: "weather-sunny" },
@@ -43,6 +45,7 @@ export function SettingsScreen() {
   const { translations, personal, select, ready: biblesReady } = useBible();
   const languageLabel = appLanguages.find(option => option.code === language)?.label ?? language;
   const rowStyle = { compactText: language === 'ta', theme };
+  const [backupPanel, setBackupPanel] = React.useState<'export' | 'restore' | null>(null);
   const [readerOpen, setReaderOpen] = React.useState(false);
   const [panel, setPanel] = React.useState<"appearance" | "about" | "language" | null>(null);
   const [destination, setDestination] = React.useState<InformationDestination | null>(null);
@@ -68,6 +71,10 @@ export function SettingsScreen() {
           <ActionRow {...rowStyle} label={t('settings.collections')} description={t('settings.collectionsDescription')} icon="folder-multiple-outline" iconColor="#DB9868" onPress={() => navigation.navigate('StudyLabels')} />
           <ActionRow {...rowStyle} label={t('settings.manageBibles')} description={t('settings.manageBiblesDescription')} icon="bookshelf" iconColor="#42B5AE" onPress={() => navigation.navigate('Library')} />
         </SheetCard>
+        <SheetCard sectionLabel={t('backup.title')} theme={theme} style={groupedCard}>
+          <ActionRow {...rowStyle} label={t('backup.create')} description={t('backup.createHelp')} icon="database-export-outline" iconColor="#78A7CF" onPress={() => setBackupPanel('export')} />
+          <ActionRow {...rowStyle} label={t('backup.restore')} description={t('backup.restoreHelp')} icon="database-import-outline" iconColor="#42B5AE" onPress={() => setBackupPanel('restore')} />
+        </SheetCard>
         <SheetCard sectionLabel={t('settings.support')} theme={theme} style={groupedCard}>
           {supportDestinations.map(item => <ActionRow key={item} {...rowStyle} {...informationRow(item, t)} onPress={() => setDestination(item)} />)}
         </SheetCard>
@@ -76,6 +83,8 @@ export function SettingsScreen() {
         </SheetCard>
       </SettingsCardEntranceProvider>
     </ScrollView>
+    <BackupSheet mode="export" visible={backupPanel === 'export'} onDismiss={() => setBackupPanel(null)} />
+    <BackupSheet mode="restore" visible={backupPanel === 'restore'} onDismiss={() => setBackupPanel(null)} />
     <AppLanguageSheet visible={panel === 'language'} onDismiss={() => setPanel(null)}
       onLanguageChange={next => { pendingLanguage.current = next; }}
       onHidden={() => { const next = pendingLanguage.current; pendingLanguage.current = null; if (next) setSuggestedLanguage(next); }} />
