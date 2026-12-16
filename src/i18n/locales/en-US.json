@@ -394,9 +394,21 @@
   "backup.export": "Export backup",
   "backup.slideRestore": "Slide to restore",
   "backup.working": "Working on your backup…",
-  "backup.prepared": "Backup prepared. Save it in your chosen destination.",
+  "backup.prepared": "Your backup file is ready.",
   "backup.restored": "Backup restored successfully.",
   "backup.mergeHelp": "Restoring adds data and keeps other items. For the same verse and item type, the newer version is kept and collection/tag links are combined.",
   "backup.missing": "Study items can be restored without their Bible. Install the matching Bible to read those verses.",
-  "backup.refresh": "Reopen the app to refresh restored Bibles."
+  "backup.refresh": "Reopen the app to refresh restored Bibles.",
+  "backup.contents": "Backup contents",
+  "backup.review": "Review backup",
+  "backup.step": "{current} of 3 · {title}",
+  "backup.confirmTitle": "Restore this backup?",
+  "backup.browse": "Browse files",
+  "backup.restorePreviewHint": "Preview the contents before restoring.",
+  "backup.restoreMergeHint": "Restoring merges with your existing library and study data.",
+  "backup.failedTitle": "Backup needs attention",
+  "backup.exportStatus": "Choose a destination",
+  "backup.savedTitle": "Backup ready",
+  "backup.saveCancelled": "No destination was selected. Try exporting again to save your backup.",
+  "backup.restoredTitle": "Restore complete"
 }

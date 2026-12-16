@@ -35,7 +35,7 @@
   "backup.export": "Export backup",
   "backup.slideRestore": "Slide to restore",
   "backup.working": "Working on your backup…",
-  "backup.prepared": "Backup prepared. Save it in your chosen destination.",
+  "backup.prepared": "Your backup file is ready.",
   "backup.restored": "Backup restored successfully.",
   "backup.mergeHelp": "Restoring adds data and keeps other items. For the same verse and item type, the newer version is kept and collection/tag links are combined.",
   "backup.missing": "Study items can be restored without their Bible. Install the matching Bible to read those verses.",
