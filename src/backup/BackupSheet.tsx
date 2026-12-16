@@ -89,7 +89,7 @@ export function BackupSheet({ mode, visible, onDismiss }: { mode: 'export' | 're
       <Choice title={t('backup.separate')} description={t('backup.separateHelp')} icon="folder-zip-outline" checked={separate} disabled={!enabled} onPress={() => setSeparate(true)} radio />
       <Button mode="contained" icon="export-variant" disabled={!enabled || !selected.length} onPress={() => void run(async () => {
         const backup = await collectBackup(await study.snapshot(), selected, repository, setProgress);
-        const output = await encodeBackup(backup, separate); setProgress(1); await saveBackupFile(output); setResult(t('backup.prepared'));
+        const output = await encodeBackup(backup, separate); setProgress(1); if (await saveBackupFile(output)) setResult(t('backup.prepared'));
       })}>{t('backup.export')}</Button>
     </> : preview ? <>
       <Text variant="bodySmall">{t('backup.mergeHelp')}</Text>

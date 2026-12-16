@@ -7,7 +7,7 @@ Choose Bookmarks, Highlights, Notes, and/or Bibles. Any study selection automati
 - **One backup file:** selected sections in a versioned JSON document.
 - **Separate section files:** one JSON document per selected category, packaged in a ZIP. Each study document includes its label dependencies, so it works by itself.
 - Restore accepts one or more JSON files or ZIPs. A preview shows filenames, export time, size and section counts. Users choose sections again and slide to confirm before any writes.
-- Files contain local data only. Preferences, reading history, resume state, cached Home content and onboarding state are excluded. Backups are ordinary unencrypted JSON/ZIP files saved through the system share sheet or browser download.
+- Files contain local data only. Preferences, reading history, resume state, cached Home content and onboarding state are excluded. Backups are ordinary unencrypted JSON/ZIP files saved through Android’s folder picker, the iOS share sheet, or a browser download. Cancelling the folder picker does not write a file.
 
 ## Portable study records
 

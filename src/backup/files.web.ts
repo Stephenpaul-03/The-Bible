@@ -17,4 +17,5 @@ export async function saveBackupFile(output: BackupFile) {
   const url = URL.createObjectURL(blob), link = document.createElement('a');
   link.href = url; link.download = output.name; document.body.appendChild(link); link.click(); link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
+  return true;
 }
