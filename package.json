@@ -15,7 +15,7 @@
     "preandroid": "npm run check:fonts",
     "preios": "npm run check:fonts",
     "configure": "node scripts/configure-app.mjs",
-    "test": "node --test scripts/__tests__/*.test.cjs theme/__tests__/*.test.cjs components/animations/__tests__/*.test.cjs navigation/__tests__/*.test.cjs src/bible/__tests__/*.test.cjs src/study/__tests__/*.test.cjs src/home/__tests__/*.test.cjs",
+    "test": "node --test scripts/__tests__/*.test.cjs theme/__tests__/*.test.cjs components/animations/__tests__/*.test.cjs navigation/__tests__/*.test.cjs src/bible/__tests__/*.test.cjs src/study/__tests__/*.test.cjs src/home/__tests__/*.test.cjs src/backup/__tests__/*.test.cjs",
     "check:release": "npm run check:fonts && npm run typecheck && npm run lint && npm test",
     "build:web": "expo export --platform web"
   },
@@ -49,6 +49,7 @@
     "expo-status-bar": "~3.0.9",
     "expo-system-ui": "~6.0.9",
     "fast-xml-parser": "^5.12.1",
+    "fflate": "^0.8.2",
     "lottie-react-native": "~7.3.1",
     "lottie-web": "^5.13.0",
     "react": "19.1.0",

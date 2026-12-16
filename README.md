@@ -30,6 +30,12 @@ Tap a verse to bookmark it, highlight it, write a note, copy it or share it. Fin
 
 Group your saved material into collections and tags. Collections have custom icons; tags have custom icons and colours. Manage them from **Settings → Collections & Tags**, then assign them from the compact pickers in saved-item editors.
 
+### Back up what matters
+
+Use **Settings → Backup & restore** to export bookmarks, highlights, notes and Bibles independently. Save one JSON backup or a ZIP containing separate section files. Selecting study items automatically includes collections and tags, including all assignments when an item has multiple tags.
+
+Study backups store verse references and colours rather than scripture text; notes also include their note body. Restore previews the file before confirmation, merges with existing data and handles duplicate items and label identifiers. See the [backup guide](docs/backup.md) for restore rules and file details.
+
 ### Bring your own Bible
 
 The World English Bible is installed automatically on first launch. Add other translations through **Settings → Manage Bibles**.
