@@ -35,12 +35,6 @@
             "backgroundColor": "#111111",
             "image": "./assets/splash/native-blank.png"
           },
-          "android": {
-            "drawable": {
-              "icon": "./assets/splash/native-blank.xml",
-              "darkIcon": "./assets/splash/native-blank.xml"
-            }
-          },
           "image": "./assets/splash/native-blank.png"
         }
       ],

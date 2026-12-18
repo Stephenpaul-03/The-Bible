@@ -1,7 +1,5 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const { loader } = require('../../../scripts/test-support/load-ts.cjs');
 const { splashGeometry, splashImageSize } = loader()('src/home/splashGeometry.ts');
 const app = require('../../../app.json');
@@ -19,19 +17,15 @@ test('the animated mark matches the original native image canvas and ink bounds 
     assert.ok(Math.abs((height-mark.size)/2+mark.top+mark.height/2-height/2)<.2);
   }
 });
-test('native launch draws only its background, with an explicit transparent Android drawable instead of a fallback icon', () => {
+test('both native splash themes use the same blank image', () => {
   assert.equal(native.image, './assets/splash/native-blank.png');
   assert.equal(native.dark.image, native.image);
-  for (const resource of Object.values(native.android.drawable)) {
-    const xml=fs.readFileSync(path.resolve(process.cwd(),resource),'utf8');
-    assert.match(xml,/@android:color\/transparent/);
-    assert.doesNotMatch(xml,/<bitmap|<path/);
-  }
 });
 
-test('native splash surfaces match the app warm paper and charcoal defaults', () => {
+test('native splash follows the device theme with warm paper and charcoal backgrounds', () => {
   const { warmPaper } = loader()('theme/warmPaper.ts');
   const { expressiveSurfaces } = loader()('theme/expressivePalette.ts');
+  assert.equal(app.expo.userInterfaceStyle, 'automatic');
   assert.equal(native.backgroundColor, warmPaper.background);
   assert.equal(native.dark.backgroundColor, expressiveSurfaces('#606846', true).background);
 });

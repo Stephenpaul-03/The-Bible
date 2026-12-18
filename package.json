@@ -12,7 +12,7 @@
     "build:android:release": "node scripts/build-android-release.mjs",
     "check:fonts": "node scripts/check-fonts.mjs",
     "prestart": "npm run check:fonts",
-    "preandroid": "npm run check:fonts",
+    "preandroid": "npm run check:fonts && expo prebuild --platform android --no-install",
     "preios": "npm run check:fonts",
     "configure": "node scripts/configure-app.mjs",
     "test": "node --test scripts/__tests__/*.test.cjs theme/__tests__/*.test.cjs components/animations/__tests__/*.test.cjs navigation/__tests__/*.test.cjs src/bible/__tests__/*.test.cjs src/study/__tests__/*.test.cjs src/home/__tests__/*.test.cjs src/backup/__tests__/*.test.cjs",
