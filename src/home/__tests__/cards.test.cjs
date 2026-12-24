@@ -64,6 +64,7 @@ test('loaded recent cards use book icons, horizontal single-line content, and st
     '@/src/bible/readerData': { readerData: {} },
     '@/src/home/useHomePreviews': { useHomePreviews: () => ({ data: ready ? {} : null, get: () => preview, retry() {} }) },
     '@/src/study/StudyProvider': { useStudy: () => ({ ready: true, data: { items: Array.from({length:3},(_,i)=>({id:String(i),kind:'bookmark',reference:ref,updatedAt:`2026-12-${10-i}`})) } }) },
+    '@/src/study/StudyUnavailableModal': { StudyUnavailableModal: marker },
     '@/src/study/StudyItemCard': { StudyItemCard: marker },
     '@/src/study/StudyItemEditor': { StudyItemEditor: marker },
   })('src/screens/HomeScreen.tsx');

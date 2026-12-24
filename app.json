@@ -40,7 +40,8 @@
       ],
       "expo-asset",
       "./plugins/withAndroidRelease",
-      "./plugins/withSystemNavigationBar"
+      "./plugins/withSystemNavigationBar",
+      "./plugins/withReaderImmersive"
     ],
     "experiments": {
       "reactCompiler": true

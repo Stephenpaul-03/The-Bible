@@ -5,7 +5,7 @@ import { toast } from '@/components/toast/ToastProvider';
 import * as Clipboard from 'expo-clipboard';
 import { useStudy } from '@/src/study/StudyProvider';
 import { StudyItemEditor } from '@/src/study/StudyItemEditor';
-import { highlightColors, sameVerse, type StudyDraft, type StudyKind } from '@/src/study/model';
+import { highlightColors, samePassage, type StudyDraft, type StudyKind } from '@/src/study/model';
 import { OverflowMenu } from '@/components/OverflowMenu';
 import { ScrollView, View, useWindowDimensions, useColorScheme, Share, type GestureResponderEvent } from 'react-native';
 import { Chip, IconButton, Text, useTheme, type MD3Theme } from 'react-native-paper';
@@ -27,6 +27,7 @@ import { ChapterPicker } from '../bible/ChapterPicker';
 import { TranslationPicker } from '../bible/TranslationPicker';
 import { SettingsModal } from '../settings/SettingsModal';
 import { ReaderAppearance } from '../bible/ReaderAppearance';
+import { useReaderImmersive } from '../bible/readerImmersive';
 import { useReaderDevice } from '../bible/readerDevice';
 import { adjacent, mapReference, type BookSummary, type Chapter, type Reference } from '../bible/model';
 import { paragraphs } from '../bible/reading';
@@ -60,6 +61,8 @@ export function ReaderScreen({ route, navigation }: NativeStackScreenProps<RootP
   const pendingTranslation = React.useRef<string | null>(null);
   const [switchNotice, setSwitchNotice] = React.useState<{ title: string; message: string } | null>(null);
   const [quiet, setQuiet] = React.useState(false);
+  const immersiveUnavailable = React.useCallback((reason: 'missing' | 'failed') => { setQuiet(false); setError(t(reason === 'missing' ? 'reader.immersiveUnavailable' : 'reader.immersiveFailed')); }, [t]);
+  useReaderImmersive(quiet && focused, immersiveUnavailable);
   const scroll = React.useRef<ScrollView>(null);
   const restoredKey = React.useRef<string | null>(null);
   const translationSwitch = React.useRef<{ from: string; to: string } | null>(null);
@@ -123,7 +126,7 @@ export function ReaderScreen({ route, navigation }: NativeStackScreenProps<RootP
     const saved = reference.verse ? Math.max(0, scriptureTop.current! + targetTop.current! - 12) : reference.offset ?? 0;
     if (saved > 0) requestAnimationFrame(() => { if (layoutKey.current === cacheKey) scroll.current?.scrollTo({ y: saved, animated: false }); });
   };
-  return <View style={{ flex: 1, backgroundColor: bg, paddingTop: quiet ? 0 : insets.top, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }}>
+  return <View style={{ flex: 1, backgroundColor: bg, paddingTop: quiet ? 0 : insets.top, paddingBottom: quiet ? 0 : insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }}>
     {focused ? <StatusBar hidden={quiet} style={dark ? 'light' : 'dark'} /> : null}
     {!quiet ? <View style={{ flexDirection: 'row', alignItems: 'center', padding: 4 }}>
       <IconButton icon="arrow-left" iconColor={fg} accessibilityLabel={t('reader.backToBooks')} onPress={() => navigation.goBack()} />
@@ -169,7 +172,7 @@ function Scripture({ menuTheme, gutter, chapter, preferences: p, color, referenc
   const { data, save, ready } = useStudy();
   const { t } = useAppLanguage();
   const [editing, setEditing] = React.useState<StudyDraft | null>(null);
-  const chapterItems = data.items.filter(i => i.reference.translationId === reference.translationId && i.reference.bookId === reference.bookId && i.reference.chapter === reference.chapter);
+  const chapterItems = data.items.filter(i => i.reference.bookId === reference.bookId && i.reference.chapter === reference.chapter).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   const [selected, setSelected] = React.useState<string | null>(null);
   const [anchor, setAnchor] = React.useState<{ x: number; y: number } | null>(null);
   const pressedAt = React.useRef(0);
@@ -183,8 +186,8 @@ function Scripture({ menuTheme, gutter, chapter, preferences: p, color, referenc
   const draftFor = (kind: StudyKind, verse = selected): StudyDraft | null => {
     if (!verse) return null;
     const target = { translationId: reference.translationId, bookId: reference.bookId, chapter: reference.chapter, verse };
-    const existing = chapterItems.find(i => i.kind === kind && sameVerse(i.reference, target));
-    return existing ?? { kind, reference: target, bookName, bookOrder, translation, text: chapter.verses.find(v => v.number === verse)?.text ?? '', note: '', color: highlightColors[0], collectionIds: [], tagIds: [] };
+    const existing = chapterItems.find(i => i.kind === kind && samePassage(i.reference, target));
+    return existing ? { ...existing, reference: target, bookName, bookOrder, translation, text: chapter.verses.find(v => v.number === verse)?.text ?? '' } : { kind, reference: target, bookName, bookOrder, translation, text: chapter.verses.find(v => v.number === verse)?.text ?? '', note: '', color: highlightColors[0], collectionIds: [], tagIds: [] };
   };
   const edit = (kind: StudyKind) => { const draft = draftFor(kind); if (draft) setEditing(draft); };
   const bookmark = async () => {
@@ -200,7 +203,7 @@ function Scripture({ menuTheme, gutter, chapter, preferences: p, color, referenc
       <Text selectable style={{ color, fontFamily: readerFontFamily(p.font), fontSize: p.size, lineHeight: p.size * p.lineSpacing }}>
         {group.map((v, j) => <Text key={v.number} accessibilityLabel={t('reader.verseLabel', { number: v.number, text: v.text })} selectable accessibilityHint={t('reader.verseHint')} onPressIn={() => { pressedAt.current = Date.now(); }} onPress={event => open(v.number, event)} style={{ color, backgroundColor: selected === v.number || reference.verse === v.number ? '#C9B77D66' : chapterItems.find(item => item.kind === 'highlight' && item.reference.verse === v.number)?.color ? `${chapterItems.find(item => item.kind === 'highlight' && item.reference.verse === v.number)!.color}55` : undefined, fontFamily: readerFontFamily(p.font) }}>{j ? ' ' : ''}{p.verseNumbers ? <Text style={{ color, fontSize: p.size * 0.65 }}>{v.number} </Text> : null}{v.text}</Text>)}
       </Text>
-      {chapterItems.some(item => item.kind !== 'highlight' && group.some(v => v.number === item.reference.verse)) ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{chapterItems.filter(item => item.kind !== 'highlight' && group.some(v => v.number === item.reference.verse)).map(item => <Chip key={item.id} icon={item.kind === 'note' ? 'note-text-outline' : 'bookmark-outline'} textStyle={scriptFontStyle(t(item.kind === 'note' ? 'study.note' : 'study.bookmark'))} onPress={() => setEditing(item)}>{item.kind === 'note' ? t('study.note') : t('study.bookmark')} · {item.reference.verse}</Chip>)}</View> : null}
+      {chapterItems.some(item => item.kind !== 'highlight' && group.some(v => v.number === item.reference.verse)) ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{chapterItems.filter(item => item.kind !== 'highlight' && group.some(v => v.number === item.reference.verse)).map(item => <Chip key={item.id} icon={item.kind === 'note' ? 'note-text-outline' : 'bookmark-outline'} textStyle={scriptFontStyle(t(item.kind === 'note' ? 'study.note' : 'study.bookmark'))} onPress={() => setEditing({ ...item, reference: { ...item.reference, translationId: reference.translationId, offset: 0 }, bookName, bookOrder, translation, text: chapter.verses.find(verse => verse.number === item.reference.verse)?.text ?? '' })}>{item.kind === 'note' ? t('study.note') : t('study.bookmark')} · {item.reference.verse}</Chip>)}</View> : null}
       {group.flatMap(v => v.annotations?.map((a, j) => <Text selectable key={`${v.number}:${j}`} style={{ color, opacity: 0.8, fontSize: p.size * 0.75, lineHeight: p.size * 1.2 }}>{v.number} · {a.kind === 'footnote' ? t('study.note') : t('reader.crossReference')}: {a.text}</Text>) ?? [])}
     </View></StaggerItem>)}
     <OverflowMenu blockOutsidePress menuWidth={240} horizontalGutter={gutter} dismissLabel={t('reader.dismissActions')} theme={menuTheme} itemBorderWidth={2} align="left" externalAnchor={anchor} onDismiss={closeSelection} actions={[

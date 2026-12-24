@@ -71,3 +71,11 @@ test('Home previews survive restart as bounded two-verse snapshots and clearing 
   assert.deepEqual(clearReadingResume(restored).homePreviews,compact);
   assert.deepEqual(compactHomePreviews({broken:{name:'bad',content:{number:1,verses:[null]}}}),{});
 });
+test('all 31 calendar days have a distinct offline passage and the same day stays consistent across months', () => {
+  const { encouragementForDate, encouragementVerses } = loader()('src/home/encouragement.ts');
+  assert.equal(encouragementVerses.length, 31);
+  const references = new Set(Array.from({ length: 31 }, (_, day) => encouragementForDate(new Date(2026, 11, day + 1)).reference));
+  assert.equal(references.size, 31);
+  for (const day of [1, 15, 28, 31]) assert.deepEqual(encouragementForDate(new Date(2026, 11, day)), encouragementForDate(new Date(2027, 0, day)));
+  assert.deepEqual(encouragementForDate(new Date(2028, 1, 29)), encouragementVerses[28]);
+});

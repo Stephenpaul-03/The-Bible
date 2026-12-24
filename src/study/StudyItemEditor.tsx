@@ -1,5 +1,6 @@
 import { useAppLanguage } from '@/src/i18n/AppLanguageProvider';
 import React from 'react';
+import { scriptFontStyle } from '@/theme/scriptFonts';
 import { Keyboard, Pressable, View } from 'react-native';
 import { Icon, IconButton, Text, useTheme } from 'react-native-paper';
 import { AppButton as Button, AppTextInput as TextInput } from '@/src/i18n/controls';
@@ -31,7 +32,7 @@ function EditorForm({ draft, visible, onHidden, onDismiss, onOpenVerse }: { draf
     <Button compact mode="outlined" icon="folder-outline" disabled={busy} accessibilityLabel={t('study.chooseCollections', { count: value.collectionIds.length })} onPress={() => pick('collections')}>{t('study.collections')}{value.collectionIds.length ? ` · ${value.collectionIds.length}` : ''}</Button>
     <Button compact mode="outlined" icon="tag-outline" disabled={busy} accessibilityLabel={t('study.chooseTags', { count: value.tagIds.length })} onPress={() => pick('tags')}>{t('study.tags')}{value.tagIds.length ? ` · ${value.tagIds.length}` : ''}</Button>
   </View>}><View style={{ gap: 18 }}>
-    <View style={{ gap: 6 }}><Text variant="titleLarge">{studyReference(value)}</Text><Text variant="labelMedium" style={{ color: colors.onSurfaceVariant }}>{value.translation}</Text><Text style={{ fontFamily: 'Lora', lineHeight: 24 }}>{value.text}</Text></View>
+    <View style={{ gap: 6 }}><Text variant="titleLarge" style={scriptFontStyle(studyReference(value), true)}>{studyReference(value)}</Text><Text variant="labelMedium" style={{ color: colors.onSurfaceVariant }}>{value.translation}</Text><Text style={{ fontFamily: 'Lora', lineHeight: 24, ...scriptFontStyle(value.text) }}>{value.text}</Text></View>
     {value.kind === 'note' ? <TextInput mode="outlined" label={t('study.yourNote')} placeholder={t('study.writeNote')} multiline value={value.note} maxLength={10000} disabled={busy} onChangeText={note => setValue(v => ({ ...v, note }))} theme={{ roundness: 18 }} style={{ minHeight: 140 }} /> : null}
     {value.kind === 'highlight' ? <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>{highlightColors.map((color, i) => <Pressable key={color} accessibilityRole="radio" accessibilityLabel={t((['study.color.gold', 'study.color.green', 'study.color.blue', 'study.color.purple', 'study.color.rose'] as const)[i])} accessibilityState={{ checked: value.color === color }} disabled={busy} onPress={() => setValue(v => ({ ...v, color }))} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: color, borderWidth: value.color === color ? 3 : 0, borderColor: colors.onSurface, alignItems: 'center', justifyContent: 'center' }}>{value.color === color ? <Icon source="check" color="#222222" size={22} /> : null}</Pressable>)}</View> : null}
     {error ? <Text accessibilityRole="alert" style={{ color: colors.error }}>{error}</Text> : null}

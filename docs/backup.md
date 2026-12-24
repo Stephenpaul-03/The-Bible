@@ -17,11 +17,11 @@ The format marker is `the-bible-backup`, version `1`. `sections` lists the categ
 
 ## Restore rules
 
-Restore adds data and never clears unselected categories. It merges study items by type and verse reference. The newer edit wins; existing item IDs and all collection/tag links are retained. Colliding label IDs are remapped, and existing labels with the same name are reused. Repeating an import does not create duplicate study items.
+Restore adds data and never clears unselected categories. It merges study items by type and canonical book/chapter/verse reference, including items edited in a different Bible. The newer edit wins; existing item IDs and all collection/tag links are retained. Colliding label IDs are remapped, and existing labels with the same name are reused. Repeating an import does not create duplicate study items.
 
 Identical Bible content reuses the installed Bible and remaps incoming references to its ID. If an incoming ID belongs to different installed content, the incoming Bible receives a fresh ID; existing scripture is kept. New Bibles are installed transactionally, one at a time. If a later install or the final durable study write fails, newly installed Bibles are removed. The flow requires an installed Bible (as guaranteed by onboarding) so rollback can keep at least one Bible. If rollback itself fails, the error reports that some new Bibles remain and the import can be retried.
 
-Study verse snapshots are rebuilt from locally installed Bibles during restore. If a source Bible is missing, references, note bodies and labels are still restored. Installing the matching Bible later makes those verses readable; cards resolve missing text from the installed Bible. Missing Bibles are not silently substituted with a different translation.
+Study verse snapshots are rebuilt from locally installed Bibles during restore. If a source Bible is missing, references, note bodies and labels are still restored. Study cards display that same reference in the currently selected Bible, without translating or changing the user’s note. The saved source Bible remains available for recovery. If the selected Bible lacks the passage, the app explains why and offers a verified compatible Bible or the library for importing one.
 
 Inputs are limited to 16 files and 128 MB in total; ZIP expansion is limited to 128 MB and 16 recognized root section files. Conflicting copies selected together must be imported separately. Native ZIP output uses stored entries because Hermes has no Web Workers; browser ZIP output can use worker compression.
 

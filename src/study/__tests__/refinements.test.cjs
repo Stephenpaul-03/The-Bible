@@ -30,7 +30,7 @@ for (const group of ['collections', 'tags']) test(`${group}: the Tally editor sa
   assert.equal(dismissed, 1);
 });
 function studyHarness(kind = 'bookmark') {
-  const h = hookHarness(), Toolbar = () => null, Modal = () => null, List = () => null;
+  const h = hookHarness(), Toolbar = () => null, Modal = () => null, List = () => null, Recovery = () => null;
   const data = { version: 1, collections: [{ id: 'peace', name: 'Peace' }], tags: [], items: [1, 2].map((n) => ({ id: String(n), kind, color: n === 1 ? '#E9BD58' : '#84BFA1', reference: { translationId: 'web', bookId: 'JHN', chapter: 1, verse: String(n) }, collectionIds: n === 1 ? ['peace'] : [], tagIds: [], text: 'Faith', note: '', translation: 'WEB', bookName: 'John', bookOrder: 42, createdAt: '2026-12-10T00:00:00Z', updatedAt: '2026-12-10T00:00:00Z' })) };
   const { StudyScreen } = loader({
     '@/src/i18n/AppLanguageProvider': appLanguage,
@@ -49,11 +49,12 @@ function studyHarness(kind = 'bookmark') {
     '../bible/BibleProvider': { useBible: () => ({ translations: [{ id: 'web' }] }) },
     '../bible/readerData': { readerData: {} },
     '../study/StudyProvider': { useStudy: () => ({ data, ready: true }) },
+    '../study/StudyUnavailableModal': { StudyUnavailableModal: Recovery },
     '../study/StudyItemCard': { StudyItemCard: marker },
     '../study/StudyItemEditor': { StudyItemEditor: marker },
     '../study/StudyHeader': { studySections: [{ kind, title: 'Study', icon: 'bookmark-outline' }] },
   })('src/screens/StudyScreen.tsx');
-  return { render: () => h.render(() => StudyScreen({ kind })), Toolbar, Modal, List };
+  return { render: () => h.render(() => StudyScreen({ kind })), Toolbar, Modal, List, Recovery };
 }
 test('Study filters apply immediately, stay open, and reset together from the header', () => {
   const { render, Toolbar, Modal, List } = studyHarness();
@@ -84,4 +85,16 @@ test('highlight colour and non-default sort pills share the horizontal primary-c
   colour.props.onClose(); tree = render(); assert.equal(find(tree, node => node.type === List).props.data.length, 2);
   assert.ok(find(tree, node => node.props?.children === 'Oldest First'));
   sort.props.onClose(); assert.equal(find(render(), node => node.props?.children === 'Oldest First'), null);
+});
+
+test('a verse that becomes unreadable after opening uses a retained recovery sheet instead of a dead study card', async () => {
+  const app = studyHarness(); let tree = app.render();
+  const list = find(tree, node => node.type === app.List);
+  const item = list.props.data[0];
+  list.props.renderItem({ item, index: 0 }).props.children.props.onOpen(item);
+  await new Promise(resolve => setImmediate(resolve));
+  tree = app.render(); let modal = find(tree, node => node.type === app.Recovery);
+  assert.equal(modal.props.visible, true); assert.equal(modal.props.passage.issue, 'readError');
+  modal.props.onDismiss(); tree = app.render(); modal = find(tree, node => node.type === app.Recovery);
+  assert.equal(modal.props.visible, false); assert.equal(modal.props.source.id, item.id);
 });
