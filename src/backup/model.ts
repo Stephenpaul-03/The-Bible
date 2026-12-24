@@ -1,4 +1,4 @@
-import { restoreStudy, validateItem, type StudyData, type StudyItem, type StudyLabel } from '../study/model';
+import { restoreStudy, validateItem, samePassage, type StudyData, type StudyItem, type StudyLabel } from '../study/model';
 import { isLabelColor, isLabelIcon } from '../study/labelAppearance';
 import { validateBible } from '../bible/validation';
 import type { Bible } from '../bible/model';
@@ -106,10 +106,10 @@ export function mergeStudy(current: StudyData, incoming: StudyData, newId: () =>
   const items = new Map(result.items.map(item => [key(item), item]));
   for (const source of incoming.items) {
     const item: StudyItem = { ...source, collectionIds: source.collectionIds.map(id => mappings.collections.get(id)!), tagIds: source.tagIds.map(id => mappings.tags.get(id)!) };
-    const existing = items.get(key(item));
+    const existing = items.get(key(item)) ?? [...items.values()].find(existing => existing.kind === item.kind && samePassage(existing.reference, item.reference));
     if (existing) {
       const newer = Date.parse(item.updatedAt) > Date.parse(existing.updatedAt) ? item : existing;
-      items.set(key(item), { ...newer, id: existing.id, text: newer.text || existing.text || item.text,
+      items.set(key(existing), { ...newer, id: existing.id, text: newer.text || existing.text || item.text,
         collectionIds: [...new Set([...existing.collectionIds, ...item.collectionIds])], tagIds: [...new Set([...existing.tagIds, ...item.tagIds])] });
     } else {
       if ([...items.values()].some(existing => existing.id === item.id)) item.id = newId();

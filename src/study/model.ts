@@ -19,6 +19,9 @@ export type StudyAction =
   | { type: 'deleteLabel'; group: LabelKind; id: string };
 const string = (x: unknown): x is string => typeof x === 'string';
 const strings = (x: unknown): x is string[] => Array.isArray(x) && x.every(string);
+export function samePassage(a: Reference, b: Reference) {
+  return a.bookId === b.bookId && a.chapter === b.chapter && a.verse === b.verse;
+}
 export function sameVerse(a: Reference, b: Reference) {
   return a.translationId === b.translationId && a.bookId === b.bookId && a.chapter === b.chapter && a.verse === b.verse;
 }
@@ -59,7 +62,8 @@ export function applyStudy(data: StudyData, action: StudyAction): StudyData {
     const field = action.group === 'collections' ? 'collectionIds' : 'tagIds';
     return { ...data, [action.group]: data[action.group].filter(l => l.id !== action.id), items: data.items.map(i => ({ ...i, [field]: i[field].filter(id => id !== action.id) })) };
   }
-  const existing = data.items.find(i => i.kind === action.draft.kind && sameVerse(i.reference, action.draft.reference));
+  const existing = action.draft.id ? data.items.find(i => i.id === action.draft.id && i.kind === action.draft.kind && samePassage(i.reference, action.draft.reference))
+    : data.items.find(i => i.kind === action.draft.kind && samePassage(i.reference, action.draft.reference));
   if (action.draft.id && action.draft.id !== existing?.id) throw new Error('This saved item has changed or was deleted. Reopen it from Study.');
   const item: StudyItem = { ...action.draft, id: existing?.id ?? action.id, note: action.draft.note.trim(),
     collectionIds: [...new Set(action.draft.collectionIds)].filter(id => data.collections.some(l => l.id === id)),

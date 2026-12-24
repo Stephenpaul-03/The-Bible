@@ -89,7 +89,7 @@ export function MainScreen() {
     setActiveIndex(index);
     position.value = withTiming(index, { duration: motion ? 240 : 0, easing: Easing.out(Easing.cubic) }, () => { driving.value = false; });
   };
-  const drag = Gesture.Pan().enabled(width > 0).activeOffsetX([-24, 24]).failOffsetY([-16, 16])
+  const drag = Gesture.Pan().enabled(width > 0 && motion).activeOffsetX([-24, 24]).failOffsetY([-16, 16])
     .onStart(() => { runOnJS(dismissAllMenus)(); dragging.value = true; cancelAnimation(position); start.value = position.value; origin.value = Math.round(position.value); sectionStart.value = sectionIndex; driving.value = true; })
     .onUpdate(event => {
       if (isBibleSectionSwipe(origin.value, sectionStart.value, bibleSections.length, event.translationX)) {

@@ -23,6 +23,8 @@ import type { HomePreview } from '@/src/home/previews';
 import { bookPresentation } from '@/src/bible/bookPresentation';
 import { homeReading, recentChapters, recentStudy } from '@/src/home/model';
 import { encouragementForDate } from '@/src/home/encouragement';
+import { StudyUnavailableModal } from '@/src/study/StudyUnavailableModal';
+import { resolveStudyPassage, type StudyPassage } from '@/src/study/passage';
 import { StudyItemCard } from '@/src/study/StudyItemCard';
 import { indicScript, scriptFontStyle } from '@/theme/scriptFonts';
 export function HomeScreen({ onBrowseBible }: { onBrowseBible: () => void }) {
@@ -34,6 +36,8 @@ export function HomeScreen({ onBrowseBible }: { onBrowseBible: () => void }) {
   const navigation = useNavigation<NativeStackNavigationProp<RootParamList>>();
   const [editing, setEditing] = React.useState<StudyItem | null>(null), [failure, setFailure] = React.useState('');
   const pending = React.useRef<StudyItem | null>(null);
+  const [recoveryOpen, setRecoveryOpen] = React.useState(false);
+  const [unavailable, setUnavailable] = React.useState<{ item: StudyItem; passage: StudyPassage } | null>(null);
   const requestedResume = homeReading(personal, translations), encouragement = encouragementForDate(undefined, language);
   const historyChapters = recentChapters(personal.history, translations, 3, personal.defaultTranslation), saved = recentStudy(study.data.items, 3);
   const previews = useHomePreviews([...(requestedResume ? [requestedResume] : []), ...historyChapters], ready && (study.ready || !!study.error), personal.homePreviews);
@@ -47,14 +51,19 @@ export function HomeScreen({ onBrowseBible }: { onBrowseBible: () => void }) {
   const recentTitle = t('home.recentChapters');
   const recentTitleUsesIndicScript = !!indicScript(recentTitle);
   const recentColumns = width / fontScale < 460 && (recentTitleUsesIndicScript || chapters.some(chapter => indicScript(previews.get(chapter)?.name ?? ''))) ? 2 : 3;
-  const open = async (reference: Reference) => {
+  const open = async (reference: Reference, source?: StudyItem) => {
     setFailure('');
     if (!translations.some(item => item.id === reference.translationId)) { setFailure(t('home.reimport')); return; }
     try {
       const chapter = await readerData.chapter(reference);
       if (!chapter || (reference.verse && !chapter.verses.some(verse => verse.number === reference.verse))) throw new Error(t('home.unavailable'));
       navigation.navigate('Reader', reference);
-    } catch (e) { setFailure(e instanceof Error ? e.message : String(e)); }
+    } catch (e) {
+      if (!source) { setFailure(e instanceof Error ? e.message : String(e)); return; }
+      const passage = await resolveStudyPassage(source, translations.find(bible => bible.id === reference.translationId), { books: readerData.books, chapter: (translationId, bookId, chapter) => readerData.chapter({ translationId, bookId, chapter }) });
+      if (passage.issue) { setUnavailable({ item: source, passage }); setRecoveryOpen(true); }
+      else navigation.navigate('Reader', { ...passage.item.reference, offset: 0 });
+    }
   };
   const browse = () => { if (translations.length) onBrowseBible(); else navigation.navigate('Library'); };
   return <MotionEntranceScope><View style={{ flex: 1 }}><ScrollView pointerEvents={contentReady ? 'auto' : 'none'} accessibilityElementsHidden={!contentReady} importantForAccessibility={contentReady ? 'auto' : 'no-hide-descendants'} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingLeft: 20 + insets.left, paddingRight: 20 + insets.right, paddingBottom: 24, gap: 22, width: '100%', maxWidth: 840, alignSelf: 'center' }}>
@@ -69,10 +78,9 @@ export function HomeScreen({ onBrowseBible }: { onBrowseBible: () => void }) {
     </View> : null}
     {!study.ready && study.error ? <View><Text accessibilityRole="alert" style={{ color: theme.colors.error }}>{study.error}</Text><Button onPress={() => void study.reload()}>{t('home.retryStudy')}</Button></View> : null}
     {saved.length ? <View style={{ gap: 12 }}><MainEntrance phase="home" duration={260} delay={320 + chapters.length * 140 + 40}><Text variant="titleLarge" accessibilityRole="header">{t('home.recentStudy')}</Text></MainEntrance>{saved.map((item, index) => {
-      const available = translations.some(translation => translation.id === item.reference.translationId);
-      return <MainEntrance phase="home" duration={260} key={item.id} delay={320 + chapters.length * 140 + 180 + index * 140}><StudyItemCard item={item} available={available} showTranslation={false} cardSurface onEdit={setEditing} onOpen={item => void open({ ...item.reference, offset: 0 })} /></MainEntrance>;
+      return <MainEntrance phase="home" duration={260} key={item.id} delay={320 + chapters.length * 140 + 180 + index * 140}><StudyItemCard item={item} showTranslation={false} cardSurface onEdit={setEditing} onOpen={item => void open({ ...item.reference, offset: 0 }, item)} /></MainEntrance>;
     })}</View> : null}
-  </ScrollView><StudyItemEditor draft={editing} onDismiss={() => setEditing(null)} onOpenVerse={editing && translations.some(item => item.id === editing.reference.translationId) ? () => { pending.current = editing; setEditing(null); } : undefined} onHidden={() => { const item = pending.current; pending.current = null; if (item) void open({ ...item.reference, offset: 0 }); }} /></View></MotionEntranceScope>;
+  </ScrollView>{unavailable ? <StudyUnavailableModal visible={recoveryOpen} source={unavailable.item} passage={unavailable.passage} onDismiss={() => setRecoveryOpen(false)} onOpen={item => void open(item.reference, item)} onEdit={() => setEditing(unavailable.item)} /> : null}<StudyItemEditor draft={editing} onDismiss={() => setEditing(null)} onOpenVerse={editing && translations.some(item => item.id === editing.reference.translationId) ? () => { pending.current = editing; setEditing(null); } : undefined} onHidden={() => { const item = pending.current; pending.current = null; if (item) void open({ ...item.reference, offset: 0 }, item); }} /></View></MotionEntranceScope>;
 }
 function ReadingCard({ reference, translation, preview: data, onRetry, primary = false, onOpen, onBrowse }: { reference: Reference; translation: Translation; preview: HomePreview; onRetry: () => void; primary?: boolean; onOpen: (reference: Reference) => Promise<void>; onBrowse: () => void }) {
   const theme = useTheme(), { chapter, bookId } = reference;

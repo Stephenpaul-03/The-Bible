@@ -1,5 +1,5 @@
 import React from "react";
-import { Linking, Pressable, StyleSheet, View } from "react-native";
+import { Image, Linking, Pressable, StyleSheet, View } from "react-native";
 import { Icon, useTheme } from "react-native-paper";
 import { ActionRow } from "@/components/ActionRow";
 import { BibleLogo, bibleLogoBackground } from "@/components/BibleLogo";
@@ -150,9 +150,7 @@ export function InformationModal({ destination, onDismiss }: { destination: Info
         {destination === "developer" ? <StaggerItem index={1}>
           <SheetCard theme={theme} style={[groupedCard, styles.profile]} animate={false}>
             <View style={styles.aboutIdentity}>
-              <View style={[styles.initials, { backgroundColor: colors.primaryContainer }]} accessible={false} aria-hidden>
-                <Text variant="titleMedium" style={{ color: colors.onPrimaryContainer }}>SP</Text>
-              </View>
+              <Image source={require('@/assets/images/developer-avatar.jpg')} accessibilityLabel="Stephen Paul" style={styles.initials} />
               <View style={styles.aboutCopy}>
                 <Text variant="titleLarge">Stephen Paul</Text>
                 <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t('settings.developerRole')}</Text>

@@ -70,7 +70,7 @@ test('serialized saves survive restart; failed writes do not publish or poison l
   const reopened = await createStudyStorage(backend).load();
   assert.equal(reopened.items.length, 2); assert.equal(reopened.tags[0].name, 'Faith');
 });
-test('failed hydration cannot overwrite corrupt storage, and references remain translation-specific', async () => {
+test('failed hydration cannot overwrite corrupt storage, and saving in another Bible reuses the canonical item', async () => {
   let writes = 0;
   const store = createStudyStorage({ getItem: async () => 'broken', setItem: async () => { writes++; } });
   await assert.rejects(store.load());
@@ -78,8 +78,10 @@ test('failed hydration cannot overwrite corrupt storage, and references remain t
   assert.equal(writes, 0);
   let data = save(restoreStudy(null), draft());
   data = save(data, draft({ reference: { ...draft().reference, translationId: 'kjv' } }), 'other');
-  assert.equal(data.items.length, 2);
-  assert.equal(sameVerse(data.items[0].reference, data.items[1].reference), false);
+  assert.equal(data.items.length, 1);
+  assert.equal(data.items[0].id, 'item');
+  assert.equal(data.items[0].reference.translationId, 'kjv');
+  assert.equal(sameVerse(draft().reference, data.items[0].reference), false);
 });
 test('removing and reimporting a Bible leaves saved notes and verse snapshots intact', async () => {
   globalThis.indexedDB = require('fake-indexeddb').indexedDB;

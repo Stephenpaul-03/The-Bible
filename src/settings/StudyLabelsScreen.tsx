@@ -29,7 +29,7 @@ export function StudyLabelsScreen() {
   const select = (index: number) => { Keyboard.dismiss(); dismissAllMenus(); setActive(index); position.value = withTiming(index, { duration: motion ? 220 : 0 }); };
   const edit = (draft: LabelEditDraft) => { Keyboard.dismiss(); setEditorOpen(true); setEditing(draft); };
   const begin = () => { Keyboard.dismiss(); dismissAllMenus(); };
-  const pan = Gesture.Pan().enabled(width > 0 && !editorOpen).activeOffsetX([-24, 24]).failOffsetY([-16, 16])
+  const pan = Gesture.Pan().enabled(width > 0 && motion && !editorOpen).activeOffsetX([-24, 24]).failOffsetY([-16, 16])
     .onStart(() => { runOnJS(begin)(); cancelAnimation(position); origin.value = position.value; dragging.value = true; })
     .onUpdate(event => { position.value = Math.max(0, Math.min(1, origin.value - event.translationX / width)); })
     .onEnd(event => { dragging.value = false; const index = Math.round(Math.max(0, Math.min(1, position.value - event.velocityX / width * 0.12))); position.value = withTiming(index, { duration: motion ? 200 : 0 }); runOnJS(setActive)(index); })

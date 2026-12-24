@@ -15,6 +15,8 @@ import { SettingsModal } from '../settings/SettingsModal';
 import { useBible } from '../bible/BibleProvider';
 import { readerData } from '../bible/readerData';
 import { useStudy } from '../study/StudyProvider';
+import { StudyUnavailableModal } from '../study/StudyUnavailableModal';
+import { resolveStudyPassage, type StudyPassage } from '../study/passage';
 import { StudyItemCard } from '../study/StudyItemCard';
 import { StudyItemEditor } from '../study/StudyItemEditor';
 import { labelIcon } from '../study/labelAppearance';
@@ -29,7 +31,8 @@ export function StudyScreen({ kind }: { kind: StudyKind }) {
   const [highlightColor, setHighlightColor] = React.useState<string | null>(null);
   const activeColor = kind === 'highlight' ? highlightColor : null;
   const [editing, setEditing] = React.useState<StudyItem | null>(null);
-  const [error, setError] = React.useState('');
+  const [recoveryOpen, setRecoveryOpen] = React.useState(false);
+  const [unavailable, setUnavailable] = React.useState<{ item: StudyItem; passage: StudyPassage } | null>(null);
   const pendingVerse = React.useRef<StudyItem | null>(null);
   const selectedCollection = data.collections.some(l => l.id === collection) ? collection : null;
   const selectedTag = data.tags.some(l => l.id === tag) ? tag : null;
@@ -37,13 +40,16 @@ export function StudyScreen({ kind }: { kind: StudyKind }) {
   const hasFilters = !!(query.trim() || selectedCollection || selectedTag || translation || book || activeColor);
   const section = studySections.find(s => s.kind === kind)!;
   const open = async (item: StudyItem) => {
-    setError('');
     try {
       if (!translations.some(t => t.id === item.reference.translationId)) throw new Error(t('study.reimport'));
       const c = await readerData.chapter(item.reference);
       if (!c?.verses.some(v => v.number === item.reference.verse)) throw new Error(t('study.verseUnavailable'));
       navigation.navigate('Reader', { ...item.reference, offset: 0 });
-    } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+    } catch {
+      const passage = await resolveStudyPassage(item, translations.find(bible => bible.id === item.reference.translationId), { books: readerData.books, chapter: (translationId, bookId, chapter) => readerData.chapter({ translationId, bookId, chapter }) });
+      if (passage.issue) { setUnavailable({ item, passage }); setRecoveryOpen(true); }
+      else navigation.navigate('Reader', { ...passage.item.reference, offset: 0 });
+    }
   };
   return <View style={{ flex: 1, marginHorizontal: 20, backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.outlineVariant, borderRadius: 24, borderTopLeftRadius: kind === 'bookmark' ? 0 : 24, minHeight: 0, overflow: 'hidden' }}>
     <StudyToolbar query={query} onQueryChange={setQuery} onFilter={() => setFilters(true)} sortActions={[
@@ -61,13 +67,12 @@ export function StudyScreen({ kind }: { kind: StudyKind }) {
       contentContainerStyle={{ flexGrow: 1, justifyContent: items.length ? 'flex-start' : 'center', padding: 16, paddingTop: items.length ? 8 : 16, paddingBottom: items.length ? 24 : 16, width: '100%', maxWidth: 840, alignSelf: 'center' }}
       ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
       ListHeaderComponent={<View style={{ gap: 12 }}>
-      {error || storageError ? <Text accessibilityRole="alert" style={{ color: theme.colors.error }}>{error || storageError}</Text> : null}
+      {storageError ? <Text accessibilityRole="alert" style={{ color: theme.colors.error }}>{storageError}</Text> : null}
       {!ready ? <View><Text>{storageError ? t('study.dataKept') : t('study.opening')}</Text>{storageError ? <Button onPress={() => void reload()}>{t('common.retry')}</Button> : null}</View> : null}
       </View>}
       ListEmptyComponent={ready ? <EmptyState icon={section.icon} title={hasFilters ? t('study.noMatches') : t(`study.empty.${kind}`)} subtitle={hasFilters ? t('study.noMatchesHint') : t(`study.hint.${kind}`)} /> : null}
       renderItem={({ item, index }) => {
-        const available = translations.some(t => t.id === item.reference.translationId);
-        return <StaggerItem key={item.id} index={index}><StudyItemCard item={item} available={available} onEdit={setEditing} onOpen={item => void open(item)} /></StaggerItem>;
+        return <StaggerItem key={item.id} index={index}><StudyItemCard item={item} onEdit={setEditing} onOpen={item => void open(item)} /></StaggerItem>;
       }}
     />
     <SettingsModal visible={filters} title={t('study.filter')} onDismiss={() => setFilters(false)} headerRight={<IconButton icon="refresh" accessibilityLabel={t('study.clearFilters')} onPress={() => { setCollection(null); setTag(null); setTranslation(null); setBook(null); setHighlightColor(null); }} />}>
@@ -77,6 +82,7 @@ export function StudyScreen({ kind }: { kind: StudyKind }) {
       <Text variant="titleMedium">{t('study.book')}</Text><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}><FilterPill selected={!book} onPress={() => setBook(null)}>{t('common.all')}</FilterPill>{[...new Set(data.items.map(i => i.reference.bookId))].map(id => <FilterPill key={id} selected={book === id} onPress={() => setBook(id)}>{data.items.find(i => i.reference.bookId === id)?.bookName}</FilterPill>)}</View>
       <Text variant="titleMedium">{t('study.translation')}</Text><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}><FilterPill selected={!translation} onPress={() => setTranslation(null)}>{t('common.all')}</FilterPill>{[...new Set(data.items.map(i => i.reference.translationId))].map(id => <FilterPill key={id} selected={translation === id} onPress={() => setTranslation(id)}>{data.items.find(i => i.reference.translationId === id)?.translation}</FilterPill>)}</View>
     </SettingsModal>
+    {unavailable ? <StudyUnavailableModal visible={recoveryOpen} source={unavailable.item} passage={unavailable.passage} onDismiss={() => setRecoveryOpen(false)} onOpen={item => void open(item)} onEdit={() => setEditing(unavailable.item)} /> : null}
     <StudyItemEditor draft={editing} onDismiss={() => setEditing(null)} onOpenVerse={editing && translations.some(t => t.id === editing.reference.translationId) ? () => { pendingVerse.current = editing; setEditing(null); } : undefined} onHidden={() => { const item = pendingVerse.current; pendingVerse.current = null; if (item) void open(item); }} />
 
   </View>;
